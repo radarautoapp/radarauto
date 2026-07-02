@@ -8,8 +8,8 @@
  *  - Anos da marca: GET /fipe/marcas/:code/anos (fallback: WZ_YEARS estático)
  *  - Modelos do ano: GET /fipe/marcas/:code/anos/:year/modelos
  *    (fallback: lista completa da marca, se a rota do filtro falhar)
- *  - Motorização: restrita ao ano; auto-resolve quando sobra uma,
- *    chips inline quando há mais de uma (sem step próprio).
+ *  - Motorização: resolvida sozinha (melhor variante FIPE do ano digitado;
+ *    combustível corrigido nas especificações re-busca o preço da variante).
  *
  * Autosave em localStorage (draft v2 — formato antigo é descartado).
  * Preço recomendado via backend.
@@ -367,6 +367,10 @@ export function VehicleWizard({
   };
 
   // ---- Validação por step ----
+  // FIPE sem variantes pro modelo (erro/vazio): não trava o Continuar —
+  // o step de preço já lida com fipeCents = 0 (preço manual).
+  const fipeUnavailable = !!form.modelCode && !yearsLoading && years.length === 0;
+
   const validateStep = (key: StepKey): boolean => {
     switch (key) {
       case "brand":
@@ -375,7 +379,7 @@ export function VehicleWizard({
         return !!yearFilter && !!form.year && !!form.yearModel;
       case "model":
         // modelo + motorização resolvidos juntos (auto quando só há uma)
-        return !!form.modelCode && !!form.yearCode;
+        return !!form.modelCode && (!!form.yearCode || fipeUnavailable);
       case "category":
         return !!form.category;
       case "specs":
@@ -490,24 +494,60 @@ export function VehicleWizard({
     }
   };
 
-  // Versões do modelo restritas ao ano escolhido (ex: "2020 Flex", "2020 Diesel").
-  // Se o modelo não tiver versão nesse ano (só acontece no fallback sem filtro
-  // ou virada de mês de referência), mostra todas pra não travar o fluxo.
-  const versionOptions = useMemo<FipeOption[]>(() => {
-    if (!yearFilter) return years;
-    const filtered = years.filter((y) => y.code.startsWith(`${yearFilter}-`));
-    return filtered.length > 0 ? filtered : years;
-  }, [years, yearFilter]);
+  /** Sufixo FIPE por combustível (pra casar a variante certa). */
+  const FUEL_SUFFIX: Record<string, string> = {
+    Flex: "5",
+    Gasolina: "1",
+    Diesel: "3",
+    Elétrico: "4",
+    Etanol: "2",
+  };
+  const FUEL_PREF = ["5", "1", "3", "2", "4"];
 
-  const versionOutOfYear =
-    years.length > 0 && !!yearFilter && !years.some((y) => y.code.startsWith(`${yearFilter}-`));
+  // Melhor variante FIPE pro ano-modelo digitado (ano mais próximo primeiro,
+  // combustível pela preferência) — mesma regra do step antigo, agora invisível.
+  const pickBestVariant = (opts: FipeOption[]): FipeOption | null => {
+    const score = (o: FipeOption): [number, number] => {
+      const [y, f] = o.code.split("-");
+      const dist = Math.abs(parseInt(y ?? "0", 10) - (yearFilter || 0));
+      const pref = FUEL_PREF.indexOf(f ?? "");
+      return [dist, pref === -1 ? 99 : pref];
+    };
+    return (
+      [...opts].sort((a, b) => {
+        const [da, pa] = score(a);
+        const [db, pb] = score(b);
+        return da - db || pa - pb;
+      })[0] ?? null
+    );
+  };
 
-  // Quando o ano deixa uma única versão, seleciona sozinho (e busca o preço).
+  // Resolve a motorização sozinho assim que as variantes chegam (sem UI).
   useEffect(() => {
-    if (yearsLoading || form.yearCode || versionOptions.length !== 1) return;
-    void onPickFipeYear(versionOptions[0] ?? null);
+    if (yearsLoading || form.yearCode || years.length === 0) return;
+    void onPickFipeYear(pickBestVariant(years));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [versionOptions, yearsLoading, form.yearCode]);
+  }, [years, yearsLoading, form.yearCode]);
+
+  // Combustível corrigido nas especificações: se existir variante FIPE daquele
+  // combustível no mesmo ano, re-busca só o preço (não mexe na escolha dele).
+  useEffect(() => {
+    if (!form.modelCode || !form.yearCode || years.length === 0) return;
+    const suffix = FUEL_SUFFIX[form.fuel];
+    if (!suffix) return;
+    const prefix = (form.yearCode.split("-")[0] ?? "") + "-";
+    const target = years.find((y) => y.code.startsWith(prefix) && y.code.endsWith("-" + suffix));
+    if (!target || target.code === form.yearCode) return;
+    set("yearCode", target.code);
+    set("yearName", target.name);
+    setFipeLoading(true);
+    fipeApi
+      .price(form.brandCode, form.modelCode, target.code)
+      .then((res) => set("fipeCents", res.price.priceCents))
+      .catch(() => set("fipeCents", 0))
+      .finally(() => setFipeLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.fuel]);
 
   // Em edição, só permite alterar fotos, opcionais e preço (o restante define
   // o veículo e é imutável). No cadastro, usa o fluxo completo.
@@ -720,7 +760,7 @@ export function VehicleWizard({
           </>
         )}
 
-        {/* STEP 2 — MODELO + MOTORIZAÇÃO (filtrado pelo ano) */}
+        {/* STEP 2 — MODELO (filtrado pelo ano; preço FIPE resolve sozinho) */}
         {wizard.currentStep === "model" && (
           <div className="card card-p">
             <label className="lbl">Modelo</label>
@@ -746,67 +786,9 @@ export function VehicleWizard({
                 ? `Não deu pra filtrar por ano agora — mostrando todos os modelos da ${form.brandName}.`
                 : `Modelos ${form.brandName} de ${yearFilterLabel} — direto da Tabela FIPE.`}
             </div>
-
-            {form.modelCode && (
-              <div style={{ marginTop: 18 }}>
-                {yearsLoading ? (
-                  <div className="muted" style={{ fontSize: 12.5 }}>
-                    Carregando motorização...
-                  </div>
-                ) : (
-                  <>
-                    {(versionOptions.length > 1 || versionOutOfYear) && (
-                      <>
-                        <label className="lbl">Motorização</label>
-                        {versionOptions.length <= 8 && !versionOutOfYear ? (
-                          <div className="vwz-choicegrid">
-                            {versionOptions.map((o) => (
-                              <button
-                                key={o.code}
-                                className={`vwz-choice${form.yearCode === o.code ? " on" : ""}`}
-                                onClick={() => void onPickFipeYear(o)}
-                              >
-                                {o.name}
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <FipeCombobox
-                            options={versionOptions}
-                            value={form.yearCode}
-                            onSelect={(o) => void onPickFipeYear(o)}
-                            placeholder="Selecione a motorização"
-                            emptyText="Nenhuma opção encontrada"
-                          />
-                        )}
-                      </>
-                    )}
-                    {versionOutOfYear && (
-                      <div className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>
-                        Esse modelo não tem versão de {yearFilterLabel} na FIPE — escolha a mais
-                        próxima.
-                      </div>
-                    )}
-                    {fipeLoading && (
-                      <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>
-                        Buscando preço FIPE...
-                      </div>
-                    )}
-                    {form.yearCode && !fipeLoading && (
-                      <div className="ra-flex ra-center ra-wrap" style={{ gap: 8, marginTop: 10 }}>
-                        <span className="muted" style={{ fontSize: 12 }}>
-                          Preenchemos pra você:
-                        </span>
-                        <Badge tone="success" icon={Check}>
-                          {form.transm}
-                        </Badge>
-                        <Badge tone="success" icon={Check}>
-                          {form.fuel}
-                        </Badge>
-                      </div>
-                    )}
-                  </>
-                )}
+            {form.modelCode && (yearsLoading || fipeLoading) && (
+              <div className="muted" style={{ fontSize: 12, marginTop: 12 }}>
+                Buscando preço FIPE...
               </div>
             )}
           </div>
