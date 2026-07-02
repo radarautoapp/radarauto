@@ -2,6 +2,9 @@
  * Store DTOs (frontend ↔ backend).
  */
 
+/** Status de aprovação de venda da loja (espelha o enum StoreSellingStatus do Prisma). */
+export type StoreSellingStatus = "NONE" | "PENDING" | "APPROVED";
+
 export interface PublicStore {
   id: string;
   name: string;
