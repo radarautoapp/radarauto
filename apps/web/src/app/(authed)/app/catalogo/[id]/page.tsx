@@ -156,7 +156,7 @@ export default function VehicleDetailPage() {
   const [copied, setCopied] = useState(false);
   const handleShare = useCallback(async () => {
     if (!v) return;
-    const msg = buildContactMessage(v);
+    const msg = buildContactMessage(v, false);
     // Celular: menu de compartilhamento nativo. Desktop: copia (lojista no web
     // cola direto no WhatsApp web).
     if (typeof navigator !== "undefined" && navigator.share) {
