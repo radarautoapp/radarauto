@@ -342,3 +342,19 @@ model City {
   @@index([name])
   @@index([stateUf, name])
 }
+
+/// Cache persistente das consultas do filtro FIPE por ano (marca -> ano -> modelos).
+/// Escrito pelo write-through do FipeService (dev) e pelo script warm:fipe,
+/// rodado de IP residencial contra o banco de prod (Cloudflare da FIPE
+/// bloqueia o IP do Railway). Leitura pega a referencia mais recente da chave.
+model FipeCache {
+  id            String   @id @default(uuid())
+  key           String
+  referenceCode Int
+  payload       Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([key, referenceCode])
+  @@index([key])
+}

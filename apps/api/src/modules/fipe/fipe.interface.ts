@@ -28,6 +28,8 @@ export interface IFipeYearFilterProvider {
   listBrandYears(brandCode: string): Promise<FipeBrandYear[]>;
   /** Modelos da marca disponíveis num ano (mescla os combustíveis do ano). */
   listModelsByYear(brandCode: string, year: number): Promise<FipeModel[]>;
+  /** Código da tabela de referência FIPE vigente (muda 1x/mês; memoizado). */
+  getReferenceCode(): Promise<number>;
 }
 
 /** Código que a FIPE usa no campo de ano pra veículos 0 km. */

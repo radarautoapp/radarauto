@@ -11,16 +11,18 @@
  *
  * Regras importantes:
  *  - Esses endpoints NÃO são API pública oficial (a FIPE não oferece API);
- *    podem falhar ou bloquear por IP (Cloudflare). Todo consumidor DEVE ter
- *    fallback (o wizard cai pra lista completa de modelos).
+ *    o Cloudflare deles bloqueia IPs de datacenter (Railway incluso). Todo
+ *    consumidor DEVE ter fallback; em produção quem responde é o FipeCache
+ *    (Postgres), aquecido pelo script warm:fipe de IP residencial.
  *  - Sempre chamado server-side, nunca do browser (CORS + reputação de IP).
- *  - codigoTabelaReferencia muda 1x/mês; cacheado aqui por 6h.
+ *  - codigoTabelaReferencia muda 1x/mês; cacheado aqui por 6h (getReferenceCode
+ *    é público: o FipeService usa pra carimbar o cache e o warm:fipe também).
  *
  * Segurança: nenhum dado de usuário é enviado — só códigos FIPE públicos.
  * Performance: listModelsByYear dispara 1 chamada por combustível existente
  * no ano (tipicamente 2-5), em paralelo; o resultado agregado é cacheado no
- * FipeService (12h). ConsultarModelos tem memo interno de 30min pra não
- * repetir a chamada entre listBrandYears e listModelsByYear.
+ * FipeService (memória + Postgres). ConsultarModelos tem memo interno de
+ * 30min pra não repetir a chamada entre listBrandYears e listModelsByYear.
  */
 import { HttpException, Injectable } from "@nestjs/common";
 
@@ -105,6 +107,21 @@ export class FipeOficialProvider implements IFipeYearFilterProvider {
     return [...merged.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   }
 
+  /** Referência FIPE vigente (memoizada 6h). Usada pra carimbar o cache. */
+  async getReferenceCode(): Promise<number> {
+    if (this.reference && this.reference.expiresAt > Date.now()) return this.reference.value;
+    const data = await this.post<FipeOficialReference[]>("ConsultarTabelaDeReferencia", {});
+    const code = Array.isArray(data) ? data[0]?.Codigo : undefined;
+    if (!code) {
+      throw new HttpException(
+        { code: "FIPE_PROVIDER_ERROR", message: "FIPE oficial: referência indisponível." },
+        502,
+      );
+    }
+    this.reference = { value: code, expiresAt: Date.now() + REFERENCE_TTL_MS };
+    return code;
+  }
+
   // ---- internos ----
 
   private async consultarModelos(brandCode: string): Promise<FipeOficialModelsResponse> {
@@ -147,20 +164,6 @@ export class FipeOficialProvider implements IFipeYearFilterProvider {
     // Quando não há resultado, a FIPE devolve objeto de erro em vez de array
     if (!Array.isArray(data)) return [];
     return data.map((m) => ({ code: String(m.Value), name: m.Label }));
-  }
-
-  private async getReferenceCode(): Promise<number> {
-    if (this.reference && this.reference.expiresAt > Date.now()) return this.reference.value;
-    const data = await this.post<FipeOficialReference[]>("ConsultarTabelaDeReferencia", {});
-    const code = Array.isArray(data) ? data[0]?.Codigo : undefined;
-    if (!code) {
-      throw new HttpException(
-        { code: "FIPE_PROVIDER_ERROR", message: "FIPE oficial: referência indisponível." },
-        502,
-      );
-    }
-    this.reference = { value: code, expiresAt: Date.now() + REFERENCE_TTL_MS };
-    return code;
   }
 
   private async post<T>(path: string, body: Record<string, unknown>): Promise<T> {
