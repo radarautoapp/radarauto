@@ -55,7 +55,7 @@ const num = (n: number) => n.toLocaleString("pt-BR");
  * Monta a mensagem pre-definida de contato (WhatsApp), enviada pelo interessado
  * ao lojista. Inclui os dados principais do veiculo + link do anuncio.
  */
-function buildContactMessage(v: VehicleDetail): string {
+function buildContactMessage(v: VehicleDetail, withInterest = true): string {
   const L = "━".repeat(12);
   const desconto = v.fipe > v.price ? Math.round((1 - v.price / v.fipe) * 100) : 0;
   const linhas = [
@@ -80,12 +80,11 @@ function buildContactMessage(v: VehicleDetail): string {
   if (v.obs && v.obs.trim().length > 0) {
     linhas.push(L, `📝 ${v.obs.trim()}`);
   }
-  linhas.push(
-    L,
-    "Tenho interesse neste ve\u00EDculo! Ainda est\u00E1 dispon\u00EDvel?",
-    "",
-    `🔗 https://www.radarauto.app/v/${v.id}`,
-  );
+  linhas.push(L);
+  if (withInterest) {
+    linhas.push("Tenho interesse neste ve\u00EDculo! Ainda est\u00E1 dispon\u00EDvel?", "");
+  }
+  linhas.push(`🔗 https://www.radarauto.app/v/${v.id}`);
   return linhas.join("\n");
 }
 
