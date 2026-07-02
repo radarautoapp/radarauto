@@ -2,10 +2,16 @@
  * VehicleWizard — wizard de cadastro de veículo (10 steps).
  *
  * Mecânica: useWizard (@radar/ui). Visual: próprio (carrinho na trilha).
- * FIPE real (marcas do nosso banco, modelos/anos/preço via FipeService).
- * Autosave em localStorage. Preço recomendado via backend.
+ * FIPE real (marcas do nosso banco; anos/modelos/versões/preço via FipeService).
  *
- * Fotos (step 10) é placeholder — 4.1c implementa upload real.
+ * Ordem FIPE: marca → ANO → modelos filtrados pelo ano → versão.
+ *  - Anos da marca: GET /fipe/marcas/:code/anos (fallback: WZ_YEARS estático)
+ *  - Modelos do ano: GET /fipe/marcas/:code/anos/:year/modelos
+ *    (fallback: lista completa da marca, se a rota do filtro falhar)
+ *  - Versão: restrita ao ano escolhido; auto-seleciona quando sobra uma.
+ *
+ * Autosave em localStorage (draft v2 — formato antigo é descartado).
+ * Preço recomendado via backend.
  */
 "use client";
 
@@ -28,9 +34,9 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { Brand, CityItem, StateItem } from "@radar/types";
+import type { Brand, CityItem, FipeBrandYear, StateItem } from "@radar/types";
 import { Badge, Button, useWizard, WizardTrack } from "@radar/ui";
 
 import { brandsApi } from "@/lib/brands-api";
@@ -54,12 +60,12 @@ import {
   brl,
   CATEGORIES,
   COLORS,
+  FIPE_ZERO_KM_YEAR,
   FUELS,
   inferCategory,
   inferFuel,
   inferTransm,
   OPTIONALS_ALL,
-  parseYearFromName,
   reaisToCents,
   TRANSMISSIONS,
   WZ_YEARS,
@@ -67,9 +73,9 @@ import {
 
 const STEP_META: Record<StepKey, [string, string]> = {
   brand: ["Marca", "Qual a marca do veículo?"],
-  model: ["Modelo", "Qual o modelo?"],
-  version: ["Versão", "Qual a versão?"],
   year: ["Ano", "Qual o ano?"],
+  model: ["Modelo", "Qual o modelo?"],
+  version: ["Versão", "Confirme a versão"],
   category: ["Categoria", "Qual a categoria?"],
   specs: ["Especificações", "Ficha técnica"],
   location: ["Localização", "Onde está o veículo?"],
@@ -80,9 +86,9 @@ const STEP_META: Record<StepKey, [string, string]> = {
 
 type StepKey =
   | "brand"
+  | "year"
   | "model"
   | "version"
-  | "year"
   | "category"
   | "specs"
   | "location"
@@ -92,9 +98,9 @@ type StepKey =
 
 const STEP_KEYS: StepKey[] = [
   "brand",
+  "year",
   "model",
   "version",
-  "year",
   "category",
   "specs",
   "location",
@@ -140,6 +146,10 @@ export function VehicleWizard({
   const set = <K extends keyof VehicleFormState>(key: K, value: VehicleFormState[K]): void =>
     setForm((p) => ({ ...p, [key]: value }));
 
+  /** Ano usado pra filtrar os modelos na FIPE (0 = não escolhido; 32000 = 0 km). */
+  const yearFilter = form.fipeYearFilter ?? 0;
+  const yearFilterLabel = yearFilter === FIPE_ZERO_KM_YEAR ? "0 km" : String(yearFilter);
+
   // Autosave a cada mudança (só no cadastro novo; edição não usa draft).
   useEffect(() => {
     if (mode === "edit") return;
@@ -152,8 +162,14 @@ export function VehicleWizard({
   const [brandsLoading, setBrandsLoading] = useState(true);
   const [brandSearch, setBrandSearch] = useState("");
 
+  const [brandYears, setBrandYears] = useState<FipeBrandYear[]>([]);
+  const [brandYearsLoading, setBrandYearsLoading] = useState(false);
+  /** Texto digitado no input de ano (pré-preenchido ao restaurar draft). */
+  const [yearInput, setYearInput] = useState<string>(() => (form.year ? String(form.year) : ""));
+
   const [models, setModels] = useState<FipeOption[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsFallback, setModelsFallback] = useState(false);
 
   const [years, setYears] = useState<FipeOption[]>([]);
   const [yearsLoading, setYearsLoading] = useState(false);
@@ -204,31 +220,69 @@ export function VehicleWizard({
       .catch(() => setStates([]));
   }, []);
 
-  // Carrega modelos quando a marca muda
+  // Carrega os anos disponíveis da marca (novo step de Ano).
+  // Se a rota falhar (FIPE oficial fora do ar), cai pra lista estática.
   useEffect(() => {
     if (!form.brandCode) {
-      setModels([]);
+      setBrandYears([]);
       return;
     }
     let active = true;
-    setModelsLoading(true);
+    setBrandYearsLoading(true);
     fipeApi
-      .models(form.brandCode)
+      .brandYears(form.brandCode)
       .then((res) => {
-        if (active) setModels(res.models.map((m) => ({ code: m.code, name: m.name })));
+        if (active) setBrandYears(res.years);
       })
       .catch(() => {
-        if (active) setModels([]);
+        if (active) setBrandYears(WZ_YEARS.map((y) => ({ year: y, label: String(y) })));
       })
       .finally(() => {
-        if (active) setModelsLoading(false);
+        if (active) setBrandYearsLoading(false);
       });
     return () => {
       active = false;
     };
   }, [form.brandCode]);
 
-  // Carrega anos quando o modelo muda
+  // Carrega modelos filtrados por marca + ano escolhido.
+  // Se a rota do filtro falhar (FIPE oficial fora do ar), cai pra lista
+  // completa de modelos da marca — o wizard nunca trava aqui.
+  useEffect(() => {
+    if (!form.brandCode || !yearFilter) {
+      setModels([]);
+      return;
+    }
+    let active = true;
+    setModelsLoading(true);
+    setModelsFallback(false);
+    fipeApi
+      .modelsByYear(form.brandCode, yearFilter)
+      .then((res) => {
+        if (active) setModels(res.models.map((m) => ({ code: m.code, name: m.name })));
+      })
+      .catch(() =>
+        fipeApi
+          .models(form.brandCode)
+          .then((res) => {
+            if (active) {
+              setModels(res.models.map((m) => ({ code: m.code, name: m.name })));
+              setModelsFallback(true);
+            }
+          })
+          .catch(() => {
+            if (active) setModels([]);
+          }),
+      )
+      .finally(() => {
+        if (active) setModelsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [form.brandCode, yearFilter]);
+
+  // Carrega anos/versões quando o modelo muda
   useEffect(() => {
     if (!form.brandCode || !form.modelCode) {
       setYears([]);
@@ -317,12 +371,12 @@ export function VehicleWizard({
     switch (key) {
       case "brand":
         return !!form.brandCode;
+      case "year":
+        return !!yearFilter && !!form.year && !!form.yearModel;
       case "model":
         return !!form.modelCode;
       case "version":
-        return !!form.yearCode; // versão+ano FIPE casados (escolhe o "ano" da FIPE = versão/combustível)
-      case "year":
-        return !!form.year && !!form.yearModel;
+        return !!form.yearCode; // versão+ano FIPE casados (o "ano" da FIPE = versão/combustível)
       case "category":
         return !!form.category;
       case "specs":
@@ -340,7 +394,73 @@ export function VehicleWizard({
     }
   };
 
-  // Busca preço FIPE ao escolher a versão/ano FIPE
+  // Anos válidos da marca (validação do input) + faixa exibida.
+  const availableYearSet = useMemo(() => new Set(brandYears.map((y) => y.year)), [brandYears]);
+  const yearRange = useMemo(() => {
+    const ys = brandYears.map((y) => y.year).filter((y) => y !== FIPE_ZERO_KM_YEAR);
+    if (ys.length === 0) return null;
+    return { min: Math.min(...ys), max: Math.max(...ys) };
+  }, [brandYears]);
+  const typedInvalid = yearInput.length === 4 && !availableYearSet.has(parseInt(yearInput, 10));
+
+  // Aplica o ano de fabricação digitado.
+  const applyYear = (fipeYear: number): void => {
+    setForm((p) => ({
+      ...p,
+      fipeYearFilter: fipeYear,
+      year: fipeYear,
+      yearModel: fipeYear, // sem escolha de ano-modelo: espelha a fabricação
+      // reset cascata (modelo/versão dependem do ano)
+      modelCode: "",
+      modelName: "",
+      yearCode: "",
+      yearName: "",
+      fipeCents: 0,
+    }));
+  };
+
+  const resetYear = (): void => {
+    setForm((p) =>
+      p.fipeYearFilter || p.year
+        ? {
+            ...p,
+            fipeYearFilter: 0,
+            year: 0,
+            yearModel: 0,
+            modelCode: "",
+            modelName: "",
+            yearCode: "",
+            yearName: "",
+            fipeCents: 0,
+          }
+        : p,
+    );
+  };
+
+  const onYearInput = (raw: string): void => {
+    const digits = raw.replace(/\D/g, "").slice(0, 4);
+    setYearInput(digits);
+    if (digits.length === 4) {
+      const y = parseInt(digits, 10);
+      if (availableYearSet.has(y)) {
+        applyYear(y);
+        return;
+      }
+    }
+    resetYear(); // incompleto ou fora da faixa: trava o Continuar
+  };
+
+  // Se os anos da marca chegarem depois do usuário já ter digitado
+  // (rede lenta), valida o input sem exigir redigitação.
+  useEffect(() => {
+    if (yearInput.length !== 4) return;
+    const y = parseInt(yearInput, 10);
+    if (availableYearSet.has(y) && yearFilter !== y) applyYear(y);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availableYearSet]);
+
+  // Busca preço FIPE ao escolher a versão (ano FIPE = versão/combustível).
+  // year/yearModel NÃO são tocados aqui — já foram definidos no step de Ano.
   const onPickFipeYear = async (opt: FipeOption | null): Promise<void> => {
     if (!opt) {
       set("yearCode", "");
@@ -357,15 +477,9 @@ export function VehicleWizard({
     try {
       const res = await fipeApi.price(form.brandCode, form.modelCode, opt.code);
       set("fipeCents", res.price.priceCents);
-      const y = res.price.modelYear || parseYearFromName(opt.name);
-      set("year", y);
-      set("yearModel", y);
     } catch {
       // se falhar, mantém sem fipe (usuário digita preço manual)
       set("fipeCents", 0);
-      const y = parseYearFromName(opt.name);
-      set("year", y);
-      set("yearModel", y);
     } finally {
       setFipeLoading(false);
     }
@@ -375,6 +489,25 @@ export function VehicleWizard({
       if (cat) set("category", cat);
     }
   };
+
+  // Versões do modelo restritas ao ano escolhido (ex: "2020 Flex", "2020 Diesel").
+  // Se o modelo não tiver versão nesse ano (só acontece no fallback sem filtro
+  // ou virada de mês de referência), mostra todas pra não travar o fluxo.
+  const versionOptions = useMemo<FipeOption[]>(() => {
+    if (!yearFilter) return years;
+    const filtered = years.filter((y) => y.code.startsWith(`${yearFilter}-`));
+    return filtered.length > 0 ? filtered : years;
+  }, [years, yearFilter]);
+
+  const versionOutOfYear =
+    years.length > 0 && !!yearFilter && !years.some((y) => y.code.startsWith(`${yearFilter}-`));
+
+  // Quando o ano deixa uma única versão, seleciona sozinho (e busca o preço).
+  useEffect(() => {
+    if (yearsLoading || form.yearCode || versionOptions.length !== 1) return;
+    void onPickFipeYear(versionOptions[0] ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [versionOptions, yearsLoading, form.yearCode]);
 
   // Em edição, só permite alterar fotos, opcionais e preço (o restante define
   // o veículo e é imutável). No cadastro, usa o fluxo completo.
@@ -506,12 +639,16 @@ export function VehicleWizard({
                         brandName: b.name,
                         brandLogoUrl: b.logoUrl,
                         // reset cascata
+                        fipeYearFilter: 0,
+                        year: 0,
+                        yearModel: 0,
                         modelCode: "",
                         modelName: "",
                         yearCode: "",
                         yearName: "",
                         fipeCents: 0,
                       }));
+                      setYearInput("");
                     }}
                   >
                     {b.logoUrl ? (
@@ -528,7 +665,62 @@ export function VehicleWizard({
           </div>
         )}
 
-        {/* STEP 1 — MODELO */}
+        {/* STEP 1 — ANO (fabricação: filtra os modelos na FIPE) */}
+        {wizard.currentStep === "year" && (
+          <>
+            <div className="vwz-year-display">
+              <span className={`vwz-year-slot${form.year ? " filled" : ""}`}>
+                {form.year || "____"}
+              </span>
+            </div>
+            <div className="card card-p">
+              <span className="micro" style={{ display: "block", marginBottom: 10 }}>
+                Ano de fabricação
+              </span>
+              <input
+                className="inp"
+                inputMode="numeric"
+                maxLength={4}
+                autoFocus
+                placeholder={brandYearsLoading ? "Carregando..." : "Ex: 2020"}
+                disabled={brandYearsLoading}
+                value={yearInput}
+                onChange={(e) => onYearInput(e.target.value)}
+              />
+              {typedInvalid ? (
+                <div
+                  className="muted"
+                  style={{ fontSize: 11.5, marginTop: 8, color: "var(--danger)" }}
+                >
+                  A {form.brandName} não tem modelos de {yearInput} na FIPE
+                  {yearRange ? ` — disponível de ${yearRange.min} a ${yearRange.max}` : ""}.
+                </div>
+              ) : (
+                yearRange && (
+                  <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
+                    Anos disponíveis pra {form.brandName}: {yearRange.min} a {yearRange.max}.
+                  </div>
+                )
+              )}
+
+              <div
+                className="muted"
+                style={{
+                  fontSize: 11.5,
+                  marginTop: 14,
+                  display: "flex",
+                  gap: 6,
+                  alignItems: "flex-start",
+                }}
+              >
+                <Calendar size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                Vamos usar o ano pra listar só os modelos que existiam nele.
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* STEP 2 — MODELO (filtrado pelo ano escolhido) */}
         {wizard.currentStep === "model" && (
           <div className="card card-p">
             <label className="lbl">Modelo</label>
@@ -550,24 +742,53 @@ export function VehicleWizard({
               emptyText="Nenhum modelo encontrado"
             />
             <div className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>
-              Modelos da marca {form.brandName} — direto da Tabela FIPE.
+              {modelsFallback
+                ? `Não deu pra filtrar por ano agora — mostrando todos os modelos da ${form.brandName}.`
+                : `Modelos ${form.brandName} de ${yearFilterLabel} — direto da Tabela FIPE.`}
             </div>
           </div>
         )}
 
-        {/* STEP 2 — VERSÃO (ano FIPE = versão+combustível) */}
+        {/* STEP 3 — VERSÃO (restrita ao ano; auto-seleciona quando sobra uma) */}
         {wizard.currentStep === "version" && (
           <div className="card card-p">
             <label className="lbl">Versão / motorização</label>
-            <FipeCombobox
-              options={years}
-              value={form.yearCode}
-              loading={yearsLoading || fipeLoading}
-              onSelect={(o) => void onPickFipeYear(o)}
-              placeholder="Selecione a versão"
-              emptyText="Nenhuma versão encontrada"
-            />
-            {form.yearCode && (
+            {yearsLoading ? (
+              <div className="muted" style={{ textAlign: "center", padding: 24 }}>
+                Carregando versões...
+              </div>
+            ) : versionOptions.length <= 8 && !versionOutOfYear ? (
+              <div className="vwz-choicegrid">
+                {versionOptions.map((o) => (
+                  <button
+                    key={o.code}
+                    className={`vwz-choice${form.yearCode === o.code ? " on" : ""}`}
+                    onClick={() => void onPickFipeYear(o)}
+                  >
+                    {o.name}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <FipeCombobox
+                options={versionOptions}
+                value={form.yearCode}
+                onSelect={(o) => void onPickFipeYear(o)}
+                placeholder="Selecione a versão"
+                emptyText="Nenhuma versão encontrada"
+              />
+            )}
+            {versionOutOfYear && (
+              <div className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>
+                Esse modelo não tem versão de {yearFilterLabel} na FIPE — escolha a mais próxima.
+              </div>
+            )}
+            {fipeLoading && (
+              <div className="muted" style={{ fontSize: 12, marginTop: 12 }}>
+                Buscando preço FIPE...
+              </div>
+            )}
+            {form.yearCode && !fipeLoading && (
               <div className="ra-flex ra-center ra-wrap" style={{ gap: 8, marginTop: 12 }}>
                 <span className="muted" style={{ fontSize: 12 }}>
                   Preenchemos pra você:
@@ -581,58 +802,6 @@ export function VehicleWizard({
               </div>
             )}
           </div>
-        )}
-
-        {/* STEP 3 — ANO (display) */}
-        {wizard.currentStep === "year" && (
-          <>
-            <div className="vwz-year-display">
-              <span className={`vwz-year-slot${form.year ? " filled" : ""}`}>
-                {form.year || "____"}
-              </span>
-              <span style={{ color: "var(--muted)", fontWeight: 300 }}>/</span>
-              <span className={`vwz-year-slot${form.yearModel ? " filled" : ""}`}>
-                {form.yearModel || "____"}
-              </span>
-            </div>
-            <div className="card card-p">
-              <div className="ra-flex ra-between ra-center" style={{ marginBottom: 12 }}>
-                <span className="micro">Ano de fabricação</span>
-              </div>
-              <div
-                className="muted"
-                style={{
-                  fontSize: 12.5,
-                  display: "flex",
-                  gap: 6,
-                  alignItems: "flex-start",
-                  marginBottom: 14,
-                }}
-              >
-                <Calendar size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-                Definido pela versão FIPE selecionada ({form.year}). Agora confirme o ano-modelo.
-              </div>
-
-              <span className="micro" style={{ display: "block", marginBottom: 10 }}>
-                Ano-modelo
-              </span>
-              <div className="vwz-choicegrid">
-                {[form.year, form.year + 1].map((y) => (
-                  <button
-                    key={y}
-                    className={`vwz-choice${form.yearModel === y ? " on" : ""}`}
-                    onClick={() => set("yearModel", y)}
-                  >
-                    {y}
-                  </button>
-                ))}
-              </div>
-              <div className="muted" style={{ fontSize: 11.5, marginTop: 12 }}>
-                Carros costumam ser fabricados num ano e vendidos como modelo do mesmo ano ou do
-                seguinte (ex: 2025/2026).
-              </div>
-            </div>
-          </>
         )}
 
         {/* STEP 4 — CATEGORIA */}

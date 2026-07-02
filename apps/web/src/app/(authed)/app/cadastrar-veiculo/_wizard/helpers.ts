@@ -2,6 +2,9 @@
  * Helpers e constantes do wizard de veículo.
  */
 
+/** Código que a FIPE usa no campo de ano pra veículos 0 km (espelho do backend). */
+export const FIPE_ZERO_KM_YEAR = 32000;
+
 export const CATEGORIES = [
   "Hatch",
   "Sedan",
@@ -92,7 +95,7 @@ export const OPTIONALS_ALL = [
   "Rack de teto",
 ];
 
-/** Anos: do atual até 22 anos atrás */
+/** Anos: do atual até 22 anos atrás. Fallback do step de Ano quando a lista da FIPE não carrega. */
 export const WZ_YEARS: number[] = Array.from(
   { length: 23 },
   (_, i) => new Date().getFullYear() + 1 - i,

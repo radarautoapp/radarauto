@@ -1,12 +1,17 @@
 /**
  * Tipos do formulário de veículo + autosave em localStorage.
+ *
+ * Draft versionado: a ordem dos steps mudou (marca → ano → modelo), então
+ * rascunhos do formato antigo são descartados no load (DRAFT_VERSION).
  */
 
 export interface VehicleFormState {
-  // Step 0-3: FIPE
+  // Step 0-3: FIPE (ordem: marca → ano → modelo → versão)
   brandCode: string;
   brandName: string;
   brandLogoUrl: string | null;
+  /** Ano usado pra filtrar os modelos na FIPE (32000 = 0 km; 0 = não escolhido). */
+  fipeYearFilter?: number;
   modelCode: string;
   modelName: string;
   yearCode: string;
@@ -40,6 +45,7 @@ export const BLANK_VEHICLE_FORM: VehicleFormState = {
   brandCode: "",
   brandName: "",
   brandLogoUrl: null,
+  fipeYearFilter: 0,
   modelCode: "",
   modelName: "",
   yearCode: "",
@@ -65,12 +71,29 @@ export const BLANK_VEHICLE_FORM: VehicleFormState = {
 
 const STORAGE_KEY = "radar:vehicle-draft";
 
+/** v1: form salvo direto (ordem antiga dos steps). v2: envelope { v, form }. */
+const DRAFT_VERSION = 2;
+
+interface DraftEnvelope {
+  v: number;
+  form: Partial<VehicleFormState>;
+}
+
 export function loadDraft(): VehicleFormState | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    return { ...BLANK_VEHICLE_FORM, ...(JSON.parse(raw) as Partial<VehicleFormState>) };
+    const parsed = JSON.parse(raw) as DraftEnvelope | Partial<VehicleFormState>;
+    const isV2 =
+      !!parsed && typeof parsed === "object" && (parsed as DraftEnvelope).v === DRAFT_VERSION;
+    if (!isV2) {
+      // Formato antigo (pré-reordenação dos steps): descarta pra não abrir
+      // o wizard num estado inconsistente.
+      window.localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return { ...BLANK_VEHICLE_FORM, ...(parsed as DraftEnvelope).form };
   } catch {
     return null;
   }
@@ -79,7 +102,8 @@ export function loadDraft(): VehicleFormState | null {
 export function saveDraft(form: VehicleFormState): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(form));
+    const envelope: DraftEnvelope = { v: DRAFT_VERSION, form };
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
   } catch {
     // ignora (quota, modo privado, etc.)
   }
