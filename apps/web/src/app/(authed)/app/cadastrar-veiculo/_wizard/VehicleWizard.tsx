@@ -1,14 +1,15 @@
 /**
- * VehicleWizard — wizard de cadastro de veículo (10 steps).
+ * VehicleWizard — wizard de cadastro de veículo (9 steps).
  *
  * Mecânica: useWizard (@radar/ui). Visual: próprio (carrinho na trilha).
  * FIPE real (marcas do nosso banco; anos/modelos/versões/preço via FipeService).
  *
- * Ordem FIPE: marca → ANO-MODELO → modelos filtrados → versão.
+ * Ordem FIPE: marca → ANO-MODELO → modelo (motorização no mesmo step).
  *  - Anos da marca: GET /fipe/marcas/:code/anos (fallback: WZ_YEARS estático)
  *  - Modelos do ano: GET /fipe/marcas/:code/anos/:year/modelos
  *    (fallback: lista completa da marca, se a rota do filtro falhar)
- *  - Versão: restrita ao ano escolhido; auto-seleciona quando sobra uma.
+ *  - Motorização: restrita ao ano; auto-resolve quando sobra uma,
+ *    chips inline quando há mais de uma (sem step próprio).
  *
  * Autosave em localStorage (draft v2 — formato antigo é descartado).
  * Preço recomendado via backend.
@@ -75,7 +76,6 @@ const STEP_META: Record<StepKey, [string, string]> = {
   brand: ["Marca", "Qual a marca do veículo?"],
   year: ["Ano-modelo", "Qual o ano-modelo?"],
   model: ["Modelo", "Qual o modelo?"],
-  version: ["Versão", "Confirme a versão"],
   category: ["Categoria", "Qual a categoria?"],
   specs: ["Especificações", "Ficha técnica"],
   location: ["Localização", "Onde está o veículo?"],
@@ -88,7 +88,6 @@ type StepKey =
   | "brand"
   | "year"
   | "model"
-  | "version"
   | "category"
   | "specs"
   | "location"
@@ -100,7 +99,6 @@ const STEP_KEYS: StepKey[] = [
   "brand",
   "year",
   "model",
-  "version",
   "category",
   "specs",
   "location",
@@ -376,9 +374,8 @@ export function VehicleWizard({
       case "year":
         return !!yearFilter && !!form.year && !!form.yearModel;
       case "model":
-        return !!form.modelCode;
-      case "version":
-        return !!form.yearCode; // versão+ano FIPE casados (o "ano" da FIPE = versão/combustível)
+        // modelo + motorização resolvidos juntos (auto quando só há uma)
+        return !!form.modelCode && !!form.yearCode;
       case "category":
         return !!form.category;
       case "specs":
@@ -723,7 +720,7 @@ export function VehicleWizard({
           </>
         )}
 
-        {/* STEP 2 — MODELO (filtrado pelo ano escolhido) */}
+        {/* STEP 2 — MODELO + MOTORIZAÇÃO (filtrado pelo ano) */}
         {wizard.currentStep === "model" && (
           <div className="card card-p">
             <label className="lbl">Modelo</label>
@@ -749,65 +746,73 @@ export function VehicleWizard({
                 ? `Não deu pra filtrar por ano agora — mostrando todos os modelos da ${form.brandName}.`
                 : `Modelos ${form.brandName} de ${yearFilterLabel} — direto da Tabela FIPE.`}
             </div>
+
+            {form.modelCode && (
+              <div style={{ marginTop: 18 }}>
+                {yearsLoading ? (
+                  <div className="muted" style={{ fontSize: 12.5 }}>
+                    Carregando motorização...
+                  </div>
+                ) : (
+                  <>
+                    {(versionOptions.length > 1 || versionOutOfYear) && (
+                      <>
+                        <label className="lbl">Motorização</label>
+                        {versionOptions.length <= 8 && !versionOutOfYear ? (
+                          <div className="vwz-choicegrid">
+                            {versionOptions.map((o) => (
+                              <button
+                                key={o.code}
+                                className={`vwz-choice${form.yearCode === o.code ? " on" : ""}`}
+                                onClick={() => void onPickFipeYear(o)}
+                              >
+                                {o.name}
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <FipeCombobox
+                            options={versionOptions}
+                            value={form.yearCode}
+                            onSelect={(o) => void onPickFipeYear(o)}
+                            placeholder="Selecione a motorização"
+                            emptyText="Nenhuma opção encontrada"
+                          />
+                        )}
+                      </>
+                    )}
+                    {versionOutOfYear && (
+                      <div className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>
+                        Esse modelo não tem versão de {yearFilterLabel} na FIPE — escolha a mais
+                        próxima.
+                      </div>
+                    )}
+                    {fipeLoading && (
+                      <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+                        Buscando preço FIPE...
+                      </div>
+                    )}
+                    {form.yearCode && !fipeLoading && (
+                      <div className="ra-flex ra-center ra-wrap" style={{ gap: 8, marginTop: 10 }}>
+                        <span className="muted" style={{ fontSize: 12 }}>
+                          Preenchemos pra você:
+                        </span>
+                        <Badge tone="success" icon={Check}>
+                          {form.transm}
+                        </Badge>
+                        <Badge tone="success" icon={Check}>
+                          {form.fuel}
+                        </Badge>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
 
-        {/* STEP 3 — VERSÃO (restrita ao ano; auto-seleciona quando sobra uma) */}
-        {wizard.currentStep === "version" && (
-          <div className="card card-p">
-            <label className="lbl">Versão / motorização</label>
-            {yearsLoading ? (
-              <div className="muted" style={{ textAlign: "center", padding: 24 }}>
-                Carregando versões...
-              </div>
-            ) : versionOptions.length <= 8 && !versionOutOfYear ? (
-              <div className="vwz-choicegrid">
-                {versionOptions.map((o) => (
-                  <button
-                    key={o.code}
-                    className={`vwz-choice${form.yearCode === o.code ? " on" : ""}`}
-                    onClick={() => void onPickFipeYear(o)}
-                  >
-                    {o.name}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <FipeCombobox
-                options={versionOptions}
-                value={form.yearCode}
-                onSelect={(o) => void onPickFipeYear(o)}
-                placeholder="Selecione a versão"
-                emptyText="Nenhuma versão encontrada"
-              />
-            )}
-            {versionOutOfYear && (
-              <div className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>
-                Esse modelo não tem versão de {yearFilterLabel} na FIPE — escolha a mais próxima.
-              </div>
-            )}
-            {fipeLoading && (
-              <div className="muted" style={{ fontSize: 12, marginTop: 12 }}>
-                Buscando preço FIPE...
-              </div>
-            )}
-            {form.yearCode && !fipeLoading && (
-              <div className="ra-flex ra-center ra-wrap" style={{ gap: 8, marginTop: 12 }}>
-                <span className="muted" style={{ fontSize: 12 }}>
-                  Preenchemos pra você:
-                </span>
-                <Badge tone="success" icon={Check}>
-                  {form.transm}
-                </Badge>
-                <Badge tone="success" icon={Check}>
-                  {form.fuel}
-                </Badge>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* STEP 4 — CATEGORIA */}
+        {/* STEP 3 — CATEGORIA */}
         {wizard.currentStep === "category" && (
           <div className="card card-p">
             <div className="vwz-choicegrid">
@@ -824,7 +829,7 @@ export function VehicleWizard({
           </div>
         )}
 
-        {/* STEP 5 — ESPECIFICAÇÕES */}
+        {/* STEP 4 — ESPECIFICAÇÕES */}
         {wizard.currentStep === "specs" && (
           <div className="card card-p">
             <label className="lbl">Combustível</label>
@@ -894,7 +899,7 @@ export function VehicleWizard({
           </div>
         )}
 
-        {/* STEP 6 — LOCALIZAÇÃO */}
+        {/* STEP 5 — LOCALIZAÇÃO */}
         {wizard.currentStep === "location" && (
           <div className="card card-p">
             <div className="vwz-fgrid">
@@ -944,7 +949,7 @@ export function VehicleWizard({
           </div>
         )}
 
-        {/* STEP 7 — PREÇO */}
+        {/* STEP 6 — PREÇO */}
         {wizard.currentStep === "price" && (
           <div className="vwz-price">
             {/* Input hero */}
@@ -1063,7 +1068,7 @@ export function VehicleWizard({
           </div>
         )}
 
-        {/* STEP 8 — OPCIONAIS + ENTREGA */}
+        {/* STEP 7 — OPCIONAIS + ENTREGA */}
         {wizard.currentStep === "optionals" && (
           <>
             <div
@@ -1161,7 +1166,7 @@ export function VehicleWizard({
           </>
         )}
 
-        {/* STEP 9 — FOTOS */}
+        {/* STEP 8 — FOTOS */}
         {wizard.currentStep === "photos" && (
           <div className="card card-p">
             <div className="ra-flex ra-between ra-center" style={{ marginBottom: 6 }}>
