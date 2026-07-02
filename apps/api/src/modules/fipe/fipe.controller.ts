@@ -3,16 +3,23 @@
  *
  * Rotas autenticadas (lojista/funcionário usam no wizard):
  *   GET /fipe/marcas
+ *   GET /fipe/marcas/:brandCode/anos                                  ← anos da marca (filtro invertido)
+ *   GET /fipe/marcas/:brandCode/anos/:year/modelos                    ← modelos da marca no ano
  *   GET /fipe/marcas/:brandCode/modelos
  *   GET /fipe/marcas/:brandCode/modelos/:modelCode/anos
  *   GET /fipe/marcas/:brandCode/modelos/:modelCode/anos/:yearCode/preco
+ *
+ * As rotas de filtro invertido usam endpoints não-oficiais da FIPE — podem
+ * responder 502 (FIPE_PROVIDER_ERROR). O frontend DEVE ter fallback pra
+ * lista completa de modelos nesse caso.
  */
-import { Controller, Get, Param, UseGuards } from "@nestjs/common";
+import { Controller, Get, Param, ParseIntPipe, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 
 import type {
   GetFipePriceResponse,
   ListFipeBrandsResponse,
+  ListFipeBrandYearsResponse,
   ListFipeModelsResponse,
   ListFipeYearsResponse,
 } from "@radar/types";
@@ -30,6 +37,21 @@ export class FipeController {
   async brands(): Promise<ListFipeBrandsResponse> {
     const brands = await this.fipe.listBrands();
     return { brands };
+  }
+
+  @Get("marcas/:brandCode/anos")
+  async brandYears(@Param("brandCode") brandCode: string): Promise<ListFipeBrandYearsResponse> {
+    const years = await this.fipe.listBrandYears(brandCode);
+    return { years };
+  }
+
+  @Get("marcas/:brandCode/anos/:year/modelos")
+  async modelsByYear(
+    @Param("brandCode") brandCode: string,
+    @Param("year", ParseIntPipe) year: number,
+  ): Promise<ListFipeModelsResponse> {
+    const models = await this.fipe.listModelsByYear(brandCode, year);
+    return { models };
   }
 
   @Get("marcas/:brandCode/modelos")
