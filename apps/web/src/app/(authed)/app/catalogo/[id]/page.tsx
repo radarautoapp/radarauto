@@ -59,7 +59,7 @@ function buildContactMessage(v: VehicleDetail): string {
   const L = "━".repeat(12);
   const desconto = v.fipe > v.price ? Math.round((1 - v.price / v.fipe) * 100) : 0;
   const linhas = [
-    "🚗 *RadarAuto*",
+    `🚗 *${v.storeName || "RadarAuto"}*`,
     L,
     `*${v.brand} ${v.model} ${v.year}*`,
     L,

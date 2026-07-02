@@ -422,6 +422,7 @@ export class CatalogService {
     const detail: VehicleDetail = {
       id: v.id,
       storeId: v.storeId,
+      storeName: v.store.name,
       brand: v.brand,
       model: v.model,
       version: v.version,

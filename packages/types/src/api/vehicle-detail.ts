@@ -50,6 +50,8 @@ export interface SimilarVehicle {
 export interface VehicleDetail {
   id: string;
   storeId: string;
+  /** Nome público da loja anunciante (identidade; contato segue premium). */
+  storeName: string;
   brand: string;
   model: string;
   version: string;
