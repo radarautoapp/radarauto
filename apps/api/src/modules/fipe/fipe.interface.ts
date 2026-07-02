@@ -24,7 +24,7 @@ export interface IFipeProvider {
 
 export interface IFipeYearFilterProvider {
   readonly name: string;
-  /** Anos de fabricação disponíveis pra marca (deduplicados; 32000 = 0 km). */
+  /** Anos-modelo disponíveis pra marca (deduplicados; 32000 = 0 km). */
   listBrandYears(brandCode: string): Promise<FipeBrandYear[]>;
   /** Modelos da marca disponíveis num ano (mescla os combustíveis do ano). */
   listModelsByYear(brandCode: string, year: number): Promise<FipeModel[]>;

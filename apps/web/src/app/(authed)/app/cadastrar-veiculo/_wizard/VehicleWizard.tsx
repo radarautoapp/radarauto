@@ -4,7 +4,7 @@
  * Mecânica: useWizard (@radar/ui). Visual: próprio (carrinho na trilha).
  * FIPE real (marcas do nosso banco; anos/modelos/versões/preço via FipeService).
  *
- * Ordem FIPE: marca → ANO → modelos filtrados pelo ano → versão.
+ * Ordem FIPE: marca → ANO-MODELO → modelos filtrados → versão.
  *  - Anos da marca: GET /fipe/marcas/:code/anos (fallback: WZ_YEARS estático)
  *  - Modelos do ano: GET /fipe/marcas/:code/anos/:year/modelos
  *    (fallback: lista completa da marca, se a rota do filtro falhar)
@@ -73,7 +73,7 @@ import {
 
 const STEP_META: Record<StepKey, [string, string]> = {
   brand: ["Marca", "Qual a marca do veículo?"],
-  year: ["Ano", "Qual o ano?"],
+  year: ["Ano-modelo", "Qual o ano-modelo?"],
   model: ["Modelo", "Qual o modelo?"],
   version: ["Versão", "Confirme a versão"],
   category: ["Categoria", "Qual a categoria?"],
@@ -164,8 +164,10 @@ export function VehicleWizard({
 
   const [brandYears, setBrandYears] = useState<FipeBrandYear[]>([]);
   const [brandYearsLoading, setBrandYearsLoading] = useState(false);
-  /** Texto digitado no input de ano (pré-preenchido ao restaurar draft). */
-  const [yearInput, setYearInput] = useState<string>(() => (form.year ? String(form.year) : ""));
+  /** Texto digitado no input de ano-modelo (pré-preenchido ao restaurar draft). */
+  const [yearInput, setYearInput] = useState<string>(() =>
+    form.yearModel ? String(form.yearModel) : "",
+  );
 
   const [models, setModels] = useState<FipeOption[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
@@ -403,13 +405,14 @@ export function VehicleWizard({
   }, [brandYears]);
   const typedInvalid = yearInput.length === 4 && !availableYearSet.has(parseInt(yearInput, 10));
 
-  // Aplica o ano de fabricação digitado.
+  // Aplica o ano-modelo digitado. Na FIPE o "ano" É o ano-modelo, então o
+  // filtro usa o valor direto; a fabricação (year) espelha por simplicidade.
   const applyYear = (fipeYear: number): void => {
     setForm((p) => ({
       ...p,
       fipeYearFilter: fipeYear,
-      year: fipeYear,
-      yearModel: fipeYear, // sem escolha de ano-modelo: espelha a fabricação
+      year: fipeYear, // fabricação espelha o ano-modelo (sem passo próprio)
+      yearModel: fipeYear,
       // reset cascata (modelo/versão dependem do ano)
       modelCode: "",
       modelName: "",
@@ -665,17 +668,17 @@ export function VehicleWizard({
           </div>
         )}
 
-        {/* STEP 1 — ANO (fabricação: filtra os modelos na FIPE) */}
+        {/* STEP 1 — ANO-MODELO (filtra os modelos na FIPE) */}
         {wizard.currentStep === "year" && (
           <>
             <div className="vwz-year-display">
-              <span className={`vwz-year-slot${form.year ? " filled" : ""}`}>
-                {form.year || "____"}
+              <span className={`vwz-year-slot${form.yearModel ? " filled" : ""}`}>
+                {form.yearModel || "____"}
               </span>
             </div>
             <div className="card card-p">
               <span className="micro" style={{ display: "block", marginBottom: 10 }}>
-                Ano de fabricação
+                Ano-modelo
               </span>
               <input
                 className="inp"
@@ -714,7 +717,7 @@ export function VehicleWizard({
                 }}
               >
                 <Calendar size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-                Vamos usar o ano pra listar só os modelos que existiam nele.
+                Vamos usar o ano-modelo pra listar só os modelos que existiam nele.
               </div>
             </div>
           </>

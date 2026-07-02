@@ -62,7 +62,7 @@ export class FipeService {
     return this.withFallback(this.providers, (p) => p.getPrice(brandCode, modelCode, yearCode));
   }
 
-  /** Anos de fabricação disponíveis pra marca (32000 = 0 km). */
+  /** Anos-modelo disponíveis pra marca (32000 = 0 km). */
   async listBrandYears(brandCode: string): Promise<FipeBrandYear[]> {
     return this.cached(`brand-years:${brandCode}`, () =>
       this.withFallback(this.yearFilterProviders, (p) => p.listBrandYears(brandCode)),

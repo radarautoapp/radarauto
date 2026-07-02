@@ -22,9 +22,9 @@ export interface FipeYear {
   name: string;
 }
 
-/** Ano de fabricação disponível pra uma marca (filtro invertido). */
+/** Ano-modelo disponível pra uma marca (filtro invertido). */
 export interface FipeBrandYear {
-  /** Ano de fabricação — ou 32000 pra 0 km (FIPE_ZERO_KM_YEAR nos consumidores) */
+  /** Ano-modelo — ou 32000 pra 0 km (FIPE_ZERO_KM_YEAR nos consumidores) */
   year: number;
   /** Rótulo de exibição (ex: "2020", "0 km") */
   label: string;
