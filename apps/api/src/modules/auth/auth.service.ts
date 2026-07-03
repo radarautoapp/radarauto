@@ -8,6 +8,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
@@ -52,7 +53,11 @@ export type SafeUser = Omit<User, "passwordHash">;
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   private readonly sessionTtlDays = 7;
+  private readonly refreshGraceMs = 30_000;
+  private readonly refreshRenewFraction = 0.3; // rotaciona so nos ultimos 30% de vida
   private readonly refreshTtlDays = 90;
 
   constructor(
@@ -394,40 +399,61 @@ export class AuthService {
   async refreshAccessToken(
     sessionId: string,
     refreshToken: string,
-  ): Promise<{ token: string; expiresAt: Date; sessionId: string }> {
+  ): Promise<{ token: string; refreshToken: string; expiresAt: Date; sessionId: string }> {
     const invalid = new UnauthorizedException({
       code: "REFRESH_INVALID",
       message: "Sessão expirada. Faça login novamente.",
     });
-
     if (!sessionId || !refreshToken) throw invalid;
 
     const session = await this.prisma.session.findUnique({
       where: { id: sessionId },
       include: { user: true },
     });
-
     if (!session) throw invalid;
-    if (session.revokedAt) throw invalid;
+    if (!session.user || session.user.deletedAt || !session.user.active) throw invalid;
     if (!session.refreshTokenHash || !session.refreshExpiresAt) throw invalid;
     if (session.refreshExpiresAt < new Date()) throw invalid;
-    if (!session.user || session.user.deletedAt || !session.user.active) throw invalid;
 
-    const ok = await argon2.verify(session.refreshTokenHash, refreshToken).catch(() => false);
-    if (!ok) throw invalid;
+    if (session.revokedAt) {
+      throw new UnauthorizedException({
+        code: "SESSION_INVALID",
+        message: "Sessão encerrada. Faça login novamente.",
+      });
+    }
 
-    // novo access token; estende a validade da sessao (sliding) ate o limite do refresh
+    const matchesCurrent = await argon2
+      .verify(session.refreshTokenHash, refreshToken)
+      .catch(() => false);
+
+    let matchesParentInGrace = false;
+    if (!matchesCurrent && session.prevRefreshTokenHash && session.refreshRotatedAt) {
+      const withinGrace = Date.now() - session.refreshRotatedAt.getTime() <= this.refreshGraceMs;
+      if (withinGrace) {
+        matchesParentInGrace = await argon2
+          .verify(session.prevRefreshTokenHash, refreshToken)
+          .catch(() => false);
+      }
+    }
+
+    if (!matchesCurrent && !matchesParentInGrace) {
+      await this.prisma.session
+        .update({
+          where: { id: session.id },
+          data: { revokedAt: new Date(), reuseDetectedAt: new Date() },
+        })
+        .catch(() => undefined);
+      this.logger.warn({ msg: "auth.refresh.reuse_detected", sessionId: session.id });
+      throw new UnauthorizedException({
+        code: "SESSION_INVALID",
+        message: "Detectamos uso indevido da sessão. Faça login novamente.",
+      });
+    }
+
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + this.sessionTtlDays);
     const cappedExpiresAt =
       expiresAt > session.refreshExpiresAt ? session.refreshExpiresAt : expiresAt;
-
-    await this.prisma.session
-      .update({
-        where: { id: session.id },
-        data: { expiresAt: cappedExpiresAt, lastSeenAt: new Date() },
-      })
-      .catch(() => undefined);
 
     const payload: AuthTokenPayload = {
       sub: session.userId,
@@ -436,9 +462,67 @@ export class AuthService {
     };
     const token = await this.jwt.signAsync(payload);
 
-    return { token, expiresAt: cappedExpiresAt, sessionId: session.id };
-  }
+    // Caso pai-na-graca: outra requisicao concorrente (outra aba) JA rotacionou.
+    // NAO rotacionamos de novo — senao cada aba geraria um token divergente e a
+    // "perdedora" cairia como reuse depois. Devolvemos o MESMO refresh token que
+    // veio (o pai, ainda valido na graca) + um access token novo. Assim as abas
+    // convergem pro mesmo token e ninguem e deslogado.
+    if (matchesParentInGrace) {
+      await this.prisma.session
+        .update({
+          where: { id: session.id },
+          data: { lastSeenAt: new Date() },
+        })
+        .catch(() => undefined);
+      return {
+        token,
+        refreshToken,
+        expiresAt: cappedExpiresAt,
+        sessionId: session.id,
+      };
+    }
 
+    // Rotacao "lazy": so troca o refresh token quando esta perto de expirar
+    // (ultimos refreshRenewFraction da vida). No uso normal, devolve o MESMO
+    // token — assim multiplas abas nunca divergem. Rotacao-a-cada-uso deslogava
+    // abas paralelas: quando uma rotaciona, as outras ficam com token orfao.
+    const refreshLifetimeMs = this.refreshTtlDays * 24 * 60 * 60 * 1000;
+    const remainingMs = session.refreshExpiresAt.getTime() - Date.now();
+    const shouldRotate = remainingMs < refreshLifetimeMs * this.refreshRenewFraction;
+
+    if (!shouldRotate) {
+      // Uso normal: novo access token, MESMO refresh token.
+      await this.prisma.session
+        .update({ where: { id: session.id }, data: { lastSeenAt: new Date() } })
+        .catch(() => undefined);
+      return { token, refreshToken, expiresAt: cappedExpiresAt, sessionId: session.id };
+    }
+
+    // Perto de expirar: rotaciona e estende a janela do refresh.
+    const newRefreshToken = crypto.randomBytes(48).toString("base64url");
+    const newRefreshHash = await argon2.hash(newRefreshToken, { type: argon2.argon2id });
+    const newRefreshExpiresAt = new Date();
+    newRefreshExpiresAt.setDate(newRefreshExpiresAt.getDate() + this.refreshTtlDays);
+
+    await this.prisma.session.update({
+      where: { id: session.id },
+      data: {
+        prevRefreshTokenHash: session.refreshTokenHash,
+        refreshTokenHash: newRefreshHash,
+        refreshRotatedAt: new Date(),
+        refreshExpiresAt: newRefreshExpiresAt,
+        expiresAt: cappedExpiresAt,
+        lastSeenAt: new Date(),
+      },
+    });
+
+    return {
+      token,
+      refreshToken: newRefreshToken,
+      expiresAt: cappedExpiresAt,
+      sessionId: session.id,
+    };
+  }
   private stripPassword(user: User): SafeUser {
     const { passwordHash: _ph, ...safe } = user as User & Record<string, unknown>;
     return safe as SafeUser;

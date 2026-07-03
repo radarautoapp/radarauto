@@ -68,6 +68,10 @@ export const tokenStorage = {
     if (typeof window === "undefined") return null;
     return window.localStorage.getItem(REFRESH_KEY);
   },
+  setRefresh: (refreshToken: string): void => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(REFRESH_KEY, refreshToken);
+  },
   getSessionId: (): string | null => {
     if (typeof window === "undefined") return null;
     return window.localStorage.getItem(SESSION_KEY);
@@ -102,9 +106,10 @@ async function callRefreshOnce(): Promise<boolean> {
       body: JSON.stringify({ sessionId, refreshToken }),
     });
     if (!res.ok) return false;
-    const data = (await res.json()) as { token?: string };
+    const data = (await res.json()) as { token?: string; refreshToken?: string };
     if (!data.token) return false;
     tokenStorage.set(data.token);
+    if (data.refreshToken) tokenStorage.setRefresh(data.refreshToken);
     return true;
   } catch {
     return false;

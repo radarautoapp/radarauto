@@ -117,6 +117,10 @@ model Session {
   refreshTokenHash String?
   refreshExpiresAt DateTime?
 
+  prevRefreshTokenHash String?
+  refreshRotatedAt     DateTime?
+  reuseDetectedAt      DateTime?
+
   createdAt    DateTime @default(now())
   revokedAt    DateTime?
 
