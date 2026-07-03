@@ -67,6 +67,11 @@ function buildContactMessage(v: VehicleDetail, withInterest = true): string {
     `⚙️ ${v.transm} · ${v.fuel}`,
     `🛣️ ${num(v.km)} km`,
   ];
+  if (v.optionals.length > 0) {
+    const top = v.optionals.slice(0, 8).join(" · ");
+    const extra = v.optionals.length > 8 ? ` +${v.optionals.length - 8}` : "";
+    linhas.push(`✨ ${top}${extra}`);
+  }
   if (v.fipe > 0) {
     linhas.push(L, `💰 FIPE: R$ ${brl(v.fipe)}`);
     linhas.push(
