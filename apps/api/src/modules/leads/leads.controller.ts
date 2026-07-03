@@ -9,6 +9,7 @@
  * POST /leads/:vehicleId/time     { seconds: number }
  */
 import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
 
 import { SafeUser } from "../auth/auth.service";
 
@@ -37,6 +38,9 @@ export class LeadsController {
     return { ok: true };
   }
 
+  // Anti-poluicao de metrica: eventos passivos sao limitados por usuario
+  // (o global e 100/min; aqui apertamos). Contato fica no global (intencao real).
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post(":vehicleId/view")
   async view(
     @CurrentUser() user: SafeUser,
@@ -46,6 +50,7 @@ export class LeadsController {
     return { ok: true };
   }
 
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post(":vehicleId/time")
   async time(
     @CurrentUser() user: SafeUser,
