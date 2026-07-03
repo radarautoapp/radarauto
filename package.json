@@ -28,7 +28,22 @@
   },
   "packageManager": "pnpm@9.15.0",
   "lint-staged": {
-    "*.{ts,tsx,js,jsx}": ["prettier --write"],
-    "*.{json,md}": ["prettier --write"]
+    "*.{ts,tsx,js,jsx}": [
+      "prettier --write"
+    ],
+    "*.{json,md}": [
+      "prettier --write"
+    ]
+  },
+  "pnpm": {
+    "overrides": {
+      "multer": ">=2.2.0",
+      "tmp": ">=0.2.6",
+      "qs": ">=6.15.2",
+      "form-data": ">=4.0.6",
+      "picomatch": ">=4.0.4",
+      "glob": ">=10.5.0",
+      "lodash": ">=4.17.23"
+    }
   }
 }
