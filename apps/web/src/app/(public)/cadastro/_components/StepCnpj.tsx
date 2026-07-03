@@ -8,6 +8,7 @@ import type { CnpjLookupResponse } from "@radar/types";
 import { FormField, Input } from "@radar/ui";
 
 import { cnpjApi } from "@/lib/cnpj-api";
+import { resolveError } from "@/lib/error-messages";
 
 import { maskCnpj } from "./masks";
 

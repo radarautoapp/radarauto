@@ -1,26 +1,35 @@
 /**
  * Root Page (/)
  *
- * Redireciona baseado em estado de auth.
- * Como auth é client-side (token em sessionStorage), faz o gate no client.
+ * Visitante não-logado → vê a Landing (página de marketing).
+ * Logado → redireciona pro /app (catálogo).
  *
- * Logado → /app (catálogo / home autenticada)
- * Não-logado → /login
+ * O gate de auth é client-side (token em sessionStorage). Enquanto verifica,
+ * mostra a landing (evita flash pra quem não está logado, que é a maioria).
  */
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { tokenStorage } from "@/lib/api";
 
-export default function RootPage(): null {
+import { Landing } from "./Landing";
+
+export default function RootPage() {
   const router = useRouter();
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
     const token = tokenStorage.get();
-    router.replace(token ? "/app" : "/login");
+    if (token) {
+      router.replace("/app");
+    } else {
+      setChecking(false);
+    }
   }, [router]);
 
-  return null;
+  // Logado: não renderiza a landing (vai redirecionar). Deslogado: mostra a landing.
+  if (checking) return null;
+  return <Landing />;
 }

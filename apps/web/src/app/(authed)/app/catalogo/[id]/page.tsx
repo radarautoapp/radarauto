@@ -205,7 +205,6 @@ export default function VehicleDetailPage() {
   }
 
   const savings = v.fipe > v.price ? v.fipe - v.price : 0;
-  const isOpportunity = v.diff <= -20;
 
   return (
     <div className="page-wrap dt">

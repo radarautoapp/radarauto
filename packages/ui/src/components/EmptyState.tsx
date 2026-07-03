@@ -15,7 +15,7 @@
  */
 "use client";
 
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 export interface EmptyStateAction {
   label: string;
@@ -29,6 +29,8 @@ export interface EmptyStateProps {
   description?: string;
   cta?: EmptyStateAction;
   secondary?: EmptyStateAction;
+  /** Acao livre (ReactNode) — alternativa ao cta estruturado. */
+  action?: ReactNode;
 }
 
 export function EmptyState({
@@ -37,6 +39,7 @@ export function EmptyState({
   description,
   cta,
   secondary,
+  action,
 }: EmptyStateProps): JSX.Element {
   return (
     <div className="empty-state" role="status">
@@ -45,6 +48,7 @@ export function EmptyState({
       </div>
       <h2 className="empty-state-title">{title}</h2>
       {description && <p className="empty-state-desc">{description}</p>}
+      {action && <div className="empty-state-actions">{action}</div>}
       {(cta || secondary) && (
         <div className="empty-state-actions">
           {cta && (

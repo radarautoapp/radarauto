@@ -10,9 +10,16 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RadarAuto — Inteligência automotiva premium",
+  title: "RadarAuto — Carros abaixo da tabela FIPE",
   description:
-    "Marketplace inteligente de veículos com Radar de Oportunidades, scoring de leads e analytics em tempo real.",
+    "O marketplace de carros abaixo da FIPE. Veículos de lojas e revendas verificadas de todo o Brasil, com inteligência de preço pra você comprar e vender melhor.",
+  openGraph: {
+    title: "RadarAuto — Carros abaixo da tabela FIPE",
+    description:
+      "Encontre seu próximo carro muito abaixo da tabela FIPE. Lojas verificadas, preço justo por IA e oportunidades em todo o Brasil.",
+    type: "website",
+    locale: "pt_BR",
+  },
 };
 
 export default function RootLayout({

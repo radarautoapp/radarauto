@@ -12,7 +12,7 @@ export interface RegisterRevendedorRequest {
   cpf: string;
   password: string;
   emailVerificationToken: string;
-  phoneVerificationToken: string;
+  phoneVerificationToken?: string;
 }
 
 export interface RegisterLojistaRequest {
@@ -23,7 +23,7 @@ export interface RegisterLojistaRequest {
   password: string;
   cnpj: string;
   emailVerificationToken: string;
-  phoneVerificationToken: string;
+  phoneVerificationToken?: string;
 }
 
 export interface LoginRequest {

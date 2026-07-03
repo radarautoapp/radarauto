@@ -192,7 +192,7 @@ export default function ConvitePage(): JSX.Element {
                 onClick={onSubmit}
                 disabled={!canSave}
                 loading={saving}
-                fullWidth
+                block
               >
                 {saving ? "Ativando conta..." : "Ativar conta"}
               </Button>

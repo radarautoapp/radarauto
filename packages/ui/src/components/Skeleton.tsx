@@ -13,8 +13,8 @@
 "use client";
 
 export interface SkeletonProps {
-  width?: string;
-  height?: string;
+  width?: string | number;
+  height?: string | number;
   circle?: boolean;
   className?: string;
   style?: React.CSSProperties;

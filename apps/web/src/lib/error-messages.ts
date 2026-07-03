@@ -93,18 +93,18 @@ export const MESSAGES: Record<string, string> = {
  */
 export function toFriendlyError(err: unknown): string {
   if (err instanceof ApiClientError) {
-    return MESSAGES[err.code] ?? err.message ?? MESSAGES.UNKNOWN;
+    return MESSAGES[err.code] ?? err.message ?? MESSAGES.UNKNOWN ?? "Erro inesperado.";
   }
   if (err instanceof TypeError && err.message.includes("fetch")) {
-    return MESSAGES.NETWORK_ERROR;
+    return MESSAGES.NETWORK_ERROR ?? "Sem conexão.";
   }
   if (err instanceof DOMException && err.name === "AbortError") {
-    return MESSAGES.CANCELLED;
+    return MESSAGES.CANCELLED ?? "Operação cancelada.";
   }
   if (err instanceof Error && err.message) {
     return err.message;
   }
-  return MESSAGES.UNKNOWN;
+  return MESSAGES.UNKNOWN ?? "Erro inesperado.";
 }
 
 /**
@@ -115,14 +115,14 @@ export function resolveError(err: unknown): { code: string; message: string } {
   if (err instanceof ApiClientError) {
     return {
       code: err.code,
-      message: MESSAGES[err.code] ?? err.message ?? MESSAGES.UNKNOWN,
+      message: MESSAGES[err.code] ?? err.message ?? MESSAGES.UNKNOWN ?? "Erro inesperado.",
     };
   }
   if (err instanceof TypeError && err.message.includes("fetch")) {
-    return { code: "NETWORK_ERROR", message: MESSAGES.NETWORK_ERROR };
+    return { code: "NETWORK_ERROR", message: MESSAGES.NETWORK_ERROR ?? "Sem conexão." };
   }
   if (err instanceof DOMException && err.name === "AbortError") {
-    return { code: "CANCELLED", message: MESSAGES.CANCELLED };
+    return { code: "CANCELLED", message: MESSAGES.CANCELLED ?? "Operação cancelada." };
   }
-  return { code: "UNKNOWN", message: MESSAGES.UNKNOWN };
+  return { code: "UNKNOWN", message: MESSAGES.UNKNOWN ?? "Erro inesperado." };
 }

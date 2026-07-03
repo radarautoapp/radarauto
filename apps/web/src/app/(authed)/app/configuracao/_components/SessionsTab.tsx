@@ -23,7 +23,6 @@ type ConfirmState = { kind: "one"; sessionId: string } | { kind: "others" } | nu
 
 export function SessionsTab(): JSX.Element {
   const [sessions, setSessions] = useState<PublicSession[] | null>(null);
-  const [currentId, setCurrentId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState>(null);
@@ -35,7 +34,6 @@ export function SessionsTab(): JSX.Element {
     try {
       const res = await sessionsApi.list();
       setSessions(res.sessions);
-      setCurrentId(res.currentSessionId);
     } catch (err) {
       setError(toFriendlyError(err));
     } finally {
@@ -135,7 +133,7 @@ export function SessionsTab(): JSX.Element {
         onConfirm={() => {
           if (confirm?.kind === "one") void onRevokeOne(confirm.sessionId);
         }}
-        onClose={() => setConfirm(null)}
+        onCancel={() => setConfirm(null)}
       />
 
       <ConfirmModal
@@ -148,7 +146,7 @@ export function SessionsTab(): JSX.Element {
         onConfirm={() => {
           void onRevokeOthers();
         }}
-        onClose={() => setConfirm(null)}
+        onCancel={() => setConfirm(null)}
       />
     </section>
   );

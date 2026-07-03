@@ -18,9 +18,12 @@ export interface ConfirmModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: "default" | "danger";
+  confirmVariant?: "default" | "danger";
   loading?: boolean;
+  error?: string | null;
   onConfirm: () => void;
-  onClose: () => void;
+  onClose?: () => void;
+  onCancel?: () => void;
 }
 
 export function ConfirmModal({
@@ -29,24 +32,29 @@ export function ConfirmModal({
   description,
   confirmLabel = "Confirmar",
   cancelLabel = "Cancelar",
-  variant = "default",
+  variant,
+  confirmVariant,
   loading,
+  error,
   onConfirm,
   onClose,
+  onCancel,
 }: ConfirmModalProps): JSX.Element | null {
+  const close = onClose ?? onCancel ?? ((): void => undefined);
+  const kind = confirmVariant ?? variant ?? "default";
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape" && !loading) onClose();
+      if (e.key === "Escape" && !loading) close();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose, loading]);
+  }, [open, close, loading]);
 
   if (!open) return null;
 
@@ -54,7 +62,7 @@ export function ConfirmModal({
     <div
       className="edit-modal-backdrop"
       onClick={() => {
-        if (!loading) onClose();
+        if (!loading) close();
       }}
       role="dialog"
       aria-modal="true"
@@ -66,7 +74,7 @@ export function ConfirmModal({
       >
         <header className="edit-modal-head">
           <div style={{ flex: 1, minWidth: 0, display: "flex", gap: 12, alignItems: "flex-start" }}>
-            {variant === "danger" && (
+            {kind === "danger" && (
               <div className="confirm-ic confirm-ic-danger">
                 <AlertTriangle size={20} />
               </div>
@@ -79,7 +87,7 @@ export function ConfirmModal({
           <button
             type="button"
             className="edit-modal-close"
-            onClick={onClose}
+            onClick={close}
             disabled={loading}
             aria-label="Fechar"
           >
@@ -91,11 +99,16 @@ export function ConfirmModal({
             className="edit-modal-foot"
             style={{ marginTop: 0, paddingTop: 0, borderTop: "none" }}
           >
-            <Button variant="ghost" onClick={onClose} disabled={loading}>
+            {error && (
+              <p role="alert" style={{ color: "var(--danger)", fontSize: 13, margin: "0 0 12px" }}>
+                {error}
+              </p>
+            )}
+            <Button variant="ghost" onClick={close} disabled={loading}>
               {cancelLabel}
             </Button>
             <Button
-              variant={variant === "danger" ? "danger" : "primary"}
+              variant={kind === "danger" ? "danger" : "primary"}
               onClick={onConfirm}
               loading={loading}
               disabled={loading}

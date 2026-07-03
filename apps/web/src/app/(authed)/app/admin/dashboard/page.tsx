@@ -148,7 +148,6 @@ export default function AdminDashboardPage(): JSX.Element {
     ? estimateNextMonthMrr(overview.mrrEstimateCents, overview.mrrTrend)
     : null;
   const maxGeo = overview ? Math.max(1, ...overview.byState.map((s) => s.vehicles)) : 1;
-  const maxRank = overview ? Math.max(1, ...overview.topStores.map((s) => s.activeVehicles)) : 1;
   const funnelTotal = overview
     ? Math.max(1, overview.leadFunnel.hot + overview.leadFunnel.warm + overview.leadFunnel.cold)
     : 1;

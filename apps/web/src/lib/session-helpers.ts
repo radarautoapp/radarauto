@@ -21,7 +21,6 @@ export function parseUserAgent(ua: string | null): ParsedUA {
   if (!ua) {
     return { browser: "Desconhecido", os: "Desconhecido", deviceType: "desktop" };
   }
-  const lower = ua.toLowerCase();
 
   let browser = "Desconhecido";
   if (/edg\//i.test(ua)) browser = "Edge";

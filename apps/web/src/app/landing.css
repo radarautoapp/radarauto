@@ -1,0 +1,350 @@
+/* ============================================================
+   RadarAuto — Landing Page (cores solidas, ritmo alternado)
+   Paleta: azul #1e40af / azul-escuro #0a1f5c / laranja #FF6B00 /
+   laranja-claro #ff8c42 / branco. Fontes Sora (display) + Plus Jakarta.
+   ============================================================ */
+
+.lp {
+  --c-blue: #1e40af;
+  --c-blue-deep: #0a1f5c;
+  --c-blue-panel: #1a3aa0;
+  --c-orange: #FF6B00;
+  --c-orange-lt: #ff8c42;
+  --c-ink: #0B1220;
+  --c-muted: #64748B;
+  --c-line: #E8ECF3;
+  font-family: var(--font);
+  color: var(--c-ink);
+  background: #fff;
+}
+.lp * { box-sizing: border-box; }
+.lp img { max-width: 100%; display: block; }
+.lp-wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+
+/* ===== BUTTONS ===== */
+.lp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: var(--font); font-weight: 600; font-size: 15px;
+  padding: 13px 24px; border-radius: 12px; border: 1.5px solid transparent;
+  cursor: pointer; text-decoration: none; transition: all .18s ease; white-space: nowrap;
+}
+.lp-btn-lg { padding: 15px 30px; font-size: 16px; }
+.lp-btn-orange { background: var(--c-orange); color: #fff; }
+.lp-btn-orange:hover { background: #e85f00; transform: translateY(-1px); box-shadow: 0 10px 24px rgba(255,107,0,.32); }
+.lp-btn-blue { background: var(--c-blue); color: #fff; }
+.lp-btn-blue:hover { background: #1a3795; transform: translateY(-1px); box-shadow: 0 10px 24px rgba(30,64,175,.3); }
+.lp-btn-white { background: #fff; color: var(--c-blue); }
+.lp-btn-white:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(0,0,0,.14); }
+.lp-btn-white-orange { background: #fff; color: var(--c-orange); }
+.lp-btn-white-orange:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(0,0,0,.14); }
+.lp-btn-ol-light { background: transparent; color: #fff; border-color: rgba(255,255,255,.3); }
+.lp-btn-ol-light:hover { border-color: rgba(255,255,255,.6); }
+.lp-btn-ol-dark { background: transparent; color: var(--c-ink); border-color: var(--c-line); }
+.lp-btn-ol-dark:hover { border-color: #cbd5e1; }
+
+/* ===== HEADER ===== */
+.lp-header { position: absolute; top: 0; left: 0; right: 0; z-index: 50; background: var(--c-blue); }
+.lp-nav { display: flex; align-items: center; justify-content: space-between; height: 70px; }
+.lp-logo-img { height: 28px; width: auto; }
+.lp-nav-links { display: flex; align-items: center; gap: 30px; }
+.lp-nav-links a { color: #c7d7fc; text-decoration: none; font-weight: 500; font-size: 14.5px; transition: color .15s; }
+.lp-nav-links a:hover { color: #fff; }
+.lp-nav-cta { display: flex; align-items: center; gap: 11px; }
+
+/* ===== HERO (azul solido) ===== */
+/* ===== HERO com imagem de fundo (web + mobile) + overlay flat =====
+   Coloque os arquivos em apps/web/public/:
+     - hero-web.webp     (1920x1080, assunto centralizado)
+     - hero-mobile.webp  (1080x1920, retrato)
+   Enquanto nao existirem, o hero fica preto (fallback). */
+.lp-hero {
+  position: relative;
+  background-color: #0a0a0a;
+  background-image: url('/hero-web.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+/* camada escura pra manter o texto legivel (flat, sem degrade).
+   Ajuste a opacidade .55 se quiser mais/menos escuro. */
+.lp-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+/* conteudo do hero acima do overlay (a topbar ja fica acima via z-index 50) */
+.lp-hero-inner { position: relative; z-index: 2; }
+/* no celular: imagem retrato (o navegador nao baixa a versao web) */
+@media (max-width: 640px) {
+  .lp-hero { background-image: url('/hero-mobile.webp'); }
+}
+.lp-hero-inner { display: grid; grid-template-columns: 1.1fr .9fr; gap: 44px; align-items: center; padding: 124px 0 76px; }
+.lp-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--c-orange); color: #fff; font-size: 12px; font-weight: 700;
+  padding: 7px 14px; border-radius: 100px; margin-bottom: 22px; text-transform: uppercase; letter-spacing: .02em;
+}
+.lp-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.lp-h1 { font-family: var(--display); font-weight: 700; letter-spacing: -.03em; font-size: 50px; line-height: 1.04; color: #fff; margin: 0 0 18px; }
+.lp-h1 .hl { color: var(--c-orange-lt); }
+.lp-hero-sub { font-size: 18px; line-height: 1.6; color: #dbe4fb; margin: 0 0 30px; max-width: 440px; }
+.lp-hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* card de carro no hero */
+.lp-hero-card-wrap { background: var(--c-blue-panel); border: 1px solid rgba(255,255,255,.15); border-radius: 20px; padding: 16px; }
+.lp-carcard { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 48px -18px rgba(0,0,0,.45); }
+.lp-carcard-img { height: 150px; background: #334155; display: flex; align-items: center; justify-content: center; position: relative; }
+.lp-carcard-img .ti { font-size: 48px; color: rgba(255,255,255,.4); }
+.lp-carcard-tag { position: absolute; top: 13px; right: 13px; background: var(--c-orange); color: #fff; font-weight: 700; font-size: 11.5px; padding: 5px 11px; border-radius: 8px; }
+.lp-carcard-body { padding: 18px; }
+.lp-carcard-name { font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--c-ink); margin: 0 0 3px; }
+.lp-carcard-meta { font-size: 13px; color: #94a3b8; margin: 0 0 14px; }
+.lp-carcard-prices { display: flex; align-items: baseline; gap: 10px; padding-top: 14px; border-top: 1px solid #F1F5F9; }
+.lp-carcard-price { font-family: var(--display); font-weight: 700; font-size: 23px; color: var(--c-blue); }
+.lp-carcard-fipe { font-size: 13.5px; color: #94a3b8; text-decoration: line-through; }
+.lp-carcard-save { margin-left: auto; font-size: 13px; font-weight: 700; color: #10B981; }
+
+/* ===== STATS (azul-escuro) ===== */
+.lp-stats { background: var(--c-blue-deep); padding: 40px 0; }
+.lp-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+.lp-stat { text-align: center; }
+.lp-stat-num { font-family: var(--display); font-weight: 700; font-size: 38px; line-height: 1; margin-bottom: 7px; color: #fff; letter-spacing: -.02em; }
+.lp-stat-num.orange { color: var(--c-orange-lt); }
+.lp-stat-label { font-size: 13.5px; color: #94a3b8; }
+
+/* ===== SECTIONS ===== */
+.lp-section { padding: 84px 0; }
+.lp-section.white { background: #fff; }
+.lp-eyebrow { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 13px; color: var(--c-blue); }
+.lp-eyebrow.light { color: #a9c2f7; }
+.lp-eyebrow.light-orange { color: #ffe0cc; }
+.lp-h2 { font-family: var(--display); font-weight: 700; font-size: 36px; line-height: 1.12; letter-spacing: -.025em; margin: 0 0 14px; color: var(--c-ink); }
+.lp-h2.white { color: #fff; }
+.lp-intro { font-size: 17px; line-height: 1.6; color: var(--c-muted); max-width: 600px; }
+.lp-intro.light { color: #dbe4fb; }
+.lp-intro.light-orange { color: #fff0e6; }
+.lp-center { text-align: center; }
+.lp-center .lp-intro { margin-left: auto; margin-right: auto; }
+
+/* ===== COMO FUNCIONA (branco) ===== */
+.lp-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 48px; text-align: left; }
+.lp-step { padding: 28px 24px; border-radius: 16px; border: 1px solid; }
+.lp-step.blue { background: #EFF4FF; border-color: #DCE7FF; }
+.lp-step.orange { background: #FFF1E8; border-color: #FFD9BF; }
+.lp-step-num { width: 38px; height: 38px; border-radius: 11px; color: #fff; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 16px; margin-bottom: 16px; }
+.lp-step.blue .lp-step-num { background: var(--c-blue); }
+.lp-step.orange .lp-step-num { background: var(--c-orange); }
+.lp-step h3 { font-family: var(--display); font-weight: 600; font-size: 18px; color: var(--c-ink); margin: 0 0 8px; }
+.lp-step p { font-size: 14.5px; line-height: 1.55; color: var(--c-muted); margin: 0; }
+
+/* ===== SPLIT (comprador azul / lojista laranja) ===== */
+.lp-split-sec { padding: 80px 0; }
+.lp-split-sec.blue { background: var(--c-blue); }
+.lp-split-sec.orange { background: var(--c-orange); }
+.lp-split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.lp-split.reverse .lp-split-visual { order: -1; }
+.lp-feat-list { list-style: none; padding: 0; margin: 24px 0 28px; display: flex; flex-direction: column; gap: 14px; }
+.lp-feat-list li { display: flex; gap: 12px; align-items: flex-start; }
+.lp-feat-ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; font-size: 15px; margin-top: 1px; background: rgba(255,255,255,.18); color: #fff; }
+.lp-feat-txt strong { display: block; font-size: 15.5px; font-weight: 600; color: #fff; margin-bottom: 2px; }
+.lp-feat-txt span { font-size: 14px; line-height: 1.5; }
+.lp-split.blue-txt .lp-feat-txt span { color: #c7d7fc; }
+.lp-split.orange-txt .lp-feat-txt span { color: #ffe0cc; }
+
+/* visual panels nas splits */
+.lp-vpanel { border-radius: 16px; padding: 20px; }
+.lp-vpanel.blue { background: var(--c-blue-panel); border: 1px solid rgba(255,255,255,.18); }
+.lp-vpanel.orange { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.28); }
+.lp-vpanel-label { font-size: 12px; font-weight: 700; margin-bottom: 12px; }
+.lp-vpanel.blue .lp-vpanel-label { color: #a9c2f7; }
+/* gauge analise */
+.lp-gauge { height: 8px; border-radius: 100px; background: var(--c-blue-deep); position: relative; margin-bottom: 9px; }
+.lp-gauge-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 28%; background: #10B981; border-radius: 100px; }
+.lp-gauge-pin { position: absolute; top: -4px; left: 24%; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid #10B981; }
+.lp-gauge-labels { display: flex; justify-content: space-between; font-size: 11px; color: #a9c2f7; }
+.lp-gauge-prices { display: flex; align-items: baseline; gap: 9px; margin-top: 16px; }
+.lp-gauge-prices .p1 { font-family: var(--display); font-weight: 700; font-size: 20px; color: #fff; }
+.lp-gauge-prices .p2 { font-size: 13px; color: #a9c2f7; text-decoration: line-through; }
+/* card de anuncio (preview) na secao laranja "Gire seu estoque" */
+.lp-listing { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 18px 40px -16px rgba(0,0,0,.4); }
+.lp-listing-img { height: 150px; background: #334155; display: flex; align-items: center; justify-content: center; position: relative; }
+.lp-listing-img .ti { font-size: 46px; color: rgba(255,255,255,.4); }
+.lp-listing-badge { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 5px; background: #fff; color: var(--c-orange); font-weight: 700; font-size: 11.5px; padding: 5px 10px; border-radius: 8px; }
+.lp-listing-badge .ti { font-size: 14px; }
+.lp-listing-body { padding: 16px 18px 18px; }
+.lp-listing-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.lp-listing-name { font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--c-ink); margin: 0 0 3px; }
+.lp-listing-meta { font-size: 13px; color: #94a3b8; margin: 0; }
+.lp-listing-status { flex-shrink: 0; font-size: 11px; font-weight: 700; color: #10B981; background: #ECFDF5; padding: 4px 9px; border-radius: 100px; white-space: nowrap; }
+.lp-listing-ai { margin-top: 16px; padding: 14px; border-radius: 11px; background: #FFF1E8; border: 1px solid #FFD9BF; }
+.lp-listing-ai-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--c-orange); margin-bottom: 8px; }
+.lp-listing-ai-head .ti { font-size: 15px; }
+.lp-listing-ai-row { display: flex; align-items: baseline; gap: 10px; }
+.lp-listing-ai-price { font-family: var(--display); font-weight: 700; font-size: 24px; color: var(--c-ink); }
+.lp-listing-ai-tag { font-size: 12px; font-weight: 700; color: #10B981; }
+
+/* ===== DIFERENCIAIS (branco) ===== */
+.lp-fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 48px; }
+.lp-fcard { padding: 28px 24px; border: 1px solid var(--c-line); border-radius: 16px; background: #fff; transition: all .2s; }
+.lp-fcard:hover { border-color: #cbd5e1; box-shadow: 0 16px 36px -20px rgba(2,16,39,.18); transform: translateY(-3px); }
+.lp-fcard-ic { width: 50px; height: 50px; border-radius: 13px; display: grid; place-items: center; font-size: 23px; margin-bottom: 16px; }
+.lp-fcard-ic.blue { background: #EFF4FF; color: var(--c-blue); }
+.lp-fcard-ic.orange { background: #FFF1E8; color: var(--c-orange); }
+.lp-fcard-ic.green { background: #ECFDF5; color: #10B981; }
+.lp-fcard h3 { font-family: var(--display); font-weight: 600; font-size: 17px; color: var(--c-ink); margin: 0 0 8px; }
+.lp-fcard p { font-size: 14px; line-height: 1.55; color: var(--c-muted); margin: 0; }
+
+/* ===== PLANOS (branco) ===== */
+.lp-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 46px; max-width: 780px; margin-left: auto; margin-right: auto; text-align: left; }
+.lp-plan { border: 1.5px solid var(--c-line); border-radius: 18px; padding: 32px 28px; background: #fff; position: relative; }
+.lp-plan.featured { border-color: var(--c-blue); }
+.lp-plan-tag { position: absolute; top: -13px; left: 28px; background: var(--c-blue); color: #fff; font-size: 12px; font-weight: 700; padding: 5px 14px; border-radius: 100px; }
+.lp-plan-name { font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--c-ink); margin: 0 0 6px; }
+.lp-plan-desc { font-size: 14px; color: var(--c-muted); margin: 0 0 18px; line-height: 1.5; }
+.lp-plan-price { display: flex; align-items: baseline; gap: 6px; margin-bottom: 20px; }
+.lp-plan-price .val { font-family: var(--display); font-weight: 700; font-size: 34px; color: var(--c-ink); }
+.lp-plan ul { list-style: none; padding: 0; margin: 0 0 24px; display: flex; flex-direction: column; gap: 11px; }
+.lp-plan li { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--c-ink); }
+.lp-plan li .ti { color: #10B981; font-size: 17px; flex-shrink: 0; }
+
+/* ===== CTA FINAL (azul-escuro) ===== */
+.lp-cta { background: var(--c-blue-deep); padding: 88px 0; text-align: center; }
+.lp-cta h2 { font-family: var(--display); font-weight: 700; font-size: 40px; line-height: 1.1; letter-spacing: -.025em; color: #fff; margin: 0 0 14px; }
+.lp-cta h2 .hl { color: var(--c-orange-lt); }
+.lp-cta p { font-size: 17px; color: #94a3b8; margin: 0 0 28px; }
+
+/* ===== FOOTER (azul-escuro mais profundo) ===== */
+.lp-footer { background: #061236; padding: 52px 0 30px; }
+.lp-footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 36px; padding-bottom: 36px; }
+.lp-footer-logo { height: 26px; margin-bottom: 15px; }
+.lp-footer-tag { font-size: 13.5px; color: #94a3b8; line-height: 1.55; max-width: 260px; }
+.lp-footer h4 { font-size: 12.5px; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 15px; }
+.lp-footer ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.lp-footer a { color: #94a3b8; text-decoration: none; font-size: 14px; transition: color .15s; }
+.lp-footer a:hover { color: #fff; }
+.lp-footer-bottom { border-top: 1px solid rgba(255,255,255,.08); padding-top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.lp-footer-bottom p { font-size: 13px; color: #64748b; margin: 0; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 940px) {
+  .lp-hero-inner { grid-template-columns: 1fr; gap: 40px; padding: 104px 0 64px; }
+  .lp-h1 { font-size: 40px; }
+  .lp-split { grid-template-columns: 1fr; gap: 36px; }
+  .lp-split.reverse .lp-split-visual { order: 0; }
+  .lp-stats-grid { grid-template-columns: repeat(2, 1fr); gap: 24px; }
+  .lp-steps, .lp-fgrid { grid-template-columns: 1fr; }
+  .lp-plans { grid-template-columns: 1fr; }
+  .lp-footer-grid { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .lp-nav-links { display: none; }
+}
+@media (max-width: 560px) {
+  .lp-wrap { padding: 0 20px; }
+  .lp-h1 { font-size: 33px; }
+  .lp-h2 { font-size: 27px; }
+  .lp-cta h2 { font-size: 28px; }
+  .lp-stat-num { font-size: 30px; }
+  .lp-section, .lp-split-sec { padding: 56px 0; }
+  .lp-hero-ctas { width: 100%; }
+  .lp-hero-ctas .lp-btn { flex: 1; }
+  .lp-footer-grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   Animacoes ao scroll (ousadas) + menu bold
+   ============================================================ */
+
+/* Menu em bold */
+.lp-nav-links a { font-weight: 700; }
+
+/* Estado inicial dos elementos animados */
+.lp-anim {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity .7s ease, transform .7s cubic-bezier(.34, 1.56, .64, 1);
+  will-change: opacity, transform;
+}
+.lp-anim-left { transform: translateX(-48px); }
+.lp-anim-right { transform: translateX(48px); }
+.lp-anim-scale { transform: scale(.88); }
+.lp-anim-up-scale { transform: translateY(40px) scale(.94); }
+
+/* Estado visivel (animado) */
+.lp-anim.is-visible {
+  opacity: 1;
+  transform: translateY(0) translateX(0) scale(1);
+}
+
+/* Stagger: atraso progressivo pros filhos de um grupo */
+.lp-stagger > * { transition-delay: 0ms; }
+.lp-stagger.is-visible > *:nth-child(1) { transition-delay: 0ms; }
+.lp-stagger.is-visible > *:nth-child(2) { transition-delay: 110ms; }
+.lp-stagger.is-visible > *:nth-child(3) { transition-delay: 220ms; }
+.lp-stagger.is-visible > *:nth-child(4) { transition-delay: 330ms; }
+.lp-stagger.is-visible > *:nth-child(5) { transition-delay: 440ms; }
+.lp-stagger.is-visible > *:nth-child(6) { transition-delay: 550ms; }
+
+/* Fallback de acessibilidade: quem prefere menos movimento ve tudo direto */
+@media (prefers-reduced-motion: reduce) {
+  .lp-anim { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
+
+/* ============================================================
+   Stagger real: anima os FILHOS do grupo, nao o container inteiro.
+   (antes o delay caia no vazio porque os filhos nao animavam)
+   ============================================================ */
+.lp-stagger > * {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity .6s ease, transform .6s cubic-bezier(.34, 1.56, .64, 1);
+  will-change: opacity, transform;
+}
+.lp-stagger.is-visible > * {
+  opacity: 1;
+  transform: translateY(0);
+}
+/* o container em si nao deve mais "sumir" — quem anima agora sao os filhos */
+.lp-stagger.lp-anim { opacity: 1; transform: none; transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-stagger > * { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
+
+/* ============================================================
+   COMO FUNCIONA — passos em zigue-zague (icone grande + numero
+   gigante + divisor vertical). Mantem a paleta solida do RadarAuto.
+   ============================================================ */
+.lp-hiw { display: flex; flex-direction: column; gap: 36px; margin-top: 56px; }
+.lp-hiw-row { display: grid; grid-template-columns: 168px 2px 1fr; align-items: center; gap: 36px; text-align: left; }
+.lp-hiw-row.reverse { grid-template-columns: 1fr 2px 168px; }
+.lp-hiw-row.reverse .lp-hiw-icon { order: 3; }
+.lp-hiw-row.reverse .lp-hiw-divider { order: 2; }
+.lp-hiw-row.reverse .lp-hiw-body { order: 1; text-align: right; }
+.lp-hiw-icon { width: 146px; height: 146px; border-radius: 28px; display: grid; place-items: center; margin: 0 auto; }
+.lp-hiw-icon .ti { font-size: 64px; }
+.lp-hiw-icon.blue { background: #EFF4FF; color: var(--c-blue); }
+.lp-hiw-icon.orange { background: #FFF1E8; color: var(--c-orange); }
+.lp-hiw-icon.green { background: #ECFDF5; color: #10B981; }
+.lp-hiw-divider { width: 2px; height: 106px; margin: 0 auto; border-radius: 2px; }
+.lp-hiw-divider.blue { background: var(--c-blue); }
+.lp-hiw-divider.orange { background: var(--c-orange); }
+.lp-hiw-divider.green { background: #10B981; }
+.lp-hiw-num { display: block; font-family: var(--display); font-weight: 800; font-size: 52px; line-height: 1; letter-spacing: -.03em; margin-bottom: 9px; }
+.lp-hiw-num.blue { color: var(--c-blue); }
+.lp-hiw-num.orange { color: var(--c-orange); }
+.lp-hiw-num.green { color: #10B981; }
+.lp-hiw-body h3 { font-family: var(--display); font-weight: 700; font-size: 23px; color: var(--c-ink); margin: 0 0 9px; }
+.lp-hiw-body p { font-size: 15.5px; line-height: 1.6; color: var(--c-muted); margin: 0; max-width: 460px; }
+.lp-hiw-row.reverse .lp-hiw-body p { margin-left: auto; }
+@media (max-width: 760px) {
+  .lp-hiw { gap: 38px; }
+  .lp-hiw-row, .lp-hiw-row.reverse { grid-template-columns: 1fr; gap: 14px; text-align: center; justify-items: center; }
+  .lp-hiw-row.reverse .lp-hiw-icon, .lp-hiw-row.reverse .lp-hiw-divider, .lp-hiw-row.reverse .lp-hiw-body { order: 0; text-align: center; }
+  .lp-hiw-divider { display: none; }
+  .lp-hiw-icon { width: 112px; height: 112px; border-radius: 24px; }
+  .lp-hiw-icon .ti { font-size: 50px; }
+  .lp-hiw-num { font-size: 42px; }
+  .lp-hiw-body p, .lp-hiw-row.reverse .lp-hiw-body p { margin: 0 auto; }
+}

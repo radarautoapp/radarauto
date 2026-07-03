@@ -8,7 +8,7 @@
 
 export const dynamic = "force-dynamic";
 
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Building2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -124,13 +124,18 @@ export default function AdminStoresPage(): JSX.Element {
 
       {!loading && stores && stores.length === 0 && (
         <EmptyState
+          icon={Building2}
           title="Nenhuma loja cadastrada"
           description="Ainda não há lojistas no RadarAuto."
         />
       )}
 
       {!loading && stores && stores.length > 0 && filtered.length === 0 && (
-        <EmptyState title="Nenhuma loja encontrada" description={`Nada bate com "${query}".`} />
+        <EmptyState
+          icon={Building2}
+          title="Nenhuma loja encontrada"
+          description={`Nada bate com "${query}".`}
+        />
       )}
 
       {!loading && filtered.length > 0 && (

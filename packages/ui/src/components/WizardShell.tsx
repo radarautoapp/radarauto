@@ -21,7 +21,7 @@
  */
 "use client";
 
-import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Circle } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 
 import { BrandLogo } from "./Brand";
@@ -33,7 +33,7 @@ export interface WizardShellProps<K extends string> {
   wizard: WizardApi<K>;
   children: ReactNode;
   /** Ícone do track de progresso */
-  trackIcon?: ComponentType<{ size?: number }>;
+  trackIcon?: ComponentType<{ size?: number; strokeWidth?: number }>;
   /** Slot à direita do brand no header (ex: link "Já tem conta? Entrar") */
   headerSlot?: ReactNode;
   /** Mostra o BrandLogo no header (default true) */
@@ -78,7 +78,7 @@ export function WizardShell<K extends string>({
           <WizardTrack
             totalSteps={wizard.totalSteps}
             activeIndex={wizard.stepIndex}
-            icon={trackIcon}
+            icon={trackIcon ?? Circle}
           />
         </div>
       </div>
