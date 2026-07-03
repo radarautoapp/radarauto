@@ -23,15 +23,12 @@ import {
   Car,
   Check,
   ChevronRight,
-  GripVertical,
   ImagePlus,
-  Lock,
   MapPin,
   Pencil,
   Plus,
   Sparkles,
   Truck,
-  Upload,
   X,
   Zap,
 } from "lucide-react";
@@ -44,12 +41,10 @@ import { brandsApi } from "@/lib/brands-api";
 import { fipeApi } from "@/lib/fipe-api";
 import { pricingApi } from "@/lib/pricing-api";
 import { locationsApi } from "@/lib/locations-api";
-import { toFriendlyError } from "@/lib/error-messages";
 
-import { BR_STATES } from "./br-states";
 import { FipeCombobox, type FipeOption } from "./components/FipeCombobox";
 import { PhotoCropperModal } from "./PhotoCropperModal";
-import { KmInput, MoneyInput } from "./components/MoneyKmInput";
+import { KmInput } from "./components/MoneyKmInput";
 import {
   BLANK_VEHICLE_FORM,
   clearDraft,

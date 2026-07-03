@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { Employee } from "@radar/types";
-import { Badge, Button, EmptyState, Skeleton } from "@radar/ui";
+import { Button, EmptyState, Skeleton } from "@radar/ui";
 
 import { toFriendlyError } from "@/lib/error-messages";
 import { employeesApi } from "@/lib/employees-api";

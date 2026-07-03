@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 
 import { BrandLogo, Button, FormField, Input, PasswordInput } from "@radar/ui";
 
-import { ApiClientError } from "@/lib/api";
+import { tokenStorage } from "@/lib/api";
 import { toFriendlyError } from "@/lib/error-messages";
 import { authApi } from "@/lib/auth-api";
 import { useAuthStore } from "@/stores/auth.store";
@@ -29,6 +29,7 @@ export default function LoginPage(): JSX.Element {
 
   const router = useRouter();
   const setSession = useAuthStore((s) => s.setSession);
+  const clearSession = useAuthStore((s) => s.clearSession);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -91,6 +92,13 @@ export default function LoginPage(): JSX.Element {
               placeholder="••••••••"
             />
           </FormField>
+
+          {expiredNotice && !error && (
+            <div className="auth-error" role="status">
+              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>{expiredNotice}</span>
+            </div>
+          )}
 
           {error && (
             <div className="auth-error" role="alert">

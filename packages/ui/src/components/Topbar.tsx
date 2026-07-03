@@ -31,11 +31,17 @@ export interface TopbarProps {
 export function Topbar({
   title,
   subtitle,
-  user,
-  onLogout,
+  user: _user,
+  onLogout: _onLogout,
   onOpenSidebar,
-  onGoSettings,
+  onGoSettings: _onGoSettings,
 }: TopbarProps): JSX.Element {
+  // TODO(topbar): menu de usuario (avatar + Config + Sair) ainda nao
+  // implementado — logout hoje vive na Sidebar. As props user/onLogout/
+  // onGoSettings ficam reservadas pro redesign. Ver auditoria 03/07.
+  void _user;
+  void _onLogout;
+  void _onGoSettings;
   return (
     <div className="top">
       {onOpenSidebar && (

@@ -39,7 +39,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import type { VehicleDetail } from "@radar/types";
-import { Badge, Button, Skeleton, TelegramIcon, WhatsAppIcon } from "@radar/ui";
+import { Badge, Button, Skeleton, WhatsAppIcon } from "@radar/ui";
 
 import { toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";

@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 
 import { Button, FormField, PasswordInput } from "@radar/ui";
 
-import { ApiClientError } from "@/lib/api";
 import { toFriendlyError } from "@/lib/error-messages";
 import { usersApi } from "@/lib/users-api";
 

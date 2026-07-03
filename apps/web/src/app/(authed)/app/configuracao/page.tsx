@@ -7,16 +7,7 @@
 
 export const dynamic = "force-dynamic";
 
-import {
-  Lock,
-  Mail,
-  Monitor,
-  Phone,
-  Settings as SettingsIcon,
-  Shield,
-  Store as StoreIcon,
-  User as UserIcon,
-} from "lucide-react";
+import { Lock, Mail, Monitor, Shield, Store as StoreIcon, User as UserIcon } from "lucide-react";
 import { useState } from "react";
 
 import { WhatsAppIcon } from "@radar/ui";

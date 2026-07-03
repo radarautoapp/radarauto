@@ -7,7 +7,6 @@ import { useEffect, useRef } from "react";
 import type { CnpjLookupResponse } from "@radar/types";
 import { FormField, Input } from "@radar/ui";
 
-import { ApiClientError } from "@/lib/api";
 import { cnpjApi } from "@/lib/cnpj-api";
 
 import { maskCnpj } from "./masks";

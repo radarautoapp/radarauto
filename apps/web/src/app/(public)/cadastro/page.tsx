@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { CnpjLookupResponse } from "@radar/types";
-import { Button, SuccessModal, useWizard, WizardShell } from "@radar/ui";
+import { SuccessModal, useWizard, WizardShell } from "@radar/ui";
 
 import { authApi } from "@/lib/auth-api";
 import { toFriendlyError } from "@/lib/error-messages";
