@@ -77,23 +77,6 @@ export function Landing() {
               </a>
             </div>
           </div>
-          <div className="lp-hero-card-wrap lp-anim lp-anim-right">
-            <div className="lp-carcard">
-              <div className="lp-carcard-img">
-                <i className="ti ti-car" />
-                <span className="lp-carcard-tag">14% OFF FIPE</span>
-              </div>
-              <div className="lp-carcard-body">
-                <h3 className="lp-carcard-name">Jeep Compass 2022</h3>
-                <p className="lp-carcard-meta">45.000 km · Automático · SP</p>
-                <div className="lp-carcard-prices">
-                  <span className="lp-carcard-price">R$ 119.900</span>
-                  <span className="lp-carcard-fipe">R$ 139.000</span>
-                  <span className="lp-carcard-save">−R$ 19.100</span>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -272,22 +255,21 @@ export function Landing() {
                 2.0 EXL · 38.000 km
               </p>
               <div className="lp-gauge">
-                <div className="lp-gauge-fill" />
-                <div className="lp-gauge-pin" />
+                <span className="lp-gauge-zone g" />
+                <span className="lp-gauge-zone y" />
+                <span className="lp-gauge-zone r" />
+                <div className="lp-gauge-pin">
+                  <span className="lp-gauge-tip">−13%</span>
+                </div>
               </div>
               <div className="lp-gauge-labels">
-                <span>Ótimo preço</span>
+                <span className="on">Ótimo preço</span>
                 <span>Na média</span>
                 <span>Caro</span>
               </div>
               <div className="lp-gauge-prices">
                 <span className="p1">R$ 112.000</span>
                 <span className="p2">R$ 128.500</span>
-                <span
-                  style={{ marginLeft: "auto", fontSize: 13, fontWeight: 700, color: "#34d399" }}
-                >
-                  −13%
-                </span>
               </div>
             </div>
           </div>
@@ -344,7 +326,7 @@ export function Landing() {
             <div className="lp-vpanel orange">
               <div className="lp-listing">
                 <div className="lp-listing-img">
-                  <i className="ti ti-car" />
+                  <img src="/corolla-card.webp" alt="Toyota Corolla 2023" />
                   <span className="lp-listing-badge">
                     <i className="ti ti-rosette-discount-check" />
                     Loja verificada
@@ -376,7 +358,7 @@ export function Landing() {
       </section>
 
       {/* ===== DIFERENCIAIS (branco) ===== */}
-      <section className="lp-section white">
+      <section className="lp-section soft">
         <div className="lp-wrap lp-center lp-anim">
           <span className="lp-eyebrow">
             <i className="ti ti-stars" />
@@ -384,50 +366,59 @@ export function Landing() {
           </span>
           <h2 className="lp-h2">Tudo que sua loja precisa</h2>
           <p className="lp-intro">Anúncio, leads, garimpo e inteligência de preço, num lugar só.</p>
-          <div className="lp-fgrid lp-anim lp-stagger lp-anim-up-scale">
-            <div className="lp-fcard">
-              <div className="lp-fcard-ic blue">
+          <div className="lp-bento lp-anim lp-stagger lp-anim-up-scale">
+            <div className="lp-bento-card big">
+              <div className="lp-bento-ic blue">
                 <i className="ti ti-radar" />
               </div>
               <h3>Radar de oportunidades</h3>
-              <p>Carros abaixo da FIPE destacados pra você garimpar e revender com margem.</p>
-            </div>
-            <div className="lp-fcard">
-              <div className="lp-fcard-ic green">
-                <i className="ti ti-brain" />
-              </div>
-              <h3>Inteligência de preço</h3>
               <p>
-                Preço sugerido pra anunciar e analisado pra comprar bem, cruzando mercado e FIPE.
+                Os carros abaixo da FIPE de todo o Brasil, destacados pra você garimpar e revender
+                com margem. É o coração da plataforma.
               </p>
             </div>
-            <div className="lp-fcard">
-              <div className="lp-fcard-ic orange">
+            <div className="lp-bento-card wide">
+              <div className="lp-bento-ic green">
+                <i className="ti ti-brain" />
+              </div>
+              <div className="lp-bento-txt">
+                <h3>Inteligência de preço</h3>
+                <p>
+                  Preço sugerido pra anunciar e analisado pra comprar bem, cruzando mercado e FIPE.
+                </p>
+              </div>
+            </div>
+            <div className="lp-bento-card">
+              <div className="lp-bento-ic orange">
                 <i className="ti ti-shield-check" />
               </div>
               <h3>Lojas verificadas</h3>
-              <p>Você negocia com revendas cadastradas e verificadas. Mais segurança.</p>
+              <p>Negocie com revendas cadastradas e verificadas.</p>
             </div>
-            <div className="lp-fcard">
-              <div className="lp-fcard-ic blue">
-                <i className="ti ti-device-mobile" />
-              </div>
-              <h3>Tudo no seu celular</h3>
-              <p>Anuncie, responda leads e garimpe de qualquer lugar.</p>
-            </div>
-            <div className="lp-fcard">
-              <div className="lp-fcard-ic green">
+            <div className="lp-bento-card">
+              <div className="lp-bento-ic blue">
                 <i className="ti ti-filter" />
               </div>
               <h3>Filtros poderosos</h3>
-              <p>Marca, modelo, ano, km, câmbio, região e faixa de preço.</p>
+              <p>Marca, ano, km, câmbio, região e preço.</p>
             </div>
-            <div className="lp-fcard">
-              <div className="lp-fcard-ic orange">
+            <div className="lp-bento-card wide">
+              <div className="lp-bento-ic orange">
                 <i className="ti ti-chart-line" />
               </div>
-              <h3>Analytics pra lojista</h3>
-              <p>Acompanhe visualizações, leads e o desempenho dos seus anúncios.</p>
+              <div className="lp-bento-txt">
+                <h3>Analytics pra lojista</h3>
+                <p>Acompanhe visualizações, leads e o desempenho dos seus anúncios.</p>
+              </div>
+            </div>
+            <div className="lp-bento-card wide">
+              <div className="lp-bento-ic blue">
+                <i className="ti ti-device-mobile" />
+              </div>
+              <div className="lp-bento-txt">
+                <h3>Tudo no seu celular</h3>
+                <p>Anuncie, responda leads e garimpe de qualquer lugar.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -440,27 +431,32 @@ export function Landing() {
             <i className="ti ti-rosette-discount-check" />
             Planos
           </span>
-          <h2 className="lp-h2">Escolha o plano da sua loja</h2>
-          <p className="lp-intro">Anuncie, receba leads e garimpe oportunidades. Comece grátis.</p>
+          <h2 className="lp-h2">Escolha seu plano</h2>
+          <p className="lp-intro">
+            Um pra quem quer comprar, e um pra quem vende, compra e garimpa.
+          </p>
           <div className="lp-plans lp-anim lp-stagger">
             <div className="lp-plan">
-              <h3 className="lp-plan-name">Explorador</h3>
-              <p className="lp-plan-desc">Pra sua loja começar a anunciar e explorar o catálogo.</p>
-              <div className="lp-plan-price">
-                <span className="val">Grátis</span>
-              </div>
+              <h3 className="lp-plan-name">Revendedor</h3>
+              <p className="lp-plan-desc">
+                Pra quem quer comprar: acesso total ao catálogo e às lojas.
+              </p>
               <ul>
                 <li>
                   <i className="ti ti-check" />
-                  Cadastre sua loja
+                  Catálogo completo, de todo o Brasil
                 </li>
                 <li>
                   <i className="ti ti-check" />
-                  Publique seus primeiros anúncios
+                  Preço, fotos e comparação com a FIPE
                 </li>
                 <li>
                   <i className="ti ti-check" />
-                  Navegue pelo catálogo
+                  Contato das lojas: nome, endereço e telefone
+                </li>
+                <li>
+                  <i className="ti ti-check" />
+                  Fale direto com a loja
                 </li>
               </ul>
               <Link
@@ -468,26 +464,23 @@ export function Landing() {
                 className="lp-btn lp-btn-ol-dark lp-btn-lg"
                 style={{ width: "100%" }}
               >
-                Criar conta grátis
+                Quero comprar
               </Link>
             </div>
             <div className="lp-plan featured">
-              <span className="lp-plan-tag">Mais popular</span>
-              <h3 className="lp-plan-name">Premium</h3>
+              <span className="lp-plan-tag">Completo</span>
+              <h3 className="lp-plan-name">Lojista</h3>
               <p className="lp-plan-desc">
-                Tudo pra vender mais rápido e garimpar as melhores oportunidades.
+                Pra quem tem loja: venda, compre e gerencie tudo num lugar só.
               </p>
-              <div className="lp-plan-price">
-                <span className="val">Em breve</span>
-              </div>
               <ul>
                 <li>
                   <i className="ti ti-check" />
-                  Tudo do plano grátis
+                  Tudo do plano Revendedor
                 </li>
                 <li>
                   <i className="ti ti-check" />
-                  Leads qualificados
+                  Anuncie seus veículos
                 </li>
                 <li>
                   <i className="ti ti-check" />
@@ -495,11 +488,15 @@ export function Landing() {
                 </li>
                 <li>
                   <i className="ti ti-check" />
-                  Radar de oportunidades
+                  Leads qualificados
                 </li>
                 <li>
                   <i className="ti ti-check" />
-                  Analytics dos seus anúncios
+                  Radar de oportunidades (garimpo)
+                </li>
+                <li>
+                  <i className="ti ti-check" />
+                  Analytics e gestão de funcionários
                 </li>
               </ul>
               <Link
@@ -509,6 +506,182 @@ export function Landing() {
               >
                 Cadastre sua loja
               </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== DEPOIMENTOS (cinza claro, carrossel automatico) ===== */}
+      <section className="lp-section soft" id="depoimentos">
+        <div className="lp-wrap lp-center lp-anim">
+          <span className="lp-eyebrow">
+            <i className="ti ti-message-2-heart" />
+            Quem já usa
+          </span>
+          <h2 className="lp-h2">Lojistas e revendedores aprovam</h2>
+          <p className="lp-intro">O que quem vende e garimpa no RadarAuto tem a dizer.</p>
+        </div>
+        <div className="lp-depo-marquee lp-anim">
+          <div className="lp-depo-track">
+            <div className="lp-depo-set">
+              <figure className="lp-depo">
+                <blockquote>
+                  Anunciei o estoque na segunda e na quarta já tinha três leads pra responder. O
+                  preço sugerido pela IA tirou o achismo da precificação.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">MC</span>
+                  <span className="lp-depo-who">
+                    <strong>Marcos C.</strong>
+                    <span>Lojista · São Paulo/SP</span>
+                  </span>
+                </figcaption>
+              </figure>
+              <figure className="lp-depo">
+                <blockquote>
+                  Garimpo pelo radar toda manhã. Já fechei dois carros abaixo da FIPE em outra
+                  cidade e revendi com margem boa.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">AP</span>
+                  <span className="lp-depo-who">
+                    <strong>Ana P.</strong>
+                    <span>Revendedora · Curitiba/PR</span>
+                  </span>
+                </figcaption>
+              </figure>
+              <figure className="lp-depo">
+                <blockquote>
+                  O que mais me ganhou foi ver o desempenho de cada anúncio. Ajustei o preço de dois
+                  carros parados e giraram na mesma semana.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">RM</span>
+                  <span className="lp-depo-who">
+                    <strong>Rodrigo M.</strong>
+                    <span>Lojista · Belo Horizonte/MG</span>
+                  </span>
+                </figcaption>
+              </figure>
+              <figure className="lp-depo">
+                <blockquote>
+                  A comparação com a FIPE em cada anúncio economiza meu tempo: bato o olho e já sei
+                  se vale a conversa.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">FS</span>
+                  <span className="lp-depo-who">
+                    <strong>Felipe S.</strong>
+                    <span>Revendedor · Joinville/SC</span>
+                  </span>
+                </figcaption>
+              </figure>
+              <figure className="lp-depo">
+                <blockquote>
+                  Cadastrei a loja, verifiquei o CNPJ e os primeiros anúncios foram pro ar no mesmo
+                  dia. Sem burocracia.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">JT</span>
+                  <span className="lp-depo-who">
+                    <strong>Juliana T.</strong>
+                    <span>Lojista · Goiânia/GO</span>
+                  </span>
+                </figcaption>
+              </figure>
+              <figure className="lp-depo">
+                <blockquote>
+                  Uso como fonte de estoque: filtro por região e faixa de preço e acompanho as
+                  oportunidades que aparecem todo dia.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">CE</span>
+                  <span className="lp-depo-who">
+                    <strong>Carlos E.</strong>
+                    <span>Revendedor · Recife/PE</span>
+                  </span>
+                </figcaption>
+              </figure>
+            </div>
+            <div className="lp-depo-set" aria-hidden="true">
+              <figure className="lp-depo">
+                <blockquote>
+                  Anunciei o estoque na segunda e na quarta já tinha três leads pra responder. O
+                  preço sugerido pela IA tirou o achismo da precificação.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">MC</span>
+                  <span className="lp-depo-who">
+                    <strong>Marcos C.</strong>
+                    <span>Lojista · São Paulo/SP</span>
+                  </span>
+                </figcaption>
+              </figure>
+              <figure className="lp-depo">
+                <blockquote>
+                  Garimpo pelo radar toda manhã. Já fechei dois carros abaixo da FIPE em outra
+                  cidade e revendi com margem boa.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">AP</span>
+                  <span className="lp-depo-who">
+                    <strong>Ana P.</strong>
+                    <span>Revendedora · Curitiba/PR</span>
+                  </span>
+                </figcaption>
+              </figure>
+              <figure className="lp-depo">
+                <blockquote>
+                  O que mais me ganhou foi ver o desempenho de cada anúncio. Ajustei o preço de dois
+                  carros parados e giraram na mesma semana.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">RM</span>
+                  <span className="lp-depo-who">
+                    <strong>Rodrigo M.</strong>
+                    <span>Lojista · Belo Horizonte/MG</span>
+                  </span>
+                </figcaption>
+              </figure>
+              <figure className="lp-depo">
+                <blockquote>
+                  A comparação com a FIPE em cada anúncio economiza meu tempo: bato o olho e já sei
+                  se vale a conversa.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">FS</span>
+                  <span className="lp-depo-who">
+                    <strong>Felipe S.</strong>
+                    <span>Revendedor · Joinville/SC</span>
+                  </span>
+                </figcaption>
+              </figure>
+              <figure className="lp-depo">
+                <blockquote>
+                  Cadastrei a loja, verifiquei o CNPJ e os primeiros anúncios foram pro ar no mesmo
+                  dia. Sem burocracia.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">JT</span>
+                  <span className="lp-depo-who">
+                    <strong>Juliana T.</strong>
+                    <span>Lojista · Goiânia/GO</span>
+                  </span>
+                </figcaption>
+              </figure>
+              <figure className="lp-depo">
+                <blockquote>
+                  Uso como fonte de estoque: filtro por região e faixa de preço e acompanho as
+                  oportunidades que aparecem todo dia.
+                </blockquote>
+                <figcaption>
+                  <span className="lp-depo-av">CE</span>
+                  <span className="lp-depo-who">
+                    <strong>Carlos E.</strong>
+                    <span>Revendedor · Recife/PE</span>
+                  </span>
+                </figcaption>
+              </figure>
             </div>
           </div>
         </div>
@@ -529,6 +702,48 @@ export function Landing() {
         </div>
       </section>
 
+      {/* ===== AVISOS LEGAIS (azul profundo, cards) ===== */}
+      <section className="lp-legal">
+        <div className="lp-wrap">
+          <div className="lp-legal-grid">
+            <div className="lp-legal-card">
+              <div className="lp-legal-ic warn">
+                <i className="ti ti-alert-triangle" />
+              </div>
+              <h3>Importante</h3>
+              <p>
+                O RadarAuto destaca oportunidades abaixo da tabela FIPE, mas não garante quantidade
+                mínima de veículos nessa condição nem percentual mínimo de desconto. Os preços e as
+                condições dos anúncios são definidos pelas lojas e revendas anunciantes.
+              </p>
+            </div>
+            <div className="lp-legal-card">
+              <div className="lp-legal-ic info">
+                <i className="ti ti-info-circle" />
+              </div>
+              <h3>Informação</h3>
+              <p>
+                Os planos do RadarAuto são assinaturas com renovação automática até o cancelamento,
+                que pode ser feito a qualquer momento nas configurações da conta. Para mais
+                informações, acesse os <a href="/termos">termos de uso</a>.
+              </p>
+            </div>
+            <div className="lp-legal-card">
+              <div className="lp-legal-ic warn">
+                <i className="ti ti-shield-check" />
+              </div>
+              <h3>Transação direta</h3>
+              <p>
+                Os anúncios e as imagens exibidos são de responsabilidade das lojas que os publicam
+                e podem mudar sem aviso prévio. O RadarAuto não intermedeia pagamentos: a negociação
+                acontece diretamente entre comprador e loja. Confirme as condições antes de fechar
+                negócio.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ===== FOOTER ===== */}
       <footer className="lp-footer">
         <div className="lp-wrap">
@@ -541,7 +756,7 @@ export function Landing() {
               </p>
             </div>
             <div>
-              <h4>Produto</h4>
+              <h3>Produto</h3>
               <ul>
                 <li>
                   <a href="#como-funciona">Como funciona</a>
@@ -558,7 +773,7 @@ export function Landing() {
               </ul>
             </div>
             <div>
-              <h4>Conta</h4>
+              <h3>Conta</h3>
               <ul>
                 <li>
                   <Link href="/cadastro">Criar conta</Link>
@@ -569,19 +784,19 @@ export function Landing() {
               </ul>
             </div>
             <div>
-              <h4>RadarAuto</h4>
+              <h3>RadarAuto</h3>
               <ul>
                 <li>
-                  <a href="#">Sobre</a>
+                  <Link href="/sobre">Sobre</Link>
                 </li>
                 <li>
-                  <a href="#">Contato</a>
+                  <Link href="/contato">Contato</Link>
                 </li>
                 <li>
-                  <a href="#">Privacidade</a>
+                  <Link href="/privacidade">Privacidade</Link>
                 </li>
                 <li>
-                  <a href="#">Termos</a>
+                  <Link href="/termos">Termos</Link>
                 </li>
               </ul>
             </div>
