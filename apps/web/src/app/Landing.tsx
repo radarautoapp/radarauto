@@ -25,7 +25,7 @@ export function Landing() {
           }
         }
       },
-      { threshold: 0.15, rootMargin: "0px 0px -60px 0px" },
+      { threshold: 0.05, rootMargin: "0px 0px 15% 0px" },
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();

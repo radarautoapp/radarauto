@@ -16,6 +16,7 @@
   font-family: var(--font);
   color: var(--c-ink);
   background: #fff;
+  overflow-x: hidden;
 }
 .lp * { box-sizing: border-box; }
 .lp img { max-width: 100%; display: block; }
@@ -415,7 +416,7 @@
 @media (max-width: 560px) { .lp-depo { width: 300px; } }
 @media (prefers-reduced-motion: reduce) {
   .lp-depo-track { animation: none; width: auto; }
-  .lp-depo-marquee { overflow-x: auto; }
+  .lp-depo-marquee { overflow: hidden; }
 }
 
 /* ===== AVISOS LEGAIS v2 — cards discretos ===== */
