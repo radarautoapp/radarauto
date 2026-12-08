@@ -1,7 +1,7 @@
 /**
  * Root Page (/)
  *
- * Visitante não-logado → vê a Landing (página de marketing).
+ * Visitante não-logado → vê a landing da Flashcar (features/flashcar/landing).
  * Logado → redireciona pro /app (catálogo).
  *
  * O gate de auth é client-side (token em sessionStorage). Enquanto verifica,
@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 
 import { tokenStorage } from "@/lib/api";
 
-import { Landing } from "./Landing";
+import { FlashcarLanding } from "@/features/flashcar/landing/FlashcarLanding";
 
 export default function RootPage() {
   const router = useRouter();
@@ -31,5 +31,5 @@ export default function RootPage() {
 
   // Logado: não renderiza a landing (vai redirecionar). Deslogado: mostra a landing.
   if (checking) return null;
-  return <Landing />;
+  return <FlashcarLanding />;
 }

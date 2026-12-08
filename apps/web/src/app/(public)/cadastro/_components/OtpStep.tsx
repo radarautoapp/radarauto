@@ -141,7 +141,7 @@ export function OtpStep({
         {title}
       </h1>
       <p className="wiz-sub" style={{ marginBottom: 14 }}>
-        Para <strong>{maskedTarget}</strong>
+        Mandamos um código de 6 números para <strong>{maskedTarget}</strong>.
       </p>
 
       <div className="otp-grid" onPaste={onPaste}>

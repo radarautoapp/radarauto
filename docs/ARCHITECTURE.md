@@ -181,6 +181,7 @@ erDiagram
 - APIs por feature: `lib/<feature>-api.ts` (auth-api, leads-api, stores-api...)
 - Navegação por role: `lib/nav-config.ts`
 - Estado global: `stores/auth.store.ts`
+- **Marca Flashcar (site público):** `features/flashcar/` — landing (`landing/FlashcarLanding.tsx` + `landing/secoes/`), moldura do login e do cadastro (`components/AuthFlashcar.tsx`, `components/AssistenteFlashcar.tsx`), cena da Hilux (`components/CenaHilux.tsx`), fonte Open Sans (`fonte.ts`) e estilo (`flashcar.css`, tudo preso em `.fc-landing`/`.fc-auth`). Portado do canvas de design "Flashcar · 3 design systems". Dentro de `.fc-auth` as variáveis do `@radar/ui` (`--primary`, `--font`…) viram as da marca, então os steps do cadastro mantêm a lógica e só mudam o visual. O `WizardShell` do `@radar/ui` continua existindo, mas o cadastro usa o `AssistenteFlashcar` (mesma API do `useWizard`).
 
 **Tipos compartilhados:** `packages/types/src/` (contratos entre front e back).
 

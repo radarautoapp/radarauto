@@ -6,7 +6,6 @@
  */
 @import "@radar/ui/styles.css";
 @import "@tabler/icons-webfont/dist/tabler-icons.min.css";
-@import "./landing.css";
 @import "./content.css";
 @import "./(authed)/app/cadastrar-veiculo/_wizard/vehicle-wizard.css";
 @import "./(authed)/app/cadastrar-veiculo/_wizard/vehicle-price.css";

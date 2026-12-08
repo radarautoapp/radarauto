@@ -21,7 +21,7 @@ export function StepVerifyEmail({ email, token, onVerified }: StepVerifyEmailPro
       target={email}
       maskedTarget={maskEmail(email)}
       icon={Mail}
-      title="Confirme seu email"
+      title="Confirme seu e-mail"
       tokenAlreadySet={token !== null}
       onVerified={onVerified}
       send={(t) => verificationApi.sendEmail({ email: t })}

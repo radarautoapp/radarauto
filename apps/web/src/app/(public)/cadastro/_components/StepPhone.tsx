@@ -20,7 +20,7 @@ export function StepPhone({
 }: StepPhoneProps): JSX.Element {
   return (
     <>
-      <h1 className="wiz-title">Telefone WhatsApp</h1>
+      <h1 className="wiz-title">Qual o seu WhatsApp?</h1>
       <FormField
         label="WhatsApp"
         htmlFor="phone"

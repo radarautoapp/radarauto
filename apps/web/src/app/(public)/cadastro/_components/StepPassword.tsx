@@ -26,7 +26,7 @@ export function StepPassword({
 }: StepPasswordProps): JSX.Element {
   return (
     <>
-      <h1 className="wiz-title">Defina uma senha</h1>
+      <h1 className="wiz-title">Crie uma senha</h1>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <FormField label="Senha" htmlFor="password" hint="Mínimo 8 caracteres.">
           <PasswordInput

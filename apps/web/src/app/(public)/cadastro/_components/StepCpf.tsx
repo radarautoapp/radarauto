@@ -27,7 +27,7 @@ export function StepCpf({
         label="CPF"
         htmlFor="cpf"
         error={error}
-        hint={error ? undefined : "Apenas dígitos."}
+        hint={error ? undefined : "Só os números."}
       >
         <Input
           id="cpf"

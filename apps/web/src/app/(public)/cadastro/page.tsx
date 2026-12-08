@@ -1,5 +1,8 @@
 /**
- * /cadastro page — Orchestrator do wizard (refatorado pra usar useWizard + WizardShell).
+ * /cadastro page — Orchestrator do wizard (useWizard + a casca da Flashcar: AuthFlashcar + AssistenteFlashcar).
+ *
+ * Visual: "Cadastro · Vitrine" do canvas (painel vermelho + etapa à direita). A lógica, as validações
+ * e as chamadas ao back-end são as mesmas de antes.
  *
  * A mecânica de navegação agora vem do useWizard. Esta página só cuida do
  * domínio do cadastro: form, tokens, pré-checks, submit.
@@ -10,16 +13,18 @@
  */
 "use client";
 
-import { Store, User as UserIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { CnpjLookupResponse } from "@radar/types";
-import { SuccessModal, useWizard, WizardShell } from "@radar/ui";
+import { SuccessModal, useWizard } from "@radar/ui";
 
 import { authApi } from "@/lib/auth-api";
 import { toFriendlyError } from "@/lib/error-messages";
 import { isValidCpf, maskCpf, normalizeCpf } from "@/lib/cpf";
+import { AssistenteFlashcar } from "@/features/flashcar/components/AssistenteFlashcar";
+import { AuthFlashcar } from "@/features/flashcar/components/AuthFlashcar";
+import { openSans } from "@/features/flashcar/fonte";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { maskPhone, titleCase } from "./_components/masks";
@@ -224,132 +229,120 @@ export default function CadastroPage(): JSX.Element {
 
   return (
     <>
-      <WizardShell
-        wizard={wizard}
-        trackIcon={accountType === "lojista" ? Store : UserIcon}
-        headerSlot={
-          <a
-            href="/login"
-            style={{
-              color: "var(--primary)",
-              fontWeight: 600,
-              fontSize: 13.5,
-              textDecoration: "none",
-            }}
-          >
-            Já tem conta? Entrar
-          </a>
-        }
-        nextLabel={wizard.isLastStep ? "Criar conta" : "Continuar"}
-        busyLabel={submitting ? "Criando conta..." : "Validando..."}
-      >
-        {currentStep === "type" && <StepType selected={accountType} onSelect={setAccountType} />}
-        {currentStep === "cnpj" && (
-          <StepCnpj
-            cnpjInput={cnpjInput}
-            setCnpjInput={setCnpjInput}
-            cnpjData={cnpjData}
-            setCnpjData={setCnpjData}
-            cnpjLoading={cnpjLoading}
-            setCnpjLoading={setCnpjLoading}
-            cnpjError={cnpjError}
-            setCnpjError={setCnpjError}
-            disabled={wizard.busy}
-          />
-        )}
-        {currentStep === "review" && cnpjData && <StepReview data={cnpjData} />}
-        {currentStep === "name" && (
-          <StepName
-            value={userForm.name}
-            onChange={handleNameChange}
-            onKeyDown={onInputKeyDown}
-            hint={
-              cnpjData?.partners[0]?.name ? "Sugerimos com base no CNPJ. Pode editar." : undefined
-            }
-            disabled={wizard.busy}
-          />
-        )}
-        {currentStep === "cpf" && (
-          <StepCpf
-            value={userForm.cpf}
-            onChange={(v) => setUserForm((p) => ({ ...p, cpf: maskCpf(v) }))}
-            onKeyDown={onInputKeyDown}
-            disabled={wizard.busy}
-            error={cpfStepError}
-            onValueChange={() => {
-              if (cpfStepError) setCpfStepError(null);
-            }}
-          />
-        )}
-        {currentStep === "email" && (
-          <StepEmail
-            value={userForm.email}
-            onChange={(v) => setUserForm((p) => ({ ...p, email: v }))}
-            onKeyDown={onInputKeyDown}
-            disabled={wizard.busy}
-            error={emailStepError}
-          />
-        )}
-        {currentStep === "verify-email" && (
-          <StepVerifyEmail
-            email={userForm.email}
-            token={emailVerifToken}
-            onVerified={(t) => {
-              setEmailVerifToken(t);
-              wizard.goTo(wizard.stepIndex + 1, "forward");
-            }}
-          />
-        )}
-        {currentStep === "phone" && (
-          <StepPhone
-            value={userForm.phone}
-            onChange={(v) => setUserForm((p) => ({ ...p, phone: maskPhone(v) }))}
-            onKeyDown={onInputKeyDown}
-            disabled={wizard.busy}
-            error={phoneStepError}
-          />
-        )}
-        {currentStep === "verify-phone" && (
-          <StepVerifyPhone
-            phone={userForm.phone}
-            token={phoneVerifToken}
-            onVerified={(t) => {
-              setPhoneVerifToken(t);
-              wizard.goTo(wizard.stepIndex + 1, "forward");
-            }}
-          />
-        )}
-        {currentStep === "password" && (
-          <StepPassword
-            password={userForm.password}
-            passwordConfirm={userForm.passwordConfirm}
-            onPasswordChange={(v) => {
-              setUserForm((p) => ({ ...p, password: v }));
-              if (pwConfirmError) setPwConfirmError(null);
-            }}
-            onPasswordConfirmChange={(v) => {
-              setUserForm((p) => ({ ...p, passwordConfirm: v }));
-              if (pwConfirmError) setPwConfirmError(null);
-            }}
-            onPasswordConfirmBlur={checkPasswordsMatch}
-            pwConfirmError={pwConfirmError}
-            onKeyDown={onInputKeyDown}
-            disabled={wizard.busy}
-          />
-        )}
-      </WizardShell>
+      <AuthFlashcar compacto={currentStep !== "type"}>
+        <AssistenteFlashcar
+          wizard={wizard}
+          nextLabel={wizard.isLastStep ? "Criar conta" : "Continuar"}
+          busyLabel={submitting ? "Criando conta…" : "Validando…"}
+        >
+          {currentStep === "type" && <StepType selected={accountType} onSelect={setAccountType} />}
+          {currentStep === "cnpj" && (
+            <StepCnpj
+              cnpjInput={cnpjInput}
+              setCnpjInput={setCnpjInput}
+              cnpjData={cnpjData}
+              setCnpjData={setCnpjData}
+              cnpjLoading={cnpjLoading}
+              setCnpjLoading={setCnpjLoading}
+              cnpjError={cnpjError}
+              setCnpjError={setCnpjError}
+              disabled={wizard.busy}
+            />
+          )}
+          {currentStep === "review" && cnpjData && <StepReview data={cnpjData} />}
+          {currentStep === "name" && (
+            <StepName
+              value={userForm.name}
+              onChange={handleNameChange}
+              onKeyDown={onInputKeyDown}
+              hint={cnpjData?.partners[0]?.name ? "Sugerimos pelo CNPJ. Pode editar." : undefined}
+              disabled={wizard.busy}
+            />
+          )}
+          {currentStep === "cpf" && (
+            <StepCpf
+              value={userForm.cpf}
+              onChange={(v) => setUserForm((p) => ({ ...p, cpf: maskCpf(v) }))}
+              onKeyDown={onInputKeyDown}
+              disabled={wizard.busy}
+              error={cpfStepError}
+              onValueChange={() => {
+                if (cpfStepError) setCpfStepError(null);
+              }}
+            />
+          )}
+          {currentStep === "email" && (
+            <StepEmail
+              value={userForm.email}
+              onChange={(v) => setUserForm((p) => ({ ...p, email: v }))}
+              onKeyDown={onInputKeyDown}
+              disabled={wizard.busy}
+              error={emailStepError}
+            />
+          )}
+          {currentStep === "verify-email" && (
+            <StepVerifyEmail
+              email={userForm.email}
+              token={emailVerifToken}
+              onVerified={(t) => {
+                setEmailVerifToken(t);
+                wizard.goTo(wizard.stepIndex + 1, "forward");
+              }}
+            />
+          )}
+          {currentStep === "phone" && (
+            <StepPhone
+              value={userForm.phone}
+              onChange={(v) => setUserForm((p) => ({ ...p, phone: maskPhone(v) }))}
+              onKeyDown={onInputKeyDown}
+              disabled={wizard.busy}
+              error={phoneStepError}
+            />
+          )}
+          {currentStep === "verify-phone" && (
+            <StepVerifyPhone
+              phone={userForm.phone}
+              token={phoneVerifToken}
+              onVerified={(t) => {
+                setPhoneVerifToken(t);
+                wizard.goTo(wizard.stepIndex + 1, "forward");
+              }}
+            />
+          )}
+          {currentStep === "password" && (
+            <StepPassword
+              password={userForm.password}
+              passwordConfirm={userForm.passwordConfirm}
+              onPasswordChange={(v) => {
+                setUserForm((p) => ({ ...p, password: v }));
+                if (pwConfirmError) setPwConfirmError(null);
+              }}
+              onPasswordConfirmChange={(v) => {
+                setUserForm((p) => ({ ...p, passwordConfirm: v }));
+                if (pwConfirmError) setPwConfirmError(null);
+              }}
+              onPasswordConfirmBlur={checkPasswordsMatch}
+              pwConfirmError={pwConfirmError}
+              onKeyDown={onInputKeyDown}
+              disabled={wizard.busy}
+            />
+          )}
+        </AssistenteFlashcar>
+      </AuthFlashcar>
 
-      <SuccessModal
-        open={success}
-        title="Conta criada!"
-        description={
-          accountType === "lojista"
-            ? "Sua loja foi cadastrada com sucesso. Vamos te levar para o painel."
-            : "Bem-vindo ao RadarAuto. Vamos te levar para o painel."
-        }
-        ctaLabel="Ir para o painel"
-        onCta={() => router.push("/app")}
-      />
+      <div className={`fc-tema ${openSans.variable}`}>
+        <SuccessModal
+          open={success}
+          title="Conta criada!"
+          description={
+            accountType === "lojista"
+              ? "Sua loja já pode garimpar carros abaixo da FIPE. Vamos te levar para o painel."
+              : "Bem-vindo à Flashcar. Vamos te levar para o painel."
+          }
+          ctaLabel="Ir para o painel"
+          onCta={() => router.push("/app")}
+        />
+      </div>
     </>
   );
 }

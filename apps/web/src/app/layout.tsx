@@ -1,5 +1,5 @@
 /**
- * Root Layout — RadarAuto Web
+ * Root Layout — Flashcar (antigo RadarAuto) Web
  *
  * Propósito: layout raiz do App Router. Aplica fontes, CSS globais e providers.
  * Estrutura: (public) pra rotas não-autenticadas, (authed) pra rotas com shell.
@@ -10,13 +10,13 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RadarAuto — Carros abaixo da tabela FIPE",
+  title: "Flashcar — Garimpe. Compre abaixo da FIPE.",
   description:
-    "O marketplace de carros abaixo da FIPE. Veículos de lojas e revendas verificadas de todo o Brasil, com inteligência de preço pra você comprar e vender melhor.",
+    "Garimpe carros abaixo da tabela FIPE no Brasil todo, com laudo cautelar e lojas verificadas. Feito pra lojistas e revendedores.",
   openGraph: {
-    title: "RadarAuto — Carros abaixo da tabela FIPE",
+    title: "Flashcar — Garimpe. Compre abaixo da FIPE.",
     description:
-      "Encontre seu próximo carro muito abaixo da tabela FIPE. Lojas verificadas, preço justo por IA e oportunidades em todo o Brasil.",
+      "Carros abaixo da tabela FIPE no Brasil todo, com laudo cautelar e lojas verificadas.",
     type: "website",
     locale: "pt_BR",
   },

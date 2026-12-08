@@ -1,22 +1,26 @@
 /**
  * ContentLayout
  *
- * Propósito: moldura compartilhada das páginas de conteúdo (Sobre, Contato,
- *   Termos de Uso, Política de Privacidade) — header azul com logo + link de
- *   volta ao site, e footer azul com navegação.
+ * Propósito: moldura compartilhada das páginas de conteúdo (Sobre, Contato, Termos de Uso,
+ *   Política de Privacidade) — header vermelho da Flashcar com a logo + link de volta ao site,
+ *   e footer preto com navegação (mesmas cores e fonte da landing).
  * Contexto: layout do route group (content); cada page.tsx renderiza só o miolo.
- * A11y: <a>/<Link> reais pra navegação, alvos de toque com padding, contraste
- *   branco/azul-claro sobre o azul da marca.
+ * A11y: <a>/<Link> reais pra navegação, alvos de toque com padding, texto branco sobre o
+ *   vermelho e o preto.
  */
+import Image from "next/image";
 import Link from "next/link";
+
+import imgLogo from "@/features/flashcar/assets/logo.png";
+import { openSans } from "@/features/flashcar/fonte";
 
 export default function ContentLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div className="content-page">
+    <div className={`content-page ${openSans.variable}`}>
       <header className="content-header">
         <div className="content-wrap">
-          <Link href="/" className="content-logo" aria-label="RadarAuto — página inicial">
-            <img src="/logo-white.svg" alt="RadarAuto" />
+          <Link href="/" className="content-logo" aria-label="Flashcar — página inicial">
+            <Image src={imgLogo} alt="Flashcar" priority />
           </Link>
           <Link href="/" className="content-back">
             &larr; Voltar ao site
@@ -30,7 +34,7 @@ export default function ContentLayout({ children }: Readonly<{ children: React.R
 
       <footer className="content-footer">
         <div className="content-wrap">
-          <p>&copy; 2026 RadarAuto. Todos os direitos reservados.</p>
+          <p>&copy; 2026 Flashcar. Todos os direitos reservados.</p>
           <nav aria-label="Rodapé">
             <Link href="/sobre">Sobre</Link>
             <Link href="/contato">Contato</Link>

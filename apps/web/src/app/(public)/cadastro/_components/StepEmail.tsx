@@ -20,8 +20,13 @@ export function StepEmail({
 }: StepEmailProps): JSX.Element {
   return (
     <>
-      <h1 className="wiz-title">Qual seu melhor email?</h1>
-      <FormField label="Email" htmlFor="email" error={error}>
+      <h1 className="wiz-title">Qual o seu melhor e-mail?</h1>
+      <FormField
+        label="E-mail"
+        htmlFor="email"
+        error={error}
+        hint={error ? undefined : "Vamos mandar um código pra confirmar."}
+      >
         <Input
           id="email"
           type="email"
@@ -29,7 +34,7 @@ export function StepEmail({
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           disabled={disabled}
-          placeholder="seu@email.com"
+          placeholder="voce@sualoja.com.br"
           autoComplete="email"
           invalid={!!error}
           required

@@ -16,7 +16,7 @@ export function StepReview({ data }: StepReviewProps): JSX.Element {
   const address = [data.street, data.number, data.neighborhood].filter(Boolean).join(", ");
   return (
     <>
-      <h1 className="wiz-title">Confirme os dados da empresa</h1>
+      <h1 className="wiz-title">Confere os dados da loja</h1>
       <div className="review-card">
         <div className="review-card-head">
           <div className="ic">
