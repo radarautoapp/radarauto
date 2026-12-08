@@ -77,6 +77,9 @@ export function Rodape(): JSX.Element {
                 <Link className="fc-roda-a19" href="/termos">
                   Termos
                 </Link>
+                <Link className="fc-roda-a19" href="/creditos">
+                  Créditos
+                </Link>
               </nav>
               <nav className="fc-roda-nav17" aria-label="Conta">
                 <span className="fc-roda-span18">Conta</span>
@@ -187,7 +190,7 @@ export function Rodape(): JSX.Element {
             </p>
           </div>
           <div className="fc-roda-div26">
-            <span>© 2026 Flashcar · CNPJ [preencher] · Feito no Brasil</span>
+            <span>© 2026 Flashcar · Feito no Brasil</span>
             <a className="fc-roda-a27" href="#topo">
               Voltar ao topo
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">

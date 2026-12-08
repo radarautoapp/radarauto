@@ -2,11 +2,11 @@
  * FlashcarLanding
  *
  * Propósito: página inicial da Flashcar (visitante não logado) — topo, números, por que, como
- *   funciona, painel, depoimento, chamada final e rodapé.
+ *   funciona, painel, chamada final e rodapé.
  * Contexto: renderizada por app/page.tsx; portada do quadro "Landing final" do canvas de design
  *   (as seções em ./secoes saíram de lá, com os mesmos textos e medidas).
- * Regras importantes: só apresentação, sem regra de negócio; números, carros e depoimento são de
- *   exemplo até termos os reais.
+ * Regras importantes: só apresentação, sem regra de negócio; carros e telas do painel são de
+ *   exemplo. Depoimento só de cliente de verdade (o do desenho era inventado e saiu).
  * Performance: entradas animadas por um IntersectionObserver só (useRevelar); animações em CSS.
  * A11y: tudo continua legível sem animação ("reduzir movimento" desliga as entradas).
  */
@@ -19,7 +19,6 @@ import "../flashcar.css";
 
 import { Chamada } from "./secoes/Chamada";
 import { ComoFunciona } from "./secoes/ComoFunciona";
-import { Depoimento } from "./secoes/Depoimento";
 import { Numeros } from "./secoes/Numeros";
 import { Painel } from "./secoes/Painel";
 import { PorQue } from "./secoes/PorQue";
@@ -37,7 +36,6 @@ export function FlashcarLanding(): JSX.Element {
       <PorQue />
       <ComoFunciona />
       <Painel />
-      <Depoimento />
       <Chamada />
       <Rodape />
     </div>

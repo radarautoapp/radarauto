@@ -16,6 +16,8 @@ Para uma feature específica, vá ao módulo indicado na tabela do ARCHITECTURE.
 
 Marketplace de carros **abaixo da FIPE**, dois públicos: **compradores** (assinam, veem catálogo com paywall) e **lojistas/revendedores** (anunciam, recebem leads). **Em produção** em www.radarauto.app.
 
+**Marca pública: Flashcar.** Landing, login e cadastro usam o visual da Flashcar (`apps/web/src/features/flashcar`); a área logada e os textos de Sobre/Contato/Termos/Privacidade ainda são do RadarAuto.
+
 ## Stack
 
 Next.js 15 + React 19 + TS strict (front, `apps/web`) · NestJS 10 + Prisma 6 + Postgres 16 (back, `apps/api`) · Zustand + TanStack Query · pnpm + Turborepo · tipos em `packages/types`. Auth: JWT (access 7d + refresh 90d) + argon2id, sessões no banco (revogáveis).
@@ -31,6 +33,7 @@ Next.js 15 + React 19 + TS strict (front, `apps/web`) · NestJS 10 + Prisma 6 + 
 
 ## Ao adicionar/alterar features
 
+- **Foto de terceiro** (ex.: Wikimedia Commons) só entra no site com o crédito dela em `/creditos` (`app/(content)/creditos/page.tsx`). Nada de depoimento ou número inventado no site.
 - **Atualize `docs/ARCHITECTURE.md`** no mesmo passo (tabela de features, diagramas, dependências). Documentação desatualizada é dívida.
 - Tipos novos vão em `packages/types` (contrato compartilhado front/back).
 - Front: API por feature em `lib/<feature>-api.ts`; tela em `app/(authed|public)/...`.

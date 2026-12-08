@@ -2,7 +2,7 @@
  * ContentLayout
  *
  * Propósito: moldura compartilhada das páginas de conteúdo (Sobre, Contato, Termos de Uso,
- *   Política de Privacidade) — header vermelho da Flashcar com a logo + link de volta ao site,
+ *   Política de Privacidade, Créditos das fotos) — header vermelho da Flashcar com a logo + link de volta ao site,
  *   e footer preto com navegação (mesmas cores e fonte da landing).
  * Contexto: layout do route group (content); cada page.tsx renderiza só o miolo.
  * A11y: <a>/<Link> reais pra navegação, alvos de toque com padding, texto branco sobre o
@@ -40,6 +40,7 @@ export default function ContentLayout({ children }: Readonly<{ children: React.R
             <Link href="/contato">Contato</Link>
             <Link href="/privacidade">Privacidade</Link>
             <Link href="/termos">Termos</Link>
+            <Link href="/creditos">Créditos</Link>
           </nav>
         </div>
       </footer>

@@ -234,9 +234,6 @@
 .fc-landing .h1l,
 .fc-landing .cta-l,
 .fc-landing .ftl,
-.fc-landing .qw {
-  display: inline-block;
-}
 .fc-landing .lv-brilho {
   position: relative;
   overflow: hidden;
@@ -878,53 +875,6 @@
     6%,
     18% {
       transform: scale(1.28);
-    }
-  }
-  .fc-landing /* depoimento: palavra por palavra,.fc-landing aspas e etiqueta balançando */
-.an.on .qt-aspas {
-    animation: fc-aspas 0.8s var(--mola) 0.1s both;
-  }
-  @keyframes fc-aspas {
-    from {
-      opacity: 0;
-      scale: 0.3;
-      rotate: -35deg;
-    }
-  }
-  .fc-landing .an.on .qw {
-    animation: fc-qw 0.6s var(--eo) calc(0.25s + var(--i, 0) * 55ms) both;
-  }
-  @keyframes fc-qw {
-    from {
-      opacity: 0;
-      translate: 0 0.5em;
-      filter: blur(8px);
-    }
-  }
-  .fc-landing .an.on .qt-selo {
-    transform-origin: 8% 50%;
-    animation: fc-pendura 1.6s cubic-bezier(0.25, 0.8, 0.3, 1) 1.2s both;
-  }
-  @keyframes fc-pendura {
-    0% {
-      opacity: 0;
-      transform: rotate(-60deg);
-    }
-    30% {
-      opacity: 1;
-      transform: rotate(12deg);
-    }
-    50% {
-      transform: rotate(-13deg);
-    }
-    66% {
-      transform: rotate(3deg);
-    }
-    80% {
-      transform: rotate(-7deg);
-    }
-    100% {
-      transform: rotate(-4deg);
     }
   }
   .fc-landing /* chamada final: relâmpago na marca d'água,.fc-landing título batendo,.fc-landing botão pulsando */
@@ -1805,142 +1755,6 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-}
-
-/* ── Depoimento ── */
-.fc-landing .fc-depo-sectio1 {
-  position: relative;
-  overflow: hidden;
-  background: var(--fc-vermelho);
-  color: var(--fc-branco);
-}
-.fc-landing .fc-depo-lv2 {
-  max-width: 1280px;
-  margin: 0 auto;
-  box-sizing: border-box;
-  position: relative;
-  padding: 80px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-.fc-landing .fc-depo-rv3 {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.fc-landing .fc-depo-h24 {
-  margin: 0;
-  font-weight: 800;
-  font-style: italic;
-  font-size: clamp(24px, 2.4cqw, 32px);
-  line-height: 1.02;
-  letter-spacing: -0.025em;
-  color: var(--fc-branco);
-}
-.fc-landing .fc-depo-blockq5 {
-  margin: 0;
-  max-width: 1180px;
-  font-weight: 800;
-  font-style: italic;
-  font-size: clamp(34px, 4.6cqw, 66px);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-}
-.fc-landing .fc-depo-qw6 {
-  --i: 0;
-}
-.fc-landing .fc-depo-qw7 {
-  --i: 1;
-}
-.fc-landing .fc-depo-qw8 {
-  --i: 2;
-}
-.fc-landing .fc-depo-qw9 {
-  --i: 3;
-}
-.fc-landing .fc-depo-qw10 {
-  --i: 4;
-}
-.fc-landing .fc-depo-qw11 {
-  --i: 5;
-}
-.fc-landing .fc-depo-qw12 {
-  --i: 6;
-}
-.fc-landing .fc-depo-qw13 {
-  --i: 7;
-}
-.fc-landing .fc-depo-span14 {
-  color: var(--fc-amarelo);
-}
-.fc-landing .fc-depo-qw15 {
-  --i: 8;
-}
-.fc-landing .fc-depo-qw16 {
-  --i: 9;
-}
-.fc-landing .fc-depo-qw17 {
-  --i: 10;
-}
-.fc-landing .fc-depo-qw18 {
-  --i: 11;
-}
-.fc-landing .fc-depo-qw19 {
-  --i: 12;
-}
-.fc-landing .fc-depo-div20 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-.fc-landing .fc-depo-qt21 {
-  --d: 0.95s;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.fc-landing .fc-depo-span22 {
-  width: 56px;
-  height: 56px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: var(--fc-amarelo);
-  color: var(--fc-tinta);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 18px;
-}
-.fc-landing .fc-depo-span23 {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.fc-landing .fc-depo-span24 {
-  font-weight: 800;
-  font-size: 18px;
-  color: var(--fc-branco);
-}
-.fc-landing .fc-depo-span25 {
-  font-size: 14px;
-  color: #ffe3e3;
-}
-.fc-landing .fc-depo-qt26 {
-  transform: rotate(-4deg);
-}
-.fc-landing .fc-depo-span27 {
-  padding: 4px 12px 4px 21px;
-  background: var(--fc-amarelo);
-  color: var(--fc-tinta);
-  clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 50%);
-  font-weight: 800;
-  font-size: 22px;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
 }
 
 /* ── Chamada ── */
