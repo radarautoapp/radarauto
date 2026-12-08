@@ -3,7 +3,8 @@
  *
  * Propósito: Rodapé preto com a frase da marca e o contato.
  * Contexto: seção da landing da Flashcar (features/flashcar/landing), portada do quadro "Landing final" do canvas de design.
- * Regras importantes: só apresentação; textos e números de exemplo vêm do desenho aprovado (trocar pelos reais quando houver).
+ * Regras importantes: só apresentação. Instagram e WhatsApp levam pro /contato até termos os
+ *   endereços; o link "Créditos" leva pros créditos das fotos (/creditos).
  * A11y: links e botões reais; imagens decorativas com alt vazio; animações somem com "reduzir movimento".
  */
 
