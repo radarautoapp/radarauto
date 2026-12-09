@@ -69,6 +69,12 @@ export interface AdminStoreItem {
 
 export interface ListStoresForAdminResponse {
   stores: AdminStoreItem[];
+  /** Rodapé da página (de 20 em 20) e contagem das pílulas (respeita a busca). */
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  contagem: { todos: number; ativos: number; inativos: number };
 }
 
 export interface SetSellingStatusRequest {

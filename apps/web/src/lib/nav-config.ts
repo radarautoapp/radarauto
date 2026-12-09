@@ -2,10 +2,10 @@
  * Navigation config
  *
  * Define itens de menu por role e pela situação da loja (sellingStatus, que só o admin muda, em
- * Lojistas). Regra de 09/12/2026: LOJA SÓ VENDE e só o REVENDEDOR COMPRA. Revendedor: Radar,
- * Favoritos e Compras. Lojista: Meus veículos, Visualizações, Equipe e Loja; funcionário: Meus
- * veículos e Visualizações (segue a loja). Loja pausada (admin desligou o "Vende"): os dois veem o
- * aviso de loja pausada e o lojista ainda tem a Loja. A API também barra o Radar pra loja
+ * Lojistas). Regra de 09/12/2026: LOJA SÓ VENDE e só o REVENDEDOR COMPRA. Revendedor: Radar e
+ * Favoritos (Compras saiu do menu em 09/12/2026; /app/compras volta pro Radar). Lojista: Meus veículos, Visualizações, Equipe e Loja; funcionário: Meus
+ * veículos e Visualizações (segue a loja). Loja inativa (o admin deixou Inativo em Lojistas): os dois
+ * veem o aviso de loja inativa e o lojista ainda tem a Loja. A API também barra o Radar pra loja
  * (STORE_DOES_NOT_BUY). Planos não vai existir na Flashcar (decisão de 07/12): fora do menu; a rota
  * antiga continua (o "Desbloquear" dos cards trancados ainda leva pra ela).
  *
@@ -15,6 +15,7 @@
  */
 import {
   Building2,
+  Car,
   Crown,
   Eye,
   Heart,
@@ -79,7 +80,7 @@ export const NAV_ITEMS: Record<string, NavConfigItem> = {
     curto: "Visitas",
     icon: Eye,
     icone: "eye",
-    href: "/app/leads",
+    href: "/app/interessados",
   },
   team: { id: "team", label: "Equipe", icon: Users, icone: "users", href: "/app/funcionarios" },
   plans: { id: "plans", label: "Planos", icon: Crown, icone: "crown", href: "/app/planos" },
@@ -89,6 +90,13 @@ export const NAV_ITEMS: Record<string, NavConfigItem> = {
     icon: Settings,
     icone: "loja",
     href: "/app/configuracao",
+  },
+  adminCars: {
+    id: "adminCars",
+    label: "Carros",
+    icon: Car,
+    icone: "car",
+    href: "/app/admin/carros",
   },
   adminDashboard: {
     id: "adminDashboard",
@@ -104,6 +112,14 @@ export const NAV_ITEMS: Record<string, NavConfigItem> = {
     icone: "loja",
     href: "/app/admin/lojistas",
   },
+  adminResellers: {
+    id: "adminResellers",
+    label: "Revendedores",
+    curto: "Revenda",
+    icon: UserIcon,
+    icone: "user",
+    href: "/app/admin/revendedores",
+  },
 };
 
 // "plans" (Planos) fica fora dos menus enquanto a cobrança estiver desligada (PAYWALL.ligado = false na API):
@@ -112,8 +128,8 @@ export const NAV_ITEMS: Record<string, NavConfigItem> = {
 export const NAV_BY_ROLE: Record<UserRole, string[]> = {
   lojista: ["mine", "leads", "team", "settings"],
   funcionario: ["mine", "leads"],
-  revendedor: ["vehicles", "favorites", "purchases"],
-  admin: ["adminDashboard", "adminStores"],
+  revendedor: ["vehicles", "favorites"],
+  admin: ["adminDashboard", "adminCars", "adminStores", "adminResellers"],
 };
 
 export const ROLE_META: Record<
@@ -134,13 +150,14 @@ export const SUB_ROUTES: { prefix: string; parentId: string; title: string }[] =
   { prefix: "/app/cadastrar-veiculo", parentId: "mine", title: "Cadastrar veículo" },
   { prefix: "/app/catalogo", parentId: "vehicles", title: "Carro" },
   // Fora do menu, mas o "Desbloquear" dos cards trancados do Radar ainda leva pra cá.
-  { prefix: "/app/planos", parentId: "vehicles", title: "Planos" }, // Aviso do funcionário de loja pausada (fora do menu).
-  { prefix: "/app/loja-pausada", parentId: "mine", title: "Loja pausada" },
+  { prefix: "/app/planos", parentId: "vehicles", title: "Planos" },
+  // Aviso da loja inativa (fora do menu).
+  { prefix: "/app/loja-inativa", parentId: "mine", title: "Loja inativa" },
 ];
 
 /**
- * Loja pausada (sellingStatus !== APPROVED: o admin desligou o "Vende" em Lojistas): os carros saem
- * do ar e a loja não vende nem compra. Os dois começam no aviso de loja pausada (/app/loja-pausada);
+ * Loja inativa (sellingStatus !== APPROVED: o admin deixou Inativo em Lojistas): os carros saem
+ * do ar e a loja não vende nem compra. Os dois começam no aviso de loja inativa (/app/loja-inativa);
  * o lojista ainda tem a Loja no menu, o funcionário fica sem menu.
  */
 const REDUCED_NAV: Partial<Record<UserRole, string[]>> = {
@@ -149,14 +166,14 @@ const REDUCED_NAV: Partial<Record<UserRole, string[]>> = {
 };
 
 const ehLoja = (role: UserRole): boolean => role === "lojista" || role === "funcionario";
-const lojaPausada = (role: UserRole, sellingStatus?: StoreSellingStatus | null): boolean =>
+const lojaInativa = (role: UserRole, sellingStatus?: StoreSellingStatus | null): boolean =>
   ehLoja(role) && !!sellingStatus && sellingStatus !== "APPROVED";
 
 /** Onde cada papel começa (o /app manda pra cá). */
 export function inicioDoPapel(role: UserRole, sellingStatus?: StoreSellingStatus | null): string {
   if (role === "admin") return "/app/admin/dashboard";
   if (role === "revendedor") return "/app/catalogo";
-  if (lojaPausada(role, sellingStatus)) return "/app/loja-pausada";
+  if (lojaInativa(role, sellingStatus)) return "/app/loja-inativa";
   return "/app/meus-veiculos";
 }
 
@@ -166,6 +183,7 @@ const ROTAS_DE_COMPRA = ["/app/catalogo", "/app/favoritos", "/app/compras"];
 const ROTAS_DE_VENDA = [
   "/app/meus-veiculos",
   "/app/cadastrar-veiculo",
+  "/app/interessados",
   "/app/leads",
   "/app/funcionarios",
 ];
@@ -174,7 +192,7 @@ const dentro = (pathname: string, rotas: string[]): boolean =>
 
 /**
  * Se o papel não pode ficar na tela, devolve pra onde ir (o início dele); senão null. Loja nas telas
- * de compra (Radar, inclusive o link compartilhado de um carro) e loja pausada nas telas de venda
+ * de compra (Radar, inclusive o link compartilhado de um carro) e loja inativa nas telas de venda
  * voltam pro início. Quem decide de verdade é a API — isto só evita a tela de erro.
  * Com loja e sellingStatus ainda carregando (undefined), só a regra de compra vale.
  */
@@ -186,14 +204,14 @@ export function destinoSeNaoPode(
   if (!ehLoja(role)) return null;
   const inicio = inicioDoPapel(role, sellingStatus);
   if (dentro(pathname, ROTAS_DE_COMPRA)) return inicio;
-  if (lojaPausada(role, sellingStatus) && dentro(pathname, ROTAS_DE_VENDA)) return inicio;
-  if (!lojaPausada(role, sellingStatus) && sellingStatus && pathname === "/app/loja-pausada")
+  if (lojaInativa(role, sellingStatus) && dentro(pathname, ROTAS_DE_VENDA)) return inicio;
+  if (!lojaInativa(role, sellingStatus) && sellingStatus && pathname === "/app/loja-inativa")
     return inicio;
   return null;
 }
 
 export function navForRole(role: UserRole, sellingStatus?: StoreSellingStatus): NavConfigItem[] {
-  const ids = lojaPausada(role, sellingStatus)
+  const ids = lojaInativa(role, sellingStatus)
     ? (REDUCED_NAV[role] ?? NAV_BY_ROLE[role])
     : NAV_BY_ROLE[role];
   return ids.map((id) => NAV_ITEMS[id]).filter((x): x is NavConfigItem => !!x);

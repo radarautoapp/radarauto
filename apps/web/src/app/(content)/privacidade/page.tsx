@@ -48,7 +48,8 @@ export default function PrivacidadePage() {
           anunciados.
         </li>
         <li>
-          <strong>Uso da plataforma:</strong> anúncios visualizados, buscas, leads e interações.
+          <strong>Uso da plataforma:</strong> anúncios visualizados, buscas, interesses e
+          interações.
         </li>
         <li>
           <strong>Dados técnicos:</strong> endereço IP, dispositivo, navegador e cookies necessários
@@ -78,8 +79,8 @@ export default function PrivacidadePage() {
       <p>Compartilhamos dados apenas quando necessário, com:</p>
       <ul>
         <li>
-          <strong>Lojas anunciantes:</strong> dados de contato do lead são compartilhados para
-          viabilizar a negociação.
+          <strong>Lojas anunciantes:</strong> dados de contato do interessado são compartilhados
+          para viabilizar a negociação.
         </li>
         <li>
           <strong>Provedores de infraestrutura:</strong> hospedagem e banco de dados{" "}

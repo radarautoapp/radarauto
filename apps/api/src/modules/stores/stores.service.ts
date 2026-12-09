@@ -18,14 +18,16 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { Store } from "@prisma/client";
+import { Prisma, Store } from "@prisma/client";
 import sharp from "sharp";
 
 import { formatoDaFoto } from "../../common/imagem/formato-da-foto";
+import { paginar, PaginaInfo, rodape, textoDaBusca } from "../../common/paginacao";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SafeUser } from "../auth/auth.service";
 import { IStorageService, STORAGE_SERVICE } from "../storage/storage.interface";
 import { VerificationService } from "../verification/verification.service";
+import { LojistasAdminQueryDto } from "./dto/lojistas-admin-query.dto";
 import { UpdateStoreDto } from "./dto/update-store.dto";
 
 const LOGO_ALLOWED_MIMES = ["image/jpeg", "image/png", "image/webp"];
@@ -544,44 +546,97 @@ export class StoresService {
    * [ADMIN] Lista todas as lojas com o lojista dono (nome/email), para a
    * tela de gestao de permissao de venda. Sem paginacao (MVP).
    */
-  async listAllForAdmin(): Promise<
-    Array<{
-      id: string;
-      name: string;
-      cnpj: string;
-      city: string;
-      state: string;
-      sellingStatus: string;
-      createdAt: Date;
-      ownerEmail: string | null;
-      ownerName: string | null;
-      logoUrl: string | null;
-    }>
+  /**
+   * [ADMIN] Lojistas, de 20 em 20 (common/paginacao.ts). Busca pelo nome da loja, CNPJ, nome ou
+   * e-mail do dono; filtro Ativos (sellingStatus APPROVED) / Inativos (o resto). A contagem das
+   * pílulas respeita a busca.
+   */
+  async listAllForAdmin(query: LojistasAdminQueryDto = {}): Promise<
+    PaginaInfo & {
+      stores: Array<{
+        id: string;
+        name: string;
+        cnpj: string;
+        city: string;
+        state: string;
+        sellingStatus: string;
+        createdAt: Date;
+        ownerEmail: string | null;
+        ownerName: string | null;
+        logoUrl: string | null;
+      }>;
+      contagem: { todos: number; ativos: number; inativos: number };
+    }
   > {
-    const stores = await this.prisma.store.findMany({
-      where: { deletedAt: null },
-      include: {
-        users: {
-          where: { role: "lojista" },
-          select: { email: true, name: true },
-          take: 1,
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const { page, pageSize, skip, take } = paginar(query);
+    const q = textoDaBusca(query.q);
+    const digitos = q?.replace(/\D/g, "") ?? "";
+    const base: Prisma.StoreWhereInput = {
+      deletedAt: null,
+      ...(q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" } },
+              ...(digitos.length >= 3 ? [{ cnpj: { contains: digitos } }] : []),
+              {
+                users: {
+                  some: {
+                    role: "lojista",
+                    OR: [
+                      { name: { contains: q, mode: "insensitive" } },
+                      { email: { contains: q, mode: "insensitive" } },
+                    ],
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+    const ativa: Prisma.StoreWhereInput = { sellingStatus: "APPROVED" };
+    const inativa: Prisma.StoreWhereInput = { sellingStatus: { not: "APPROVED" } };
+    const where: Prisma.StoreWhereInput =
+      query.filtro === "ativos"
+        ? { AND: [base, ativa] }
+        : query.filtro === "inativos"
+          ? { AND: [base, inativa] }
+          : base;
 
-    return stores.map((st) => ({
-      id: st.id,
-      name: st.name,
-      cnpj: st.cnpj,
-      city: st.city,
-      state: st.state,
-      sellingStatus: st.sellingStatus,
-      createdAt: st.createdAt,
-      ownerEmail: st.users[0]?.email ?? null,
-      ownerName: st.users[0]?.name ?? null,
-      logoUrl: st.logoUrl,
-    }));
+    const [todos, ativos, total, stores] = await Promise.all([
+      this.prisma.store.count({ where: base }),
+      this.prisma.store.count({ where: { AND: [base, ativa] } }),
+      this.prisma.store.count({ where }),
+      this.prisma.store.findMany({
+        where,
+        include: {
+          users: {
+            where: { role: "lojista" },
+            select: { email: true, name: true },
+            take: 1,
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take,
+      }),
+    ]);
+
+    return {
+      ...rodape(total, page, pageSize),
+      contagem: { todos, ativos, inativos: todos - ativos },
+      stores: stores.map((st) => ({
+        id: st.id,
+        name: st.name,
+        cnpj: st.cnpj,
+        city: st.city,
+        state: st.state,
+        sellingStatus: st.sellingStatus,
+        createdAt: st.createdAt,
+        ownerEmail: st.users[0]?.email ?? null,
+        ownerName: st.users[0]?.name ?? null,
+        logoUrl: st.logoUrl,
+      })),
+    };
   }
 
   /**

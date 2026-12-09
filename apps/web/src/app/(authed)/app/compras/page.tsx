@@ -1,17 +1,9 @@
 /**
- * Página Compras (painel)
- * Propósito: histórico das compras do lojista e a economia abaixo da FIPE. A função ainda não
- *   existe no sistema, então a tela mostra o "em breve" do desenho aprovado.
- * Contexto: rota /app/compras, item "Compras" do menu do painel.
+ * /app/compras — saiu do menu em 09/12/2026 (pedido dele: "a aba compras pode remover").
+ * A tela era só o "em breve"; quem abrir um link antigo volta pro Radar.
  */
-import { EmBreve } from "@/features/flashcar/painel/EmBreve";
+import { redirect } from "next/navigation";
 
-export default function ComprasPage(): JSX.Element {
-  return (
-    <EmBreve
-      icone="money"
-      titulo="Suas compras"
-      texto="Isso abre em breve. Aqui vão ficar os carros que você comprou e quanto economizou abaixo da FIPE."
-    />
-  );
+export default function ComprasPage(): never {
+  redirect("/app/catalogo");
 }

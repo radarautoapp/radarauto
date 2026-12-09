@@ -2,12 +2,11 @@
  * /app/admin/dashboard — [ADMIN] Painel: a visão geral da plataforma.
  *
  * Visual: desenho aprovado "Admin · A · Torre de controle" — o radar vermelho com os carros no ar e
- * três quadrados (lojas vendendo, pausadas, leads na semana); embaixo os cartões Crescimento,
- * Leads por temperatura, Lojas com mais carros, Onde estão os carros e Vendas. O cartão de Receita
+ * três quadrados (lojistas ativos, inativos, interessados na semana); embaixo os cartões Crescimento,
+ * Interessados por temperatura, Lojas com mais carros, Onde estão os carros e Vendas. O cartão de Receita
  * (assinaturas) saiu em 09/12/2026: a cobrança está desligada, ninguém paga.
- * Dados: os mesmos do AdminOverview (GET /stores/admin/overview); só leitura. "Pausadas" = lojas
- * cadastradas menos as que vendem (loja só vende desde 09/12/2026: com o "Vende" desligado a loja
- * fica pausada, sem vender nem comprar).
+ * Dados: os mesmos do AdminOverview (GET /stores/admin/overview); só leitura. "Inativos" = lojas
+ * cadastradas menos as ativas (loja só vende desde 09/12/2026: inativa = não vende nem compra).
  * Regras importantes: só o admin vê (quem não é admin volta pro /app). Sem subtítulo.
  */
 "use client";
@@ -57,7 +56,7 @@ function Cabecalho({ carregando, onAtualizar }: { carregando: boolean; onAtualiz
 }
 
 function Heroi({ o }: { o: AdminOverview }): JSX.Element {
-  const pausadas = Math.max(0, o.storesTotal - o.storesApproved);
+  const inativos = Math.max(0, o.storesTotal - o.storesApproved);
   return (
     <section className="ad-heroi" aria-label="Agora na Flashcar">
       <span className="rd-escopo" aria-hidden="true">
@@ -73,28 +72,28 @@ function Heroi({ o }: { o: AdminOverview }): JSX.Element {
         <span className="rd-centro" />
       </span>
       <div className="ad-num">
-        <span className="ad-num-linha">
+        <Link href="/app/admin/carros?filtro=ativos" className="ad-num-linha">
           <span className="ad-num-n">{num(o.vehiclesActive)}</span>
           <span className="ad-num-rot">
             carros
             <br />
             no ar
           </span>
-        </span>
+        </Link>
         <span className="ad-semana">+{num(o.vehiclesNew7d)} na semana</span>
       </div>
       <div className="ad-tiles">
-        <Link href="/app/admin/lojistas?filtro=vendem" className="ad-tile">
+        <Link href="/app/admin/lojistas?filtro=ativos" className="ad-tile">
           <span className="ad-tile-n">{num(o.storesApproved)}</span>
-          <span className="ad-tile-rot">lojas vendendo</span>
+          <span className="ad-tile-rot">lojistas ativos</span>
         </Link>
-        <Link href="/app/admin/lojistas?filtro=pausadas" className="ad-tile ad-tile-destaque">
-          <span className="ad-tile-n">{num(pausadas)}</span>
-          <span className="ad-tile-rot">pausadas</span>
+        <Link href="/app/admin/lojistas?filtro=inativos" className="ad-tile ad-tile-destaque">
+          <span className="ad-tile-n">{num(inativos)}</span>
+          <span className="ad-tile-rot">inativos</span>
         </Link>
         <div className="ad-tile">
           <span className="ad-tile-n">{num(o.leadsNew7d)}</span>
-          <span className="ad-tile-rot">leads na semana</span>
+          <span className="ad-tile-rot">interessados na semana</span>
         </div>
       </div>
     </section>
@@ -164,7 +163,7 @@ function Cartoes({ o }: { o: AdminOverview }): JSX.Element {
         </section>
         <section className="ad-cartao">
           <div className="ad-tit">
-            <h2>Leads por temperatura</h2>
+            <h2>Interessados por temperatura</h2>
           </div>
           <div className="ad-barras">
             <Barra rotulo="Quentes" valor={funil.hot} total={totalFunil} cor="#DC3B3B" />
@@ -173,7 +172,7 @@ function Cartoes({ o }: { o: AdminOverview }): JSX.Element {
           </div>
           <span className="ad-divisa" />
           <div className="ad-numeros ad-numeros-2">
-            <Numero valor={num(o.leadsTotal)} rotulo="leads no total" />
+            <Numero valor={num(o.leadsTotal)} rotulo="interessados no total" />
             <Numero
               valor={num(o.buyersTotal)}
               rotulo="compradores"

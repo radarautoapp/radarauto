@@ -74,8 +74,8 @@ const PLANS: Plan[] = [
 ];
 
 const BENEFITS = [
-  "Contato direto com os leads (telefone e WhatsApp)",
-  "Engine de Leads com qualificação Quente / Morno / Frio",
+  "Contato direto com os interessados (telefone e WhatsApp)",
+  "Interessados com qualificação Quente / Morno / Frio",
   "Catálogo sem desfoque — veja todos os anúncios",
   "Insights e analytics dos seus veículos",
   "Prioridade e selo de destaque no feed",
@@ -555,7 +555,7 @@ function ActiveSubscription({
       <ConfirmModal
         open={confirmCancel}
         title="Cancelar assinatura Premium?"
-        description="Você perderá o contato direto com leads, o catálogo sem desfoque e os insights. Sua assinatura permanece ativa até o fim do período já pago."
+        description="Você perderá o contato direto com os interessados, o catálogo sem desfoque e os insights. Sua assinatura permanece ativa até o fim do período já pago."
         confirmLabel="Sim, cancelar"
         cancelLabel="Manter Premium"
         variant="danger"

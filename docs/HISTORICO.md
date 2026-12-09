@@ -119,3 +119,17 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - Logo depois: "o lojista não compra, ele apenas vende". Decisões: funcionário igual ao lojista; o Radar some pra loja (e a API barra); a chave "Vende" desligada = loja pausada.
 - Feito: convite de lojista na API (`modules/store-invites`, migração `convite_de_lojista`), e-mail da Flashcar com escape, cadastro só com convite (e-mail do convite, sem código de e-mail), `common/quem-compra.ts`, menus/rotas por papel, aviso de loja pausada, "Pausada" no admin. 200 testes da API; prévia com a api-falsa (convidar, erro de e-mail com conta, link com o e-mail travado até "Conta criada!", menu da loja, link de carro barrado, loja pausada, Painel e Lojistas).
 - Antes de publicar ele mandou o print do celular: o aceite dos termos estava no cadastro de VEÍCULO (só no site, travando o "Salvar alterações"). Pediu pra tirar de lá e pôr no cadastro do lojista e do revendedor, onde não existia. Feito: saiu do VehicleWizard; entrou no passo Senha do cadastro ("Criar conta" só libera marcado), a API exige `acceptTerms` e grava `User.termsAcceptedAt` (migração `aceite_dos_termos`). 204 testes; prévia conferida.
+
+## 09/12/2026 — Ativo/Inativo e a aba Revendedores
+
+- Ele pediu: em Lojistas, a chave "Vende" vira Ativo/Inativo; e uma aba de Revendedores no admin.
+- Lojistas: pílulas Todos/Ativos/Inativos, chave Ativo/Inativo (mesma regra: ativo = APPROVED), Painel com "lojistas ativos" e "inativos"; o aviso da loja virou "Loja inativa" (`/app/loja-inativa`). Os links antigos (`vendem`, `pausadas`, `so-compram`) ainda abrem o filtro certo.
+- Revendedores (`/app/admin/revendedores`, no padrão de Lojistas): busca por nome ou e-mail, Todos/Ativos/Inativos, cadastro, último acesso, carros de interesse, e-mail e telefone (sem CPF) e a chave Ativo/Inativo (`User.active`; inativar derruba as sessões; o login diz "Sua conta está inativa"). API: `GET/PATCH /users/admin/revendedores` (só admin). Sem mudança no banco (o `active` já existia).
+- Ele também perguntou de onde vem a FIPE: BrasilAPI (e a Parallelum se ela falhar), que copiam a tabela oficial; o filtro por ano vai direto no site oficial (veiculos.fipe.org.br); cópia de 12 h na memória e no banco (FipeCache).
+
+## 09/12/2026 — Carros no admin, paginação, "interessados" e o Radar mais enxuto
+
+- Ele pediu: ver todos os carros no admin e paginação em Carros, Lojistas e Revendedores. Feito: aba Carros (`/app/admin/carros`, só leitura, `GET /admin/carros`) e as três listas de 20 em 20 com busca e filtro no servidor (`common/paginacao.ts`, `useListaAdmin`, `Paginacao`). O número de carros no ar do Painel abre Carros.
+- "Alterar o termo leads por interessados" (também na página do lojista): todo texto da tela diz interessado(s) — Painel do admin, gráfico, Sobre, Privacidade e a mensagem da API. Na página do lojista não havia "leads" escrito; só o endereço, que virou `/app/interessados` (o antigo leva pra lá).
+- Pelo print do Radar no celular (revendedor): a aba Compras saiu do menu (`/app/compras` volta pro Radar), o cartão "Economia do mês · Em breve" saiu, o radar ficou mais baixo no celular (radar menor e filtros + Ajustar na mesma linha: ~221 → ~161 px) e o "1 carros no radar" virou "1 carro".
+- 217 testes da API; prévia conferida (paginação, busca, filtros, menu do admin, Radar no celular e no computador, endereços antigos).

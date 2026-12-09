@@ -6,6 +6,7 @@ import type {
   ConviteLojaResponse,
   ConvitesLojaResponse,
   GetMyStoreResponse,
+  ListaAdminQuery,
   ListStoresForAdminResponse,
   RemoveStoreLogoResponse,
   SetSellingStatusRequest,
@@ -14,6 +15,7 @@ import type {
   UploadStoreLogoResponse,
 } from "@radar/types";
 
+import { queryDaLista } from "./admin-listas";
 import { apiFetch, tokenStorage } from "./api";
 import { comprimirFoto, FOTO_LOGO } from "./comprimir-foto";
 
@@ -71,8 +73,10 @@ export const storesApi = {
   },
 
   /** [ADMIN] Lista todas as lojas com o lojista dono. */
-  async listAllForAdmin(): Promise<ListStoresForAdminResponse> {
-    return apiFetch<ListStoresForAdminResponse>("/stores/admin/all", { method: "GET" });
+  async listAllForAdmin(params: ListaAdminQuery = {}): Promise<ListStoresForAdminResponse> {
+    return apiFetch<ListStoresForAdminResponse>(`/stores/admin/all${queryDaLista(params)}`, {
+      method: "GET",
+    });
   },
 
   /** [ADMIN] Aprova ou revoga a permissao de venda de uma loja. */

@@ -139,7 +139,7 @@ export class LeadsService {
       if (!temAcessoCompleto(owner?.plan)) {
         throw new ForbiddenException({
           code: "PREMIUM_REQUIRED",
-          message: "O Engine de Leads é um recurso Premium.",
+          message: "Ver os interessados é um recurso Premium.",
         });
       }
     }

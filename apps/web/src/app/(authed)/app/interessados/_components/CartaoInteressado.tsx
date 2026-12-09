@@ -4,7 +4,7 @@
  * Propósito: um interessado num carro da loja, no visual "Visualizações · B · Quentes primeiro":
  *   iniciais na cor da temperatura, nome, quando viu por último, os pontos (0–100) com a barra,
  *   o carro que ele olhou, o que ele fez e o telefone pra ligar.
- * Contexto: colunas Quentes / Mornos / Frios de /app/leads.
+ * Contexto: colunas Quentes / Mornos / Frios de /app/interessados.
  * Regras importantes: o telefone só vem do backend quando a pessoa tentou contato (LGPD); o botão
  *   de ligar só aparece com ele. Temperatura e pontos vêm prontos do backend (lead-score.ts).
  * A11y: o link de ligar diz pra quem liga; a barra é decorativa (os pontos estão em texto).

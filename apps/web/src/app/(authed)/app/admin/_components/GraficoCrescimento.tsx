@@ -31,7 +31,7 @@ export function GraficoCrescimento({ dados }: { dados: AdminOverview["growth"] }
       ? [0, 0.25, 0.5, 0.75, 1].map((f) => dados[Math.round(f * (dados.length - 1))])
       : dados;
   const soma = (s: Serie): number => dados.reduce((t, d) => t + d[s], 0);
-  const resumo = `Nos últimos ${dados.length} dias: ${soma("leads")} leads, ${soma("vehicles")} carros novos e ${soma("stores")} lojas novas.`;
+  const resumo = `Nos últimos ${dados.length} dias: ${soma("leads")} interessados, ${soma("vehicles")} carros novos e ${soma("stores")} lojas novas.`;
 
   return (
     <div className="ad-graf">
@@ -83,7 +83,7 @@ export function LegendaCrescimento(): JSX.Element {
     <span className="ad-leg">
       <span>
         <i style={{ background: "#DC3B3B" }} />
-        Leads
+        Interessados
       </span>
       <span>
         <i style={{ background: "#121212" }} />

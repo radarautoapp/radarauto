@@ -4,7 +4,7 @@
  * Shell de rotas autenticadas: a moldura do painel da Flashcar (PainelShell) — menu de ícones no
  * computador; topo + barra de baixo no celular.
  * Bloqueia acesso se não houver sessão válida (Regra 10). Loja só vende: loja nas telas de compra e
- * loja pausada nas de venda voltam pro início do papel (nav-config: destinoSeNaoPode).
+ * loja inativa nas de venda voltam pro início do papel (nav-config: destinoSeNaoPode).
  *
  * O título de cada página vem do inferPageMeta (pelo menu e pelas sub-rotas). O Radar desenha o
  * próprio topo (busca e sino), então ali a moldura não põe cabeçalho.
@@ -40,6 +40,8 @@ const PAGINAS_COM_TOPO_PROPRIO = [
   "/app/cadastrar-veiculo",
   "/app/admin/dashboard",
   "/app/admin/lojistas",
+  "/app/admin/revendedores",
+  "/app/admin/carros",
 ];
 const temTopoProprio = (pathname: string): boolean =>
   PAGINAS_COM_TOPO_PROPRIO.includes(pathname) || pathname.startsWith("/app/catalogo/");
@@ -100,7 +102,7 @@ export default function AuthedLayout({
   );
 
   // Loja só vende (09/12/2026): loja nas telas de compra (Radar, Favoritos, Compras — inclusive o
-  // link compartilhado de um carro) e loja pausada nas telas de venda voltam pro início do papel.
+  // link compartilhado de um carro) e loja inativa nas telas de venda voltam pro início do papel.
   // A API barra de verdade (STORE_DOES_NOT_BUY); isto só evita a tela de erro.
   useEffect(() => {
     if (!user || !pathname) return;

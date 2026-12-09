@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Sobre — RadarAuto",
   description:
-    "O RadarAuto é a plataforma de carros para lojistas e revendas: anuncie, receba leads e garimpe oportunidades com transparência de preço vs FIPE.",
+    "O RadarAuto é a plataforma de carros para lojistas e revendas: anuncie, receba interessados e garimpe oportunidades com transparência de preço vs FIPE.",
 };
 
 export default function SobrePage() {
@@ -50,7 +50,7 @@ export default function SobrePage() {
           preço para comprar bem.
         </li>
         <li>
-          <strong>Leads qualificados:</strong> compradores falam direto com as lojas, sem
+          <strong>Interessados qualificados:</strong> compradores falam direto com as lojas, sem
           intermediário.
         </li>
         <li>

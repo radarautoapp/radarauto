@@ -365,7 +365,7 @@
 }
 .fc-painel .rd-topo {
   display: grid;
-  grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 .fc-painel .rd-radar {
@@ -598,35 +598,6 @@
   justify-content: center;
   font-size: 12px;
   font-weight: 800;
-}
-.fc-painel .rd-eco {
-  box-sizing: border-box;
-  padding: 24px;
-  border-radius: 28px;
-  background: var(--fc-tinta);
-  color: var(--fc-branco);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-}
-.fc-painel .rd-eco-rot {
-  font-size: 13px;
-  font-weight: 700;
-  color: #c9c9ce;
-}
-.fc-painel .rd-eco-num {
-  font-weight: 800;
-  font-style: italic;
-  font-size: 44px;
-  line-height: 1;
-  letter-spacing: -0.035em;
-  color: var(--fc-amarelo);
-}
-.fc-painel .rd-eco-txt {
-  font-size: 14px;
-  line-height: 1.45;
-  color: #c9c9ce;
 }
 .fc-painel .rd-secao {
   display: flex;
@@ -1024,18 +995,6 @@
   color: #6b6b6b;
 }
 
-/* ── tela mais estreita: a economia desce pra baixo do radar ── */
-@media (max-width: 1180px) {
-  .fc-painel .rd-topo {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .fc-painel .rd-eco {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 14px;
-  }
-}
 
 /* ── celular: topo branco e barra de baixo no lugar do menu de ícones ── */
 .fc-painel .pn-topo-m,
@@ -1150,24 +1109,25 @@
     flex-basis: 100%;
     width: auto;
   }
+  /* mais baixo no celular (09/12/2026): radar menor e filtros + Ajustar na mesma linha */
   .fc-painel .rd-radar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "esc num"
-      "chips chips"
-      "aj aj";
-    column-gap: 16px;
-    row-gap: 14px;
-    padding: 18px;
+      "esc num num"
+      "chips chips aj";
+    column-gap: 14px;
+    row-gap: 12px;
+    padding: 14px 16px;
     border-radius: 24px;
   }
   .fc-painel .rd-escopo {
-    width: 108px;
-    height: 108px;
+    width: 84px;
+    height: 84px;
   }
   .fc-painel .rd-blip {
-    width: 24px;
-    height: 24px;
-    margin: -12px 0 0 -12px;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
   }
   .fc-painel .rd-opp {
     max-width: 100%;
@@ -1177,10 +1137,10 @@
     white-space: nowrap;
   }
   .fc-painel .rd-total {
-    font-size: 56px;
+    font-size: 46px;
   }
   .fc-painel .rd-total-rot {
-    font-size: 19px;
+    font-size: 17px;
   }
   .fc-painel .rd-chips {
     flex-wrap: nowrap;
@@ -1190,15 +1150,12 @@
   .fc-painel .rd-ajustar {
     position: static;
     grid-area: aj;
-    width: 100%;
+    align-self: center;
+    height: 40px;
     justify-content: center;
   }
-  .fc-painel .rd-eco {
-    padding: 16px 18px;
-    border-radius: 24px;
-  }
-  .fc-painel .rd-eco-num {
-    font-size: 34px;
+  .fc-painel .rd-chips {
+    align-self: center;
   }
   .fc-painel .rd-grade {
     grid-template-columns: minmax(0, 1fr);
@@ -1312,8 +1269,8 @@
     column-gap: 12px;
   }
   .fc-painel .rd-escopo {
-    width: 96px;
-    height: 96px;
+    width: 76px;
+    height: 76px;
   }
 }
 

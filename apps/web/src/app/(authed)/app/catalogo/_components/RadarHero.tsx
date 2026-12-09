@@ -3,10 +3,11 @@
  *
  * Propósito: o topo do Radar — o radar vermelho girando com as oportunidades (carros bem abaixo
  *   da FIPE que a engine achou) como bolinhas clicáveis, o total de carros no radar, os filtros
- *   ativos (removíveis) e o botão Ajustar; ao lado, o cartão preto da economia do mês.
+ *   ativos (removíveis) e o botão Ajustar. O cartão "Economia do mês" saiu em 09/12/2026 (pedido dele):
+ *   o radar ocupa a largura toda. No celular ele é mais baixo: radar menor e filtros + Ajustar numa linha.
  * Contexto: tela /app/catalogo (CatalogPage). Desenho: "Painel · A refinado · com o menu do C".
  * Regras importantes: só apresentação; os números vêm da resposta do catálogo (total e
- *   opportunities). A economia do mês ainda não existe no sistema, então o cartão diz "Em breve".
+ *   opportunities).
  * A11y: cada bolinha é um link com o nome do carro; anéis e varredura são decorativos.
  */
 "use client";
@@ -96,7 +97,7 @@ export function RadarHero(props: RadarHeroProps): JSX.Element {
           <span className="rd-num-linha">
             <span className="rd-total">{carregando ? "…" : total.toLocaleString("pt-BR")}</span>
             <span className="rd-total-rot">
-              carros
+              {total === 1 ? "carro" : "carros"}
               <br />
               no radar
             </span>
@@ -133,14 +134,6 @@ export function RadarHero(props: RadarHeroProps): JSX.Element {
           <span className="rd-ajustar-txt">Ajustar</span>
           {chips.length > 0 && <span className="rd-ajustar-n">{chips.length}</span>}
         </button>
-      </section>
-
-      <section className="rd-eco" aria-label="Economia do mês">
-        <span className="rd-eco-rot">Economia do mês</span>
-        <span className="rd-eco-num">Em breve</span>
-        <span className="rd-eco-txt">
-          Quanto você economizou abaixo da FIPE nas compras vai aparecer aqui.
-        </span>
       </section>
     </div>
   );

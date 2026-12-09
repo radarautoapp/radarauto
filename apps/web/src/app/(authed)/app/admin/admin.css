@@ -695,6 +695,139 @@
   outline-offset: 3px;
 }
 
+/* o número de carros no ar do Painel leva pra aba Carros */
+.fc-painel a.ad-num-linha {
+  color: inherit;
+  text-decoration: none;
+}
+.fc-painel a.ad-num-linha:focus-visible {
+  outline: 3px solid var(--fc-amarelo);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+/* ── listas do admin: paginação (Carros, Lojistas, Revendedores) ── */
+.fc-painel .ad-paginas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.fc-painel .ad-pag-botao {
+  height: 44px;
+  padding: 0 18px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: 800 14px var(--fc-fonte);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fc-painel .ad-pag-botao:hover:not(:disabled) {
+  border-color: var(--fc-tinta);
+}
+.fc-painel .ad-pag-botao:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.fc-painel .ad-pag-botao:focus-visible {
+  outline: 3px solid var(--fc-amarelo);
+  outline-offset: 3px;
+}
+.fc-painel .ad-pag-info {
+  font-size: 14px;
+  font-weight: 600;
+  color: #6b6b6b;
+}
+.fc-painel .ad-pag-info strong {
+  color: var(--fc-tinta);
+}
+.fc-painel .ad-lista.atualizando {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+/* ── Carros: foto, preço, situação ── */
+.fc-painel .ad-carro-foto {
+  width: 76px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #f1efea;
+}
+.fc-painel .ad-carro-sem-foto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-painel a.ad-carro-nome {
+  color: inherit;
+  text-decoration: none;
+}
+.fc-painel a.ad-carro-nome:hover {
+  text-decoration: underline;
+}
+.fc-painel .ad-carro-preco {
+  font-weight: 800;
+  color: var(--fc-tinta);
+}
+.fc-painel .ad-carro-desc {
+  font-weight: 800;
+  color: var(--fc-verde-texto);
+}
+.fc-painel .ad-carro-lado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.fc-painel .ad-situacoes {
+  display: flex;
+  gap: 6px;
+}
+.fc-painel .ad-situacao {
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.fc-painel .ad-situacao.ativo {
+  background: #e4f2dc;
+  color: var(--fc-verde-texto);
+}
+.fc-painel .ad-situacao.aguardando {
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+}
+.fc-painel .ad-situacao.vendido {
+  background: var(--fc-tinta);
+  color: var(--fc-amarelo);
+}
+.fc-painel .ad-situacao.pausado,
+.fc-painel .ad-situacao.outro {
+  background: #f1efea;
+  color: #6b6b6b;
+}
+.fc-painel .ad-situacao.loja-inativa {
+  background: #fce9e8;
+  color: #b32424;
+}
+.fc-painel .ad-carro-numeros {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b6b6b;
+  white-space: nowrap;
+}
+
 /* ── tablet: os três quadrados descem pra baixo do radar ── */
 @media (max-width: 1180px) {
   .fc-painel .ad-heroi {
@@ -793,6 +926,27 @@
   .fc-painel .ad-convite-acoes {
     flex-basis: 100%;
     padding-left: 60px;
+  }
+  .fc-painel .ad-carro-foto {
+    width: 64px;
+    height: 48px;
+  }
+  .fc-painel .ad-carro-lado {
+    align-items: flex-start;
+  }
+  .fc-painel .ad-carro .ad-carro-lado {
+    flex-basis: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-left: 76px;
+  }
+  .fc-painel .ad-carro {
+    flex-wrap: wrap;
+  }
+  .fc-painel .ad-pag-botao {
+    height: 40px;
+    padding: 0 14px;
   }
 }
 

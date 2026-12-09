@@ -1,14 +1,16 @@
 /**
- * /app/admin/lojistas — [ADMIN] As lojas cadastradas e quem pode vender.
+ * /app/admin/lojistas — [ADMIN] As lojas cadastradas e quem está ativo.
  *
  * Visual: desenho aprovado "Admin · A · Torre de controle · Lojistas" — busca no topo, pílulas
- * (Todas, Vendem, Pausadas), uma loja por linha (logo ou iniciais, nome, cidade, selo "Nova" nos
- * primeiros 7 dias, CNPJ, cadastro, dono e e-mail) e a chave "Vende" no fim da linha. Loja só vende
- * (09/12/2026): com a chave desligada a loja fica PAUSADA (não vende nem compra; carros fora do ar).
+ * (Todos, Ativos, Inativos), uma loja por linha (logo ou iniciais, nome, cidade, selo "Nova" nos
+ * primeiros 7 dias, CNPJ, cadastro, dono e e-mail) e a chave Ativo/Inativo no fim da linha. Loja só
+ * vende (09/12/2026): ativo = vende (APPROVED); inativo = a loja para (não vende nem compra; carros
+ * fora do ar) e vê o aviso de loja inativa.
  * Lógica: a mesma de antes — GET /stores/admin/all e PATCH /stores/admin/:id/selling-status (liga =
  * APPROVED, desliga = NONE; a decisão é 100% do admin, Regra 3.4). Busca pelo nome da loja ou do
- * dono. As pílulas só filtram o que já veio (?filtro=vendem | pausadas abre filtrado, vindo do
- * Painel; o antigo so-compram vale como pausadas). A loja que acabou de mudar fica na lista até trocar o filtro (não some no clique).
+ * dono, CNPJ ou e-mail. A lista vem da API de 20 em 20 (useListaAdmin + Paginacao), com busca e
+ * filtro no servidor (?filtro=ativos | inativos abre filtrado, vindo do Painel; os antigos vendem,
+ * pausadas e so-compram ainda valem). A loja que acabou de mudar fica na página até recarregar.
  * Convite de lojista (desde 09/12/2026): loja só entra convidada pelo admin — o "Convidar lojista"
  * (ConvitesLoja) fica entre as pílulas e a lista, com os convites abertos logo embaixo. Quem se
  * cadastra pelo convite já entra vendendo.
@@ -19,9 +21,9 @@
 export const dynamic = "force-dynamic";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
-import type { AdminStoreItem } from "@radar/types";
+import type { AdminStoreItem, ListaAdminQuery, ListStoresForAdminResponse } from "@radar/types";
 
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
@@ -31,8 +33,10 @@ import { storesApi } from "@/lib/stores-api";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { ConvitesLoja } from "../_components/ConvitesLoja";
+import { Paginacao } from "../_components/Paginacao";
+import { useListaAdmin } from "../_components/useListaAdmin";
 
-type Filtro = "todas" | "vendem" | "pausadas";
+type Filtro = "todos" | "ativos" | "inativos";
 
 const SETE_DIAS = 7 * 24 * 60 * 60 * 1000;
 const CORES = ["ad-av-amarelo", "ad-av-preto", "ad-av-rosa", "ad-av-verde"];
@@ -92,12 +96,12 @@ function LinhaLoja({
         </span>
       </span>
       <span className="ad-venda">
-        <span className={`ad-venda-rot${ligada ? " on" : ""}`}>{ligada ? "Vende" : "Pausada"}</span>
+        <span className={`ad-venda-rot${ligada ? " on" : ""}`}>{ligada ? "Ativo" : "Inativo"}</span>
         <button
           type="button"
           role="switch"
           aria-checked={ligada}
-          aria-label={`${loja.name} pode vender`}
+          aria-label={`${loja.name} ativo`}
           className="ad-chave"
           disabled={ocupada}
           onClick={onAlternar}
@@ -107,95 +111,73 @@ function LinhaLoja({
   );
 }
 
+/** ?filtro= da URL (o Painel abre filtrado); os nomes antigos ainda valem. */
+function filtroDaUrl(): Filtro {
+  if (typeof window === "undefined") return "todos";
+  const f = new URLSearchParams(window.location.search).get("filtro");
+  if (f === "ativos" || f === "vendem") return "ativos";
+  if (f === "inativos" || f === "pausadas" || f === "so-compram") return "inativos";
+  return "todos";
+}
+
+const buscarLojas = (params: ListaAdminQuery): Promise<ListStoresForAdminResponse> =>
+  storesApi.listAllForAdmin(params);
+
 export default function AdminStoresPage(): JSX.Element {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-
-  const [stores, setStores] = useState<AdminStoreItem[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const admin = user?.role === "admin";
+  const [filtroInicial] = useState<Filtro>(filtroDaUrl);
+  const lista = useListaAdmin(buscarLojas, { filtroInicial, ativo: admin });
+  const { dados, setDados } = lista;
   const [togglingId, setTogglingId] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [filtro, setFiltro] = useState<Filtro>("todas");
   const [agora] = useState(() => Date.now());
-  // loja que o admin acabou de ligar/desligar fica na lista até trocar o filtro (não some no clique)
-  const [fixas, setFixas] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
-    const f = new URLSearchParams(window.location.search).get("filtro");
-    if (f === "vendem" || f === "pausadas") setFiltro(f);
-    else if (f === "so-compram") setFiltro("pausadas");
-  }, []);
+    if (user && user.role !== "admin") router.replace("/app");
+  }, [user, router]);
 
-  const load = useCallback(async (): Promise<void> => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await storesApi.listAllForAdmin();
-      setStores(res.stores);
-    } catch (err) {
-      setError(toFriendlyError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (user && user.role !== "admin") {
-      router.replace("/app");
-      return;
-    }
-    if (user) void load();
-  }, [user, router, load]);
-
-  const contagem = useMemo(() => {
-    const todas = stores ?? [];
-    const vendem = todas.filter(vende).length;
-    return { todas: todas.length, vendem, pausadas: todas.length - vendem };
-  }, [stores]);
-
-  const filtered = useMemo(() => {
-    if (!stores) return [];
-    const q = query.trim().toLowerCase();
-    return stores.filter((s) => {
-      const fica = fixas.has(s.id);
-      if (filtro === "vendem" && !vende(s) && !fica) return false;
-      if (filtro === "pausadas" && vende(s) && !fica) return false;
-      if (!q) return true;
-      return s.name.toLowerCase().includes(q) || (s.ownerName ?? "").toLowerCase().includes(q);
-    });
-  }, [stores, query, filtro, fixas]);
-
+  // Liga/desliga e atualiza a linha e as pílulas ali mesmo (a loja fica na página até recarregar).
   const toggle = async (store: AdminStoreItem): Promise<void> => {
     if (togglingId) return;
     setTogglingId(store.id);
-    setFixas((prev) => new Set(prev).add(store.id));
     const nextApproved = store.sellingStatus !== "APPROVED";
     try {
       await storesApi.setSellingStatus(store.id, nextApproved);
-      setStores((prev) =>
+      const passo = nextApproved ? 1 : -1;
+      setDados((prev) =>
         prev
-          ? prev.map((s) =>
-              s.id === store.id ? { ...s, sellingStatus: nextApproved ? "APPROVED" : "NONE" } : s,
-            )
+          ? {
+              ...prev,
+              stores: prev.stores.map((s) =>
+                s.id === store.id ? { ...s, sellingStatus: nextApproved ? "APPROVED" : "NONE" } : s,
+              ),
+              contagem: {
+                ...prev.contagem,
+                ativos: prev.contagem.ativos + passo,
+                inativos: prev.contagem.inativos - passo,
+              },
+            }
           : prev,
       );
     } catch (err) {
-      setError(toFriendlyError(err));
+      lista.setErro(toFriendlyError(err));
     } finally {
       setTogglingId(null);
     }
   };
 
-  if (!user || user.role !== "admin") {
+  if (!user || !admin) {
     return <div className="ad" />;
   }
 
-  const pilulas: [Filtro, string, number][] = [
-    ["todas", "Todas", contagem.todas],
-    ["vendem", "Vendem", contagem.vendem],
-    ["pausadas", "Pausadas", contagem.pausadas],
+  const pilulas: [Filtro, string, number | undefined][] = [
+    ["todos", "Todos", dados?.contagem.todos],
+    ["ativos", "Ativos", dados?.contagem.ativos],
+    ["inativos", "Inativos", dados?.contagem.inativos],
   ];
+  const stores = dados?.stores ?? null;
+  const buscando = lista.buscaValendo.length > 0;
 
   return (
     <div className="ad">
@@ -207,10 +189,10 @@ export default function AdminStoresPage(): JSX.Element {
           <IconeDuo nome="search" tamanho={20} />
           <input
             type="search"
-            aria-label="Buscar loja ou dono"
-            placeholder="Buscar loja ou dono"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Buscar loja, CNPJ ou dono"
+            placeholder="Buscar loja, CNPJ ou dono"
+            value={lista.busca}
+            onChange={(e) => lista.setBusca(e.target.value)}
           />
         </label>
         <BotaoAvisos className="pn-so-computador" />
@@ -221,33 +203,30 @@ export default function AdminStoresPage(): JSX.Element {
           <button
             key={id}
             type="button"
-            className={`ad-pilula${filtro === id ? " on" : ""}`}
-            aria-pressed={filtro === id}
-            onClick={() => {
-              setFiltro(id);
-              setFixas(new Set());
-            }}
+            className={`ad-pilula${lista.filtro === id ? " on" : ""}`}
+            aria-pressed={lista.filtro === id}
+            onClick={() => lista.setFiltro(id)}
           >
             {rotulo}
-            <span>{stores ? n : "…"}</span>
+            <span>{n ?? "…"}</span>
           </button>
         ))}
       </nav>
 
       <ConvitesLoja />
 
-      {error && (
+      {lista.erro && (
         <div className="ad-erro" role="alert">
-          <span>{error}</span>
+          <span>{lista.erro}</span>
           {!stores && (
-            <button type="button" className="ad-erro-botao" onClick={() => void load()}>
+            <button type="button" className="ad-erro-botao" onClick={() => void lista.recarregar()}>
               Tentar de novo
             </button>
           )}
         </div>
       )}
 
-      {loading && !stores && (
+      {lista.carregando && !stores && (
         <div className="ad-lista" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="ad-loja">
@@ -262,22 +241,26 @@ export default function AdminStoresPage(): JSX.Element {
       )}
 
       {stores && stores.length === 0 && (
-        <p className="ad-vazio-grande">Nenhuma loja cadastrada ainda.</p>
-      )}
-
-      {stores && stores.length > 0 && filtered.length === 0 && (
         <p className="ad-vazio-grande">
-          {query.trim() ? `Nenhuma loja com "${query.trim()}".` : "Nenhuma loja aqui."}
+          {buscando
+            ? `Nenhuma loja com "${lista.buscaValendo}".`
+            : lista.filtro === "todos"
+              ? "Nenhuma loja cadastrada ainda."
+              : "Nenhuma loja aqui."}
         </p>
       )}
 
-      {filtered.length > 0 && (
-        <section className="ad-lista" aria-label="Lojas">
-          {filtered.map((loja) => (
+      {stores && stores.length > 0 && (
+        <section
+          className={`ad-lista${lista.carregando ? " atualizando" : ""}`}
+          aria-label="Lojas"
+          aria-busy={lista.carregando || undefined}
+        >
+          {stores.map((loja, i) => (
             <LinhaLoja
               key={loja.id}
               loja={loja}
-              indice={(stores ?? []).indexOf(loja)}
+              indice={(lista.page - 1) * 20 + i}
               agora={agora}
               ocupada={togglingId === loja.id}
               onAlternar={() => void toggle(loja)}
@@ -285,6 +268,8 @@ export default function AdminStoresPage(): JSX.Element {
           ))}
         </section>
       )}
+
+      {dados && <Paginacao info={dados} onIr={lista.irPara} ocupado={lista.carregando} />}
     </div>
   );
 }

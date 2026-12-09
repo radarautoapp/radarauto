@@ -1,5 +1,5 @@
 /**
- * Formatos da tela de Visualizações (/app/leads): temperatura, tempo, "visto há…", iniciais e reais.
+ * Formatos da tela de Visualizações (/app/interessados): temperatura, tempo, "visto há…", iniciais e reais.
  * Contexto: CartaoInteressado e a página. A temperatura vem pronta do backend (lead.score,
  *   calculada em apps/api/src/modules/leads/lead-score.ts); aqui só vira nome e cor.
  */

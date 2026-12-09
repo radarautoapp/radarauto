@@ -213,7 +213,7 @@ export default function MeusVeiculosPage(): JSX.Element {
             veiculos={vehicles}
             podeAprovar={canApprove}
             onFiltrar={filtrarPelaVitrine}
-            linkVisitas="/app/leads"
+            linkVisitas="/app/interessados"
           />
 
           <div className="mv-secao" id="seus-anuncios">

@@ -227,7 +227,7 @@ export class AuthService {
     if (!user.active) {
       throw new ForbiddenException({
         code: "ACCOUNT_DISABLED",
-        message: "Conta desativada. Entre em contato com o suporte.",
+        message: "Sua conta está inativa. Fale com a Flashcar.",
       });
     }
 

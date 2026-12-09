@@ -3,7 +3,7 @@
  *
  * Propósito: tela de "isso abre em breve" para as partes do painel que já estão no menu do
  *   desenho aprovado mas ainda não existem no sistema (Favoritos e Compras).
- * Contexto: app/(authed)/app/favoritos e app/(authed)/app/compras.
+ * Contexto: app/(authed)/app/favoritos (Compras saiu do menu em 09/12/2026).
  * Regras importantes: não promete data nem inventa número; só diz o que vai ter e leva de volta
  *   pro Radar.
  * A11y: título real (h2) e link real.

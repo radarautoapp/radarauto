@@ -18,6 +18,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -33,6 +34,7 @@ import { Roles } from "../../common/decorators/roles.decorator";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { RoleGuard } from "../../common/guards/role.guard";
 import { SafeUser } from "../auth/auth.service";
+import { LojistasAdminQueryDto } from "./dto/lojistas-admin-query.dto";
 import { UpdateStoreDto } from "./dto/update-store.dto";
 import { SetSellingStatusDto } from "./dto/set-selling-status.dto";
 import { StoresService } from "./stores.service";
@@ -94,9 +96,8 @@ export class StoresController {
   @Get("admin/all")
   @UseGuards(RoleGuard)
   @Roles(UserRole.admin)
-  async listAllForAdmin() {
-    const stores = await this.stores.listAllForAdmin();
-    return { stores };
+  async listAllForAdmin(@Query() query: LojistasAdminQueryDto) {
+    return this.stores.listAllForAdmin(query);
   }
 
   @Patch("admin/:id/selling-status")

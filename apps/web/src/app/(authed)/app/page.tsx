@@ -3,8 +3,8 @@
  *
  * Não tem mais "Início". Quando user entra em /app, vai pro início do papel (nav-config:
  * inicioDoPapel): admin → Painel; revendedor → Radar (só ele compra); lojista e funcionário → Meus
- * veículos (loja só vende). Se a loja estiver pausada, o layout leva o lojista pra Loja e o
- * funcionário pro aviso de loja pausada.
+ * veículos (loja só vende). Se a loja estiver inativa, os dois vão pro aviso de loja inativa
+ * (o lojista ainda tem a Loja no menu).
  *
  * O AuthedLayout já garante sessão válida; aqui só lemos o store.
  */
