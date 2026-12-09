@@ -12,6 +12,7 @@ import type {
 } from "@radar/types";
 
 import { apiFetch, tokenStorage } from "@/lib/api";
+import { comprimirFotos } from "@/lib/comprimir-foto";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -107,7 +108,8 @@ export const vehiclesApi = {
   ): Promise<{ id: string; photos: string[] }> {
     const fd = new FormData();
     fd.append("data", JSON.stringify({ ...payload, photoOrder }));
-    for (const photo of newPhotos) {
+    // fotos menores antes de enviar (a API na Vercel aceita até 4,5 MB por envio)
+    for (const photo of await comprimirFotos(newPhotos)) {
       fd.append("photos", photo, photo.name);
     }
 
@@ -134,7 +136,8 @@ export const vehiclesApi = {
   async create(payload: CreateVehiclePayload, photos: File[]): Promise<CreateVehicleResult> {
     const fd = new FormData();
     fd.append("data", JSON.stringify(payload));
-    for (const photo of photos) {
+    // fotos menores antes de enviar (a API na Vercel aceita até 4,5 MB por envio)
+    for (const photo of await comprimirFotos(photos)) {
       fd.append("photos", photo, photo.name);
     }
 

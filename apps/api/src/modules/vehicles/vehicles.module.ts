@@ -15,6 +15,6 @@ import { ListingExpiryService } from "./listing-expiry.service";
   imports: [PrismaModule, StorageModule],
   controllers: [VehiclesController],
   providers: [VehiclesService, ListingExpiryService],
-  exports: [VehiclesService],
+  exports: [VehiclesService, ListingExpiryService],
 })
 export class VehiclesModule {}

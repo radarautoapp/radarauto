@@ -20,6 +20,8 @@ Marketplace de carros **abaixo da FIPE**, dois públicos: **compradores** (assin
 
 **Cobrança (Premium) DESLIGADA** desde 09/12/2026 (decisão do Matheus: "por enquanto ninguém vai precisar pagar"): a chave é `PAYWALL.ligado` em `apps/api/src/common/paywall.ts` (`false`). Com ela desligada, todo usuário é tratado como Premium no backend (`temAcessoCompleto`): o catálogo não tranca carro nem limita ordem/páginas, a página do carro manda todas as fotos, o contato da loja, os números e os parecidos, e as Visualizações (Engine de Leads) abrem pra toda loja. As telas de trancado continuam no código do site e só aparecem se ligar a chave de novo. Os testes da trava (`catalog.service.spec`, `leads.service.spec`) ligam a chave; os do bloco "cobrança desligada" garantem o liberado. O brinde de 3 meses de Premium no cadastro (`common/promo.ts`) continua, mas não muda nada enquanto a chave estiver desligada.
 
+**Onde roda (desde 09/12/2026):** site e API na **Vercel** (dois projetos; a API é uma função só, `apps/api/vercel.json`, região `gru1`, entrada `apps/api/api/index.js` → `src/serverless.ts`, mesma configuração do `main.ts` via `src/app-setup.ts`); banco e fotos no **Supabase**; o Railway saiu. Na Vercel não há `@Cron` (o `ScheduleModule` fica de fora quando `VERCEL` existe): as tarefas rodam por `POST /api/v1/interno/tarefas/anuncios-vencidos` e `/testes-vencidos` (só com o cabeçalho `x-cron-secret` = `CRON_SECRET`, 32+ letras; sem ele recusa com 503), chamadas pela agenda do Supabase (`apps/api/prisma/supabase-agenda.sql`, pg_cron + pg_net, a chave no cofre do Supabase). A Vercel aceita até **4,5 MB por envio**: o site diminui fotos e logo antes de mandar (`apps/web/src/lib/comprimir-foto.ts`, 1600 px JPEG; logo 800 px). Passo a passo de subir: `docs/SUBIR-API-VERCEL.md`.
+
 ## Stack
 
 Next.js 15 + React 19 + TS strict (front, `apps/web`) · NestJS 10 + Prisma 6 + Postgres 16 (back, `apps/api`) · Zustand + TanStack Query · pnpm + Turborepo · tipos em `packages/types`. Auth: JWT (access 7d + refresh 90d) + argon2id, sessões no banco (revogáveis).
@@ -47,7 +49,7 @@ Next.js 15 + React 19 + TS strict (front, `apps/web`) · NestJS 10 + Prisma 6 + 
 
 ## Deploy (NÃO erre isto)
 
-- **Front (Vercel)** e **API (Railway)** auto-deployam no push para `main`.
+- **Front e API (Vercel, dois projetos)** auto-deployam no push para `main` (a API saiu do Railway em 09/12/2026; ver `docs/SUBIR-API-VERCEL.md`).
 - ⚠️ **NUNCA use "Redeploy" no Vercel** esperando pegar commit novo — ele refaz o commit ANTIGO. Use auto-deploy ou "Promote to Production" no commit certo.
 - Após reinstalar deps ou mudar schema: rode `pnpm --filter @radar/api exec prisma generate` (senão erros de tipo do Prisma).
 - ⚠️ **Vercel Hobby proíbe uso comercial** — migrar para Pro quando faturar. Supabase Free pausa após 7 dias inativo — migrar para Pro.

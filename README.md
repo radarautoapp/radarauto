@@ -14,21 +14,21 @@ A plataforma combina um marketplace de dois lados (compradores que buscam oportu
 - **Auth**: JWT multi-sessão + argon2id
 - **Monorepo**: pnpm workspaces + Turborepo
 - **Qualidade**: ESLint + Prettier + Husky + lint-staged
-- **CI/CD**: GitHub Actions + auto-deploy (Vercel/Railway)
+- **CI/CD**: GitHub Actions + auto-deploy (Vercel: site e API)
 
 ## Ambiente de produção
 
-| Camada                 | Serviço  | URL / referência                                                                  |
-| ---------------------- | -------- | --------------------------------------------------------------------------------- |
-| **Frontend**           | Vercel   | [www.radarauto.app](https://www.radarauto.app) (raiz `radarauto.app` → 308 → www) |
-| **API**                | Railway  | [api.radarauto.app](https://api.radarauto.app) · health: `/api/v1/health`         |
-| **Banco + Storage**    | Supabase | região `sa-east-1` (São Paulo)                                                    |
-| **Email transacional** | Resend   | domínio `radarauto.app` verificado, região `sa-east-1`                            |
-| **DNS**                | GoDaddy  | domínio `.app` (HTTPS/HSTS obrigatório)                                           |
+| Camada                 | Serviço  | URL / referência                                                                             |
+| ---------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| **Frontend**           | Vercel   | [www.radarauto.app](https://www.radarauto.app) (raiz `radarauto.app` → 308 → www)            |
+| **API**                | Vercel   | [api.radarauto.app](https://api.radarauto.app) · health: `/api/v1/health` (função em `gru1`) |
+| **Banco + Storage**    | Supabase | região `sa-east-1` (São Paulo)                                                               |
+| **Email transacional** | Resend   | domínio `radarauto.app` verificado, região `sa-east-1`                                       |
+| **DNS**                | GoDaddy  | domínio `.app` (HTTPS/HSTS obrigatório)                                                      |
 
-> ⚠️ Domínio `.app` exige HTTPS (lista HSTS preload). SSL é automático no Vercel e Railway — sempre acessar via `https://`.
+> ⚠️ Domínio `.app` exige HTTPS (lista HSTS preload). SSL é automático na Vercel — sempre acessar via `https://`.
 
-**Fluxo de deploy**: push na branch `main` → Vercel (front) e Railway (API) **redeployam automaticamente**.
+**Fluxo de deploy**: push na branch `main` → Vercel (site e API, dois projetos) **redeployam automaticamente**. A API saiu do Railway em 09/12/2026: roda como função da Vercel e as tarefas automáticas pela agenda do Supabase — passo a passo em [`docs/SUBIR-API-VERCEL.md`](docs/SUBIR-API-VERCEL.md).
 
 ### Storage (Supabase buckets, públicos)
 
@@ -122,14 +122,14 @@ Web em http://localhost:3000 · API em http://localhost:3001/api/v1/health
 
 ## Variáveis de ambiente
 
-Copie `.env.example` → `.env.local` (nunca commitar `.env*` — Regra 30). Em produção, as variáveis ficam no Railway (API) e Vercel (front).
+Copie `.env.example` → `.env.local` (nunca commitar `.env*` — Regra 30). Em produção, as variáveis ficam na Vercel (um projeto pro site, outro pra API).
 
-### API (Railway em produção)
+### API (Vercel em produção)
 
 | Variável                  | Descrição                                                                        |
 | ------------------------- | -------------------------------------------------------------------------------- |
 | `NODE_ENV`                | `development` \| `production`                                                    |
-| `API_PORT`                | Porta local (3001). Em prod, a API usa a `PORT` injetada pelo Railway            |
+| `API_PORT`                | Porta local (3001). Na Vercel não é usada (a API roda como função)               |
 | `DATABASE_URL`            | Postgres (Supabase pooled `:6543` com `?pgbouncer=true` em prod) 🔒              |
 | `DIRECT_URL`              | Postgres conexão direta (Supabase `:5432`) — usada por migrations 🔒             |
 | `JWT_SECRET`              | Segredo de assinatura dos tokens (diferente entre dev e prod) 🔒                 |
@@ -154,7 +154,7 @@ Copie `.env.example` → `.env.local` (nunca commitar `.env*` — Regra 30). Em 
 
 ## Deploy
 
-O deploy é contínuo: **push na `main`** dispara redeploy automático no Vercel (front) e Railway (API).
+O deploy é contínuo: **push na `main`** dispara redeploy automático na Vercel (front e API, dois projetos). Passo a passo da API: [`docs/SUBIR-API-VERCEL.md`](docs/SUBIR-API-VERCEL.md).
 
 ### Configuração de build (Railway, serviço `@radar/api`)
 

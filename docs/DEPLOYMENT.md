@@ -2,6 +2,8 @@
 
 Estratégia de deploy do RadarAuto.
 
+> **Atualização 09/12/2026:** a API saiu do Railway e roda como função da **Vercel** (região `gru1`); as tarefas automáticas rodam pela agenda do Supabase. O passo a passo que vale hoje é o [`SUBIR-API-VERCEL.md`](SUBIR-API-VERCEL.md); o plano abaixo (com Railway) é o original, guardado como histórico.
+
 ## Stack de produção
 
 ```

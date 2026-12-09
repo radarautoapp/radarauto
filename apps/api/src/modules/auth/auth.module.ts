@@ -36,6 +36,6 @@ import { JwtStrategy } from "./jwt.strategy";
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, SubscriptionExpiryService],
-  exports: [AuthService],
+  exports: [AuthService, SubscriptionExpiryService],
 })
 export class AuthModule {}

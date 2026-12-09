@@ -13,6 +13,7 @@ import type {
 } from "@radar/types";
 
 import { apiFetch, tokenStorage } from "./api";
+import { comprimirFoto, FOTO_LOGO } from "./comprimir-foto";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -33,8 +34,10 @@ export const storesApi = {
    * (apiFetch sempre serializa body como JSON).
    */
   async uploadLogo(file: Blob, filename = "logo.jpg"): Promise<UploadStoreLogoResponse> {
+    // logo menor antes de enviar (a API na Vercel aceita até 4,5 MB por envio)
+    const pronta = await comprimirFoto(file, filename, FOTO_LOGO);
     const form = new FormData();
-    form.append("file", file, filename);
+    form.append("file", pronta, pronta.name);
 
     const token = tokenStorage.get();
     const res = await fetch(`${API_URL}/api/v1/stores/me/logo`, {

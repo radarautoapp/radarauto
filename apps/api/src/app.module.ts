@@ -28,13 +28,16 @@ import { CatalogModule } from "./modules/catalog/catalog.module";
 import { LeadsModule } from "./modules/leads/leads.module";
 import { EmployeesModule } from "./modules/employees/employees.module";
 import { StoresModule } from "./modules/stores/stores.module";
+import { TarefasModule } from "./modules/tarefas/tarefas.module";
 import { UsersModule } from "./modules/users/users.module";
 import { VerificationModule } from "./modules/verification/verification.module";
 import { PrismaModule } from "./prisma/prisma.module";
 
 @Module({
   imports: [
-    ScheduleModule.forRoot(),
+    // Na Vercel (VERCEL definido) não há processo de pé pra agendar: as tarefas rodam pela rota
+    // protegida /api/v1/interno/tarefas/*, chamada pela agenda do Supabase (TarefasModule).
+    ...(process.env.VERCEL ? [] : [ScheduleModule.forRoot()]),
     VehiclesModule,
     CatalogModule,
     LeadsModule,
@@ -92,6 +95,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     CnpjModule,
     VerificationModule,
     HealthModule,
+    TarefasModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
