@@ -13,6 +13,7 @@ import Link from "next/link";
 
 import { IconeDuo } from "./IconeDuo";
 import { usePopAberto } from "./usePopAberto";
+import { FolhaOuBalao } from "./FolhaOuBalao";
 
 export interface ContaPainel {
   nome: string;
@@ -52,8 +53,14 @@ export function MenuConta({
           conta.iniciais
         )}
       </button>
-      {aberto && (
-        <div className={`pn-pop pn-pop-conta pn-pop-${lado}`} role="menu" aria-label="Conta">
+      <FolhaOuBalao
+        aberto={aberto}
+        onFechar={() => setAberto(false)}
+        titulo="Conta"
+        classeBalao={`pn-pop pn-pop-conta pn-pop-${lado}`}
+        raiz={raiz}
+      >
+        <>
           <span className="pn-pop-nome">{conta.nome}</span>
           <span className="pn-pop-papel">{conta.papel}</span>
           {linkLoja && (
@@ -79,8 +86,8 @@ export function MenuConta({
             <IconeDuo nome="sair" tamanho={20} />
             Sair
           </button>
-        </div>
-      )}
+        </>
+      </FolhaOuBalao>
     </div>
   );
 }

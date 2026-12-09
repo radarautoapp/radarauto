@@ -25,6 +25,7 @@ import { ConfirmModal, EmptyState } from "@radar/ui";
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { toFriendlyError } from "@/lib/error-messages";
+import { storesApi } from "@/lib/stores-api";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { vehiclesApi } from "../cadastrar-veiculo/_wizard/vehicles-api";
@@ -44,6 +45,21 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
 export default function MeusVeiculosPage(): JSX.Element {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  // nome da loja pra mensagem de compartilhar o anúncio (CardVendedor → compartilharCarro)
+  const [nomeDaLoja, setNomeDaLoja] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user?.storeId) return;
+    let vivo = true;
+    storesApi
+      .getMine()
+      .then((r) => {
+        if (vivo) setNomeDaLoja(r.store.name);
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [user?.storeId]);
   const canApprove = user?.role === "lojista" || user?.role === "admin";
 
   const [vehicles, setVehicles] = useState<VehicleListItem[] | null>(null);
@@ -262,6 +278,7 @@ export default function MeusVeiculosPage(): JSX.Element {
                   onTogglePause={() => void onTogglePause(v)}
                   onToggleSold={() => void onToggleSold(v)}
                   onDelete={() => setDeleteTarget(v)}
+                  loja={nomeDaLoja}
                 />
               ))}
             </div>

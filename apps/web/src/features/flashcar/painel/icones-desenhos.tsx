@@ -39,7 +39,8 @@ export type NomeIcone =
   | "user"
   | "shield"
   | "mail"
-  | "laptop";
+  | "laptop"
+  | "share";
 
 type Desenho = (b: string, d: string, id: string) => JSX.Element;
 
@@ -489,6 +490,26 @@ export const DESENHOS: Record<NomeIcone, Desenho> = {
       />
       <path
         d="M5 8l7 5.2L19 8"
+        fill="none"
+        stroke={d}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  // compartilhar: o mesmo desenho do botão da página do carro (caixa clara, seta escura)
+  share: (b, d) => (
+    <>
+      <path
+        d="M5 12.5v6A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-6"
+        fill="none"
+        stroke={b}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 3v12M7.5 7.5L12 3l4.5 4.5"
         fill="none"
         stroke={d}
         strokeWidth="2.4"

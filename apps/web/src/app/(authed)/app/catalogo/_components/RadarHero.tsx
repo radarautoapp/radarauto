@@ -51,7 +51,7 @@ export function RadarHero(props: RadarHeroProps): JSX.Element {
   const { total, carregando, oportunidades, chips, onLimpar, onAjustar } = props;
   const comFoto = oportunidades.filter((o) => !!o.coverPhoto).slice(0, POSICOES.length);
   return (
-    <div className="rd-topo">
+    <div className="rd-topo rd-topo-cheio">
       <section className="rd-radar" aria-label="Seu radar">
         <span className="rd-escopo">
           <span className="rd-anel rd-anel-1" aria-hidden="true" />

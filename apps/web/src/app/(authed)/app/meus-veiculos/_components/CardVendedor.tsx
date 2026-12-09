@@ -3,15 +3,19 @@
  *
  * Propósito: o card A do design system virado pro vendedor — a foto é o card, com a etiqueta da
  *   FIPE e a situação do anúncio no lugar do coração; a ficha branca traz nome, ano/km, preço, os
- *   números (visualizações e favoritos) e as ações (editar, pausar/reativar e o "⋯").
+ *   números (visualizações e favoritos) e as ações (compartilhar no WhatsApp quando está no ar,
+ *   editar, pausar/reativar e o "⋯").
  * Contexto: grade de /app/meus-veiculos. Desenho aprovado: "Meus veículos · A · Vitrine da loja".
  *   Classes do card do Radar (pv-*) + as do vendedor (mv-*, em meus-veiculos.css).
  * Regras importantes: só mostra e chama os callbacks da página, com as regras de antes: aprovar só
  *   quem pode (canApprove) e com o carro pendente; pausar/reativar só ativo ou pausado; vender a
  *   partir de ativo/pausado e reverter quando vendido. O backend valida tudo de novo.
  * A11y: cada botão diz o nome do carro; o "⋯" tem aria-expanded e fecha com Esc ou clique fora.
+ *   No celular o "⋯" abre de baixo (FolhaOuBalao); no computador, balão.
  */
 "use client";
+
+import { useEffect, useState } from "react";
 
 import type { VehicleListItem } from "@radar/types";
 
@@ -19,6 +23,8 @@ import { IconeDuo, type NomeIcone, type TomIcone } from "@/features/flashcar/pai
 import { usePopAberto } from "@/features/flashcar/painel/usePopAberto";
 
 import { faltaPraSair } from "./VitrineLoja";
+import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
+import { compartilharCarro } from "@/lib/compartilhar-carro";
 
 const brl = (cents: number): string =>
   (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
@@ -68,6 +74,8 @@ export interface CardVendedorProps {
   onTogglePause: () => void;
   onToggleSold: () => void;
   onDelete: () => void;
+  /** Nome da loja, pra mensagem de compartilhar (sem ele, vai "Flashcar"). */
+  loja?: string | null;
 }
 
 export function CardVendedor(props: CardVendedorProps): JSX.Element {
@@ -137,6 +145,7 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
                 </span>
               </span>
               <span className="mv-acoes">
+                {ativo && <BotaoCompartilhar carro={v} loja={props.loja} nome={nome} />}
                 <button
                   type="button"
                   className="mv-redondo"
@@ -169,6 +178,46 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
   );
 }
 
+/**
+ * Compartilhar o anúncio no WhatsApp (contatos ou grupos), igual ao da página do carro: no celular
+ * abre o menu do aparelho; no computador copia a mensagem e o botão vira um ✓ por 2 s.
+ * Só pra carro no ar (o link público /v/<id> só abre anúncio na vitrine).
+ */
+function BotaoCompartilhar({
+  carro,
+  loja,
+  nome,
+}: {
+  carro: VehicleListItem;
+  loja?: string | null;
+  nome: string;
+}): JSX.Element {
+  const [copiado, setCopiado] = useState(false);
+  useEffect(() => {
+    if (!copiado) return;
+    const t = setTimeout(() => setCopiado(false), 2200);
+    return () => clearTimeout(t);
+  }, [copiado]);
+  return (
+    <button
+      type="button"
+      className={`mv-redondo${copiado ? " ok" : ""}`}
+      aria-label={copiado ? `Anúncio de ${nome} copiado` : `Compartilhar ${nome}`}
+      title={copiado ? "Copiado! É só colar no WhatsApp." : "Compartilhar no WhatsApp"}
+      onClick={() =>
+        void compartilharCarro(carro, loja).then((r) => {
+          if (r === "copiado") setCopiado(true);
+        })
+      }
+    >
+      <IconeDuo nome={copiado ? "check" : "share"} tamanho={20} tom={copiado ? "verde" : "claro"} />
+      <span className="sr-only" aria-live="polite">
+        {copiado ? "Copiado. É só colar no WhatsApp." : ""}
+      </span>
+    </button>
+  );
+}
+
 /** O "⋯" de cada carro: vender/reverter e excluir. */
 function MaisAcoes({
   vehicle: v,
@@ -197,8 +246,14 @@ function MaisAcoes({
       >
         <IconeDuo nome="more" tamanho={20} tom="amarelo" />
       </button>
-      {aberto && (
-        <div className="pn-pop mv-pop" role="menu" aria-label={`Ações de ${nome}`}>
+      <FolhaOuBalao
+        aberto={aberto}
+        onFechar={() => setAberto(false)}
+        titulo={nome}
+        classeBalao="pn-pop mv-pop"
+        raiz={raiz}
+      >
+        <>
           {(podeVender || vendido) && (
             <button
               type="button"
@@ -219,8 +274,8 @@ function MaisAcoes({
             <IconeDuo nome="trash" tamanho={20} />
             Excluir
           </button>
-        </div>
-      )}
+        </>
+      </FolhaOuBalao>
     </div>
   );
 }

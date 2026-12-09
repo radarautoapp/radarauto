@@ -17,6 +17,7 @@ import Link from "next/link";
 import type { VehicleListItem } from "@radar/types";
 
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
+import { apelidoModelo } from "@/lib/apelido-modelo";
 
 export type FiltroSituacao = "ACTIVE" | "PENDING" | "INACTIVE" | "SOLD";
 
@@ -166,7 +167,9 @@ export function VitrineLoja({
                 <IconeDuo nome="clock" tamanho={18} tom="preto" />
               )}
             </span>
-            {primeiro.model} sai em {sai.texto}
+            <span className="mv-sai-txt">
+              {apelidoModelo(primeiro.model)} sai em {sai.texto}
+            </span>
           </span>
         )}
       </section>

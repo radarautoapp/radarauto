@@ -24,7 +24,10 @@ export function usePopAberto<T extends HTMLElement = HTMLDivElement>(): PopAbert
   useEffect(() => {
     if (!aberto) return;
     const fora = (e: MouseEvent): void => {
-      if (raiz.current && !raiz.current.contains(e.target as Node)) setAberto(false);
+      const alvo = e.target as Element | null;
+      // a folha de baixo (FolhaOuBalao no celular) vai por portal: clicar nela não é "fora"
+      if (alvo?.closest?.("[data-folha]")) return;
+      if (raiz.current && !raiz.current.contains(alvo as Node)) setAberto(false);
     };
     const esc = (e: KeyboardEvent): void => {
       if (e.key === "Escape") setAberto(false);

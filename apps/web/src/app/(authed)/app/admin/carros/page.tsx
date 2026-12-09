@@ -75,13 +75,15 @@ function LinhaCarro({ c }: { c: CarroAdmin }): JSX.Element {
       )}
       <span className="ad-loja-txt">
         <span className="ad-loja-nome">
-          {naVitrine ? (
-            <Link className="ad-carro-nome" href={`/app/catalogo/${c.id}`}>
-              {nome}
-            </Link>
-          ) : (
-            nome
-          )}{" "}
+          <span className="ad-carro-titulo">
+            {naVitrine ? (
+              <Link className="ad-carro-nome" href={`/app/catalogo/${c.id}`}>
+                {nome}
+              </Link>
+            ) : (
+              nome
+            )}
+          </span>{" "}
           <span className="ad-loja-cid">
             <span className="ad-loja-ponto">· </span>
             {c.version}

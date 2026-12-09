@@ -3576,11 +3576,16 @@
 
 /* celular e tablet em pé: o painel vermelho vira o topo e o formulário sobe por baixo */
 @container (max-width: 900px) {
+  /* topo vermelho mais baixo (09/12/2026, "muito scroll"): logo e cena menores, pro formulário
+     aparecer sem rolar no celular */
   .fc-auth .fc-auth-vitrine {
     min-height: 0;
     flex-basis: 100%;
-    padding: 20px 20px 44px;
-    gap: 12px;
+    padding: 14px 20px 36px;
+    gap: 6px;
+  }
+  .fc-auth .fc-auth-logo {
+    height: 40px;
   }
   .fc-auth .fc-auth-aviso,
   .fc-auth .fc-auth-frase,
@@ -3589,7 +3594,7 @@
     display: none !important;
   }
   .fc-auth .fc-auth-cena {
-    max-width: 360px;
+    max-width: 210px;
   }
   .fc-auth.fc-auth-compacto .fc-auth-cena {
     display: none;

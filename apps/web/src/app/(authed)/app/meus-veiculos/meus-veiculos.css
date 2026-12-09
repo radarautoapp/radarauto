@@ -109,6 +109,17 @@
   font-weight: 700;
   white-space: nowrap;
 }
+/* nome comprido da FIPE não vaza do cartão (09/12/2026): apelido do modelo e "…" se ainda não couber */
+.fc-painel .mv-sai {
+  max-width: calc(100% - 40px);
+  min-width: 0;
+}
+.fc-painel .mv-sai-txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .fc-painel .mv-sai-foto {
   position: relative;
   width: 32px;
@@ -493,24 +504,39 @@
   .fc-painel .rd-opp.mv-ao-vivo {
     display: none;
   }
+  /* mais baixo no celular (09/12/2026, "muito scroll"): radar pequeno com o número ao lado, os
+     atalhos numa linha que rola de lado e o "sai em…" embaixo */
+  .fc-painel .rd-radar.mv-radar {
+    grid-template-areas:
+      "esc num num"
+      "chips chips chips"
+      "aj aj aj";
+  }
   .fc-painel .mv-radar .rd-chips {
-    flex-wrap: wrap;
-    overflow: visible;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
     gap: 6px;
+  }
+  .fc-painel .mv-radar .rd-chips > * {
+    flex-shrink: 0;
   }
   .fc-painel .mv-sai {
     position: static;
     grid-area: aj;
+    justify-self: start;
+    max-width: 100%;
   }
   .fc-painel .rd-eco.mv-eco {
     flex-wrap: nowrap;
     gap: 12px;
+    padding: 12px 16px;
   }
   .fc-painel .mv-eco-txt {
     min-width: 0;
   }
   .fc-painel .rd-eco-num.mv-eco-num {
-    font-size: 34px;
+    font-size: 28px;
   }
   .fc-painel .mv-eco-link {
     display: none;
@@ -534,6 +560,27 @@
   .fc-painel .mv-redondo {
     width: 44px;
     height: 44px;
+  }
+  /* com o compartilhar são 4 botões (09/12/2026): números mais justos e, se ainda não couber
+     (celular estreito), os botões descem pra linha de baixo, à direita — nada vaza do cartão */
+  .fc-painel .mv-card-pe {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .fc-painel .mv-acoes {
+    gap: 6px;
+    margin-left: auto;
+  }
+  .fc-painel .mv-numeros {
+    gap: 8px;
+    font-size: 12px;
+  }
+  .fc-painel .mv-numeros > span {
+    gap: 3px;
+  }
+  .fc-painel .mv-numeros svg {
+    width: 16px;
+    height: 16px;
   }
   .fc-painel .mv-aprovar {
     height: 44px;

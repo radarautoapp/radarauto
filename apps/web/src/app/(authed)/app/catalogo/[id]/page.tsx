@@ -231,7 +231,8 @@ export default function VehicleDetailPage() {
 
   const linkWhatsApp =
     v.premium && v.seller?.whatsapp
-      ? `https://wa.me/${v.seller.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(buildContactMessage(v))}`
+      ? // api.whatsapp.com direto: o wa.me redireciona pra lá e no caminho os emojis viram losango com interrogação (09/12/2026)
+        `https://api.whatsapp.com/send?phone=${v.seller.whatsapp.replace(/\D/g, "")}&text=${encodeURIComponent(buildContactMessage(v))}`
       : null;
   const contato = {
     v,

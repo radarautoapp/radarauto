@@ -69,7 +69,7 @@ function Linha({
       <span className="ad-loja-txt">
         <span className="ad-loja-nome">
           {r.name}
-          {novo && <span className="ad-nova">Novo</span>}
+          {novo && <span className="ad-nova ad-nova-ao-lado">Novo</span>}
         </span>
         <span className="ad-loja-cnpj">
           Cadastrado em {data(r.createdAt)} · {acesso} · {interesse}

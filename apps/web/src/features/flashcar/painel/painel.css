@@ -255,6 +255,96 @@
   background: var(--fc-areia);
 }
 
+/* ── folha de baixo (bottom sheet) dos menus no celular — FolhaOuBalao (09/12/2026) ── */
+.fc-painel .pn-folha-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(18, 18, 18, 0.45);
+  display: flex;
+  align-items: flex-end;
+}
+.fc-painel .pn-folha {
+  width: 100%;
+  max-height: 85dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 8px 16px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 -8px 32px rgba(18, 18, 18, 0.18);
+}
+.fc-painel .pn-folha-alca {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  margin: 4px 0 12px;
+  border-radius: 999px;
+  background: #d9d6cf;
+}
+.fc-painel .pn-folha-titulo {
+  margin: 0 6px 8px;
+  font-size: 18px;
+  font-weight: 800;
+  font-style: italic;
+}
+.fc-painel .pn-folha-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.fc-painel .pn-folha-corpo > span:not([class]) {
+  padding: 0 6px 6px;
+  color: #4a4a4a;
+}
+.fc-painel .pn-folha .pn-pop-item,
+.fc-painel .pn-folha .rd-ordem-item {
+  width: 100%;
+  min-height: 52px;
+  height: auto;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 16px;
+}
+.fc-painel .pn-folha .rd-ordem-item.on {
+  background: var(--fc-areia);
+}
+.fc-painel .pn-folha .pn-pop-nome {
+  padding: 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.fc-painel .pn-folha .pn-pop-papel {
+  padding: 0 6px 8px;
+  color: #6b6b6b;
+}
+.fc-painel .pn-folha .pn-so-balao {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fc-painel .pn-folha-fundo {
+    animation: pn-folha-fundo 0.18s ease-out;
+  }
+  .fc-painel .pn-folha {
+    animation: pn-folha-sobe 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes pn-folha-fundo {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pn-folha-sobe {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 /* ── telas "em breve" ── */
 .fc-painel .pn-embreve {
   align-self: center;
@@ -365,8 +455,13 @@
 }
 .fc-painel .rd-topo {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
   gap: 20px;
+}
+/* Radar: sem o cartão "Economia do mês" (saiu em 09/12/2026), o radar ocupa a largura toda.
+   Meus veículos continua com o cartão preto do lado (rd-topo normal). */
+.fc-painel .rd-topo.rd-topo-cheio {
+  grid-template-columns: minmax(0, 1fr);
 }
 .fc-painel .rd-radar {
   position: relative;
@@ -598,6 +693,37 @@
   justify-content: center;
   font-size: 12px;
   font-weight: 800;
+}
+/* Cartão preto (rd-eco): era o "Economia do mês" do Radar (saiu em 09/12/2026); hoje é o
+   "Visualizações dos seus carros" de Meus veículos (VitrineLoja, com os ajustes mv-eco). */
+.fc-painel .rd-eco {
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.fc-painel .rd-eco-rot {
+  font-size: 13px;
+  font-weight: 700;
+  color: #c9c9ce;
+}
+.fc-painel .rd-eco-num {
+  font-weight: 800;
+  font-style: italic;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--fc-amarelo);
+}
+.fc-painel .rd-eco-txt {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c9c9ce;
 }
 .fc-painel .rd-secao {
   display: flex;
@@ -996,6 +1122,19 @@
 }
 
 
+/* ── tela mais estreita: o cartão preto (rd-eco) desce pra baixo do radar e deita ── */
+@media (max-width: 1180px) {
+  .fc-painel .rd-topo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fc-painel .rd-eco {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 14px;
+  }
+}
+
 /* ── celular: topo branco e barra de baixo no lugar do menu de ícones ── */
 .fc-painel .pn-topo-m,
 .fc-painel .pn-barra {
@@ -1156,6 +1295,13 @@
   }
   .fc-painel .rd-chips {
     align-self: center;
+  }
+  .fc-painel .rd-eco {
+    padding: 16px 18px;
+    border-radius: 24px;
+  }
+  .fc-painel .rd-eco-num {
+    font-size: 34px;
   }
   .fc-painel .rd-grade {
     grid-template-columns: minmax(0, 1fr);

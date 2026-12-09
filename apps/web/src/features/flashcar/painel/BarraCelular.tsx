@@ -18,6 +18,7 @@ import type { NavConfigItem } from "@/lib/nav-config";
 
 import { IconeDuo } from "./IconeDuo";
 import { usePopAberto } from "./usePopAberto";
+import { FolhaOuBalao } from "./FolhaOuBalao";
 
 const LUGARES = 5;
 
@@ -66,8 +67,15 @@ export function BarraCelular({ itens, ativo }: BarraCelularProps): JSX.Element {
             </span>
             Mais
           </button>
-          {aberto && (
-            <div id={idLista} className="pn-pop pn-pop-mais">
+          <FolhaOuBalao
+            aberto={aberto}
+            onFechar={() => setAberto(false)}
+            titulo="Mais"
+            classeBalao="pn-pop pn-pop-mais"
+            id={idLista}
+            raiz={raiz}
+          >
+            <>
               {noMais.map((item) => {
                 const on = item.id === ativo;
                 return (
@@ -83,8 +91,8 @@ export function BarraCelular({ itens, ativo }: BarraCelularProps): JSX.Element {
                   </Link>
                 );
               })}
-            </div>
-          )}
+            </>
+          </FolhaOuBalao>
         </div>
       )}
     </nav>

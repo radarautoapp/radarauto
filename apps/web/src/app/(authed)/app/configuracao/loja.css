@@ -375,3 +375,15 @@
     font-size: 13px;
   }
 }
+/* celular estreito (09/12/2026): o "Adicionar logo" desce pra linha de baixo em vez de espremer
+   o "Ainda não tem" em duas linhas */
+@media (max-width: 420px) {
+  .fc-painel .lj-linha-logo {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .fc-painel .lj-linha-logo .lj-adicionar {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}

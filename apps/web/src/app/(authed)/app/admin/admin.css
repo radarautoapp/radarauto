@@ -880,6 +880,10 @@
   .fc-painel .ad-pilulas {
     flex-wrap: nowrap;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .fc-painel .ad-pilulas::-webkit-scrollbar {
+    display: none;
   }
   .fc-painel .ad-loja {
     padding: 14px;
@@ -900,6 +904,10 @@
   }
   .fc-painel .ad-nova {
     margin: 4px 0 0;
+  }
+  /* Revendedores: o selo fica do lado do nome (não tem a cidade embaixo, como em Lojistas) */
+  .fc-painel .ad-nova.ad-nova-ao-lado {
+    margin: 0 0 0 6px;
   }
   .fc-painel .ad-convidar {
     flex-wrap: wrap;
@@ -943,6 +951,18 @@
   }
   .fc-painel .ad-carro {
     flex-wrap: wrap;
+  }
+  /* nome comprido da FIPE: no máximo 2 linhas; a versão, 1 linha com "…" (09/12/2026) */
+  .fc-painel .ad-carro .ad-carro-titulo {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .fc-painel .ad-carro .ad-loja-cid {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .fc-painel .ad-pag-botao {
     height: 40px;

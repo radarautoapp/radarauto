@@ -6,14 +6,16 @@
  * Contexto: tela /app/catalogo, ao lado do título "Carros no radar".
  * Regras importantes: só apresentação; a página guarda a ordem e a vista e refaz a busca.
  * A11y: menu com itens marcáveis (menuitemradio); fecha com Esc ou clique fora; os botões de
- *   vista dizem qual está ligado (aria-pressed).
+ *   vista dizem qual está ligado (aria-pressed). No celular a ordem abre de baixo (FolhaOuBalao).
  */
 "use client";
 
 import { ChevronDown, LayoutGrid, List } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 
 import type { CatalogSort } from "@radar/types";
+
+import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
+import { usePopAberto } from "@/features/flashcar/painel/usePopAberto";
 
 export interface OpcaoOrdem {
   id: CatalogSort;
@@ -36,25 +38,8 @@ export function RadarOrdem({
   vista,
   onVista,
 }: RadarOrdemProps): JSX.Element {
-  const [aberto, setAberto] = useState(false);
-  const raiz = useRef<HTMLDivElement>(null);
+  const { aberto, setAberto, raiz } = usePopAberto();
   const atual = opcoes.find((o) => o.id === ordem)?.label ?? opcoes[0]?.label;
-
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (e: MouseEvent): void => {
-      if (raiz.current && !raiz.current.contains(e.target as Node)) setAberto(false);
-    };
-    const esc = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setAberto(false);
-    };
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [aberto]);
 
   return (
     <div className="rd-secao-fim">
@@ -69,8 +54,14 @@ export function RadarOrdem({
           {atual}
           <ChevronDown size={16} strokeWidth={2.8} aria-hidden="true" />
         </button>
-        {aberto && (
-          <div className="rd-ordem-menu" role="menu" aria-label="Ordem">
+        <FolhaOuBalao
+          aberto={aberto}
+          onFechar={() => setAberto(false)}
+          titulo="Ordenar por"
+          classeBalao="rd-ordem-menu"
+          raiz={raiz}
+        >
+          <>
             {opcoes.map((o) => (
               <button
                 key={o.id}
@@ -87,8 +78,8 @@ export function RadarOrdem({
                 {o.hint && <span className="rd-ordem-dica">{o.hint}</span>}
               </button>
             ))}
-          </div>
-        )}
+          </>
+        </FolhaOuBalao>
       </div>
       <div className="rd-vista" role="group" aria-label="Jeito de ver">
         <button

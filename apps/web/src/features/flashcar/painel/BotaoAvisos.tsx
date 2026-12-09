@@ -10,6 +10,7 @@
 
 import { IconeDuo } from "./IconeDuo";
 import { usePopAberto } from "./usePopAberto";
+import { FolhaOuBalao } from "./FolhaOuBalao";
 
 export function BotaoAvisos({ className = "" }: { className?: string }): JSX.Element {
   const { aberto, setAberto, raiz } = usePopAberto();
@@ -25,12 +26,19 @@ export function BotaoAvisos({ className = "" }: { className?: string }): JSX.Ele
       >
         <IconeDuo nome="sino" tamanho={22} />
       </button>
-      {aberto && (
-        <div className="pn-pop" role="dialog" aria-label="Avisos">
-          <strong>Avisos</strong>
+      <FolhaOuBalao
+        aberto={aberto}
+        onFechar={() => setAberto(false)}
+        titulo="Avisos"
+        classeBalao="pn-pop"
+        papel="dialog"
+        raiz={raiz}
+      >
+        <>
+          <strong className="pn-so-balao">Avisos</strong>
           <span>Isso abre em breve. Aqui vão chegar os carros novos do seu radar.</span>
-        </div>
-      )}
+        </>
+      </FolhaOuBalao>
     </div>
   );
 }
