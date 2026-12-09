@@ -27,6 +27,7 @@ import { validateOrReject } from "class-validator";
 import { SafeUser } from "../auth/auth.service";
 
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
+import { formatoDaFoto, FORMATOS_DE_FOTO_ACEITOS } from "../../common/imagem/formato-da-foto";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { CreateVehicleDto } from "./dto/create-vehicle.dto";
 import { UpdateVehicleDto } from "./dto/update-vehicle.dto";
@@ -40,6 +41,21 @@ interface MulterFile {
   originalname: string;
   mimetype: string;
   size: number;
+}
+
+/**
+ * Só JPEG, PNG e WebP de verdade entram no sharp (formato conferido pelos primeiros bytes, não pelo tipo que o
+ * navegador declara). Vale pra criar e pra editar o anúncio.
+ */
+export function garantirFotosAceitas(photos: MulterFile[] | undefined): void {
+  for (const f of photos ?? []) {
+    if (!formatoDaFoto(f.buffer)) {
+      throw new BadRequestException({
+        code: "INVALID_PHOTO_TYPE",
+        message: `Todas as fotos devem ser ${FORMATOS_DE_FOTO_ACEITOS}.`,
+      });
+    }
+  }
 }
 
 @Controller("vehicles")
@@ -116,15 +132,7 @@ export class VehiclesController {
       });
     }
 
-    // valida tipos de imagem
-    for (const f of photos ?? []) {
-      if (!f.mimetype.startsWith("image/")) {
-        throw new BadRequestException({
-          code: "INVALID_PHOTO_TYPE",
-          message: "Todos os arquivos devem ser imagens.",
-        });
-      }
-    }
+    garantirFotosAceitas(photos);
 
     return this.vehicles.create(user, dto, photos ?? []);
   }
@@ -168,6 +176,8 @@ export class VehiclesController {
         details: errors,
       });
     }
+
+    garantirFotosAceitas(photos);
 
     return this.vehicles.update(user, id, dto, photos ?? []);
   }

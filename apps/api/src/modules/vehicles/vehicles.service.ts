@@ -286,6 +286,9 @@ export class VehiclesService {
       });
     }
 
+    // Aprovar põe no ar: a loja precisa estar liberada pra vender (o admin pode ter revogado).
+    await this.assertCanSell(vehicle.storeId);
+
     const now = new Date();
     const publishedAt = vehicle.listing.publishedAt ?? now;
     const rankingScore = computeRankingScore({
@@ -574,6 +577,9 @@ export class VehiclesService {
     // Ativar/reativar renova a janela de 24h; publishedAt também atualiza para
     // o feed considerar o anúncio "fresco" de novo.
     const becomesActive = next.status === "ACTIVE";
+
+    // Voltar pro ar exige a loja liberada pra vender: loja revogada pelo admin não reativa anúncio.
+    if (becomesActive) await this.assertCanSell(vehicle.storeId);
 
     const updated = await this.prisma.listing.update({
       where: { id: vehicle.listing.id },

@@ -50,10 +50,12 @@ export const NAV_ITEMS: Record<string, NavConfigItem> = {
   },
 };
 
+// "plans" (Planos) fica fora dos menus enquanto a cobrança estiver desligada (PAYWALL.ligado = false na API):
+// /app/planos volta pro painel. Pra religar, devolver "plans" aqui e no REDUCED_NAV (ver app/(authed)/app/planos/page.tsx).
 export const NAV_BY_ROLE: Record<UserRole, string[]> = {
-  lojista: ["vehicles", "mine", "leads", "team", "plans", "settings"],
+  lojista: ["vehicles", "mine", "leads", "team", "settings"],
   funcionario: ["vehicles", "mine", "leads"],
-  revendedor: ["vehicles", "plans"],
+  revendedor: ["vehicles"],
   admin: ["adminDashboard", "adminStores"],
 };
 
@@ -83,7 +85,7 @@ export const SUB_ROUTES: { prefix: string; parentId: string; title: string }[] =
  * (ver stores.service.setSellingStatus) — nao ha mais autoatendimento.
  */
 const REDUCED_NAV: Partial<Record<UserRole, string[]>> = {
-  lojista: ["vehicles", "plans", "settings"],
+  lojista: ["vehicles", "settings"],
   funcionario: ["vehicles"],
 };
 

@@ -394,7 +394,8 @@ export class AuthService {
   /**
    * Renova o access token a partir de um refresh token valido.
    * Valida: sessao existe, nao revogada, refresh nao expirado e hash confere.
-   * Emite um novo access token (mesmo sid). Nao rotaciona o refresh nesta versao.
+   * Emite um novo access token (mesmo sid) e estende a sessao (expiresAt = agora + sessionTtlDays, limitado ao fim
+   * do refresh) em todos os caminhos. O refresh token so e trocado nos ultimos 30% da vida (rotacao "lazy").
    */
   async refreshAccessToken(
     sessionId: string,
@@ -468,12 +469,11 @@ export class AuthService {
     // veio (o pai, ainda valido na graca) + um access token novo. Assim as abas
     // convergem pro mesmo token e ninguem e deslogado.
     if (matchesParentInGrace) {
-      await this.prisma.session
-        .update({
-          where: { id: session.id },
-          data: { lastSeenAt: new Date() },
-        })
-        .catch(() => undefined);
+      // Grava a nova validade: o validateSession confere session.expiresAt em todo pedido.
+      await this.prisma.session.update({
+        where: { id: session.id },
+        data: { expiresAt: cappedExpiresAt, lastSeenAt: new Date() },
+      });
       return {
         token,
         refreshToken,
@@ -491,10 +491,12 @@ export class AuthService {
     const shouldRotate = remainingMs < refreshLifetimeMs * this.refreshRenewFraction;
 
     if (!shouldRotate) {
-      // Uso normal: novo access token, MESMO refresh token.
-      await this.prisma.session
-        .update({ where: { id: session.id }, data: { lastSeenAt: new Date() } })
-        .catch(() => undefined);
+      // Uso normal: novo access token, MESMO refresh token, e a sessão ganha mais sessionTtlDays. Antes só o
+      // lastSeenAt era gravado e todo mundo caía no 7º dia, mesmo usando todo dia (auditoria 09/12/2026).
+      await this.prisma.session.update({
+        where: { id: session.id },
+        data: { expiresAt: cappedExpiresAt, lastSeenAt: new Date() },
+      });
       return { token, refreshToken, expiresAt: cappedExpiresAt, sessionId: session.id };
     }
 

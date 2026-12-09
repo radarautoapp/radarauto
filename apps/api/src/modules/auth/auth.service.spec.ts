@@ -187,6 +187,9 @@ describe("AuthService", () => {
         email: null,
         openedAt: "23/05/2019",
         status: "ATIVA",
+        // 4511-1/02 = comércio de automóveis usados (o cadastro só aceita CNPJ do ramo automotivo)
+        mainActivityCode: "4511102",
+        secondaryActivityCodes: [],
       });
       prisma.store.create.mockResolvedValue({ id: "store-1" });
       prisma.user.create.mockResolvedValue(makeUser({ role: "lojista", storeId: "store-1" }));
@@ -414,6 +417,68 @@ describe("AuthService", () => {
       );
       await expect(service.validateSession("user-1", "session-1")).rejects.toThrow(
         UnauthorizedException,
+      );
+    });
+  });
+
+  /* --------------------------- refreshAccessToken --------------------------- */
+
+  describe("refreshAccessToken — a renovação estende a sessão (quem usa não cai no 7º dia)", () => {
+    const DIA = 86_400_000;
+
+    /** Sessão de quem entrou há `dias` dias: vale 7 dias, o refresh vale 90. */
+    function sessaoDeQuemEntrouHa(
+      dias: number,
+      extra: Partial<Record<string, unknown>> = {},
+    ): Record<string, unknown> {
+      const entrouEm = Date.now() - dias * DIA;
+      return {
+        id: "session-1",
+        userId: "user-1",
+        revokedAt: null,
+        expiresAt: new Date(entrouEm + 7 * DIA),
+        refreshTokenHash: "hash-do-refresh",
+        refreshExpiresAt: new Date(entrouEm + 90 * DIA),
+        prevRefreshTokenHash: null,
+        refreshRotatedAt: null,
+        user: makeUser(),
+        ...extra,
+      };
+    }
+
+    it("no uso normal grava a nova validade da sessão, sem trocar o refresh", async () => {
+      prisma.session.findUnique.mockResolvedValue(sessaoDeQuemEntrouHa(6));
+      prisma.session.update.mockResolvedValue({});
+
+      const res = await service.refreshAccessToken("session-1", "refresh-atual");
+
+      const gravado = prisma.session.update.mock.calls[0][0].data;
+      expect(gravado.expiresAt).toEqual(res.expiresAt);
+      expect(gravado.expiresAt.getTime()).toBeGreaterThan(Date.now() + 6.9 * DIA);
+      expect(res.refreshToken).toBe("refresh-atual");
+    });
+
+    it("a aba que chega com o refresh anterior (dentro da graça) também estende a sessão", async () => {
+      (argon2.verify as jest.Mock).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+      prisma.session.findUnique.mockResolvedValue(
+        sessaoDeQuemEntrouHa(70, {
+          prevRefreshTokenHash: "hash-do-pai",
+          refreshRotatedAt: new Date(Date.now() - 5_000),
+        }),
+      );
+      prisma.session.update.mockResolvedValue({});
+
+      const res = await service.refreshAccessToken("session-1", "refresh-pai");
+
+      expect(prisma.session.update.mock.calls[0][0].data.expiresAt).toEqual(res.expiresAt);
+    });
+
+    it("se não der pra gravar a nova validade, a renovação falha (não finge que renovou)", async () => {
+      prisma.session.findUnique.mockResolvedValue(sessaoDeQuemEntrouHa(6));
+      prisma.session.update.mockRejectedValue(new Error("banco fora"));
+
+      await expect(service.refreshAccessToken("session-1", "refresh-atual")).rejects.toThrow(
+        "banco fora",
       );
     });
   });

@@ -5,7 +5,8 @@
  *   (Regra 31), CORS e o prefixo /api/v1.
  * Contexto: usado pelos dois jeitos de ligar a API — o servidor normal (main.ts, desenvolvimento
  *   ou qualquer máquina) e a função da Vercel (serverless.ts). Assim os dois ficam iguais.
- * Regras importantes: as origens do CORS vêm de CORS_ORIGINS (separadas por vírgula).
+ * Regras importantes: as origens do CORS vêm de CORS_ORIGINS (separadas por vírgula). O IP do cliente vem do
+ *   X-Forwarded-For só quando quem entrega o pedido é a ponte local da Vercel (`trust proxy` = loopback).
  */
 import { ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -16,6 +17,13 @@ import { Logger } from "nestjs-pino";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 
 export function configurarApp(app: NestExpressApplication): void {
+  // IP real do cliente. Na Vercel o pedido chega na função por uma ponte local (127.0.0.1) e a Vercel escreve o IP
+  // de quem acessou no X-Forwarded-For (ela sobrescreve o que o cliente mandar). Confiando só na ponte local
+  // ("loopback"), o req.ip vira o IP do cliente — é por ele que o limite de tentativas (ThrottlerGuard) conta.
+  // Sem isso, todo mundo aparecia como 127.0.0.1 e dividia o mesmo limite.
+  app.set("trust proxy", "loopback");
+  app.disable("x-powered-by");
+
   // Storage local: serve arquivos em /uploads (apenas em dev com STORAGE_PROVIDER=local)
   if ((process.env.STORAGE_PROVIDER ?? "local") === "local") {
     app.useStaticAssets(join(process.cwd(), process.env.LOCAL_STORAGE_ROOT ?? "uploads"), {

@@ -10,6 +10,11 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { ScheduleModule } from "@nestjs/schedule";
 import { LoggerModule } from "nestjs-pino";
 
+import {
+  CAMPOS_ESCONDIDOS_NO_LOG,
+  CENSURA_DO_LOG,
+  pedidoSemSegredo,
+} from "./common/logging/log-sem-segredo";
 import { CorrelationIdMiddleware } from "./common/middleware/correlation-id.middleware";
 import { configSchema } from "./config/env.validation";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
@@ -66,24 +71,9 @@ import { PrismaModule } from "./prisma/prisma.module";
           process.env.NODE_ENV === "production"
             ? undefined
             : { target: "pino-pretty", options: { singleLine: true, colorize: true } },
-        redact: {
-          paths: [
-            "req.headers.authorization",
-            "req.headers.cookie",
-            "req.body.password",
-            "req.body.passwordConfirm",
-            "req.body.cpf",
-            "req.body.email",
-            "req.body.phone",
-            "req.body.code",
-            "req.body.verificationToken",
-            "*.password",
-            "*.passwordHash",
-            "*.cpf",
-            "*.code",
-          ],
-          censor: "[REDACTED]",
-        },
+        // Segredo e dado pessoal nunca vão pro log da Vercel (common/logging/log-sem-segredo.ts).
+        redact: { paths: CAMPOS_ESCONDIDOS_NO_LOG, censor: CENSURA_DO_LOG },
+        serializers: { req: pedidoSemSegredo },
         customProps: (req) => ({
           correlationId: (req as { correlationId?: string }).correlationId,
         }),
@@ -98,8 +88,10 @@ import { PrismaModule } from "./prisma/prisma.module";
     TarefasModule,
   ],
   providers: [
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    // O limite de tentativas vem primeiro: pedido barrado não chega a consultar a sessão no banco.
+    // Ele conta por IP do cliente — ver `trust proxy` em app-setup.ts.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
 })
 export class AppModule implements NestModule {

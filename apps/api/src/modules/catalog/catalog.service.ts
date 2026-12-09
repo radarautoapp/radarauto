@@ -33,6 +33,16 @@ import { CatalogQueryDto } from "./dto/catalog-query.dto";
 
 const DEFAULT_PAGE_SIZE = 40;
 const MAX_PAGE_SIZE = 60;
+/**
+ * Vitrine pública: o que um comprador pode ver. Anúncio ACTIVE, carro não apagado e loja liberada pra vender e não
+ * apagada. Quando o admin revoga a venda (stores.service.setSellingStatus), os carros da loja somem daqui na hora,
+ * sem mexer nos anúncios; se ele liberar de novo, voltam sozinhos. Vale pra lista, prévia, detalhe e parecidos.
+ */
+const NA_VITRINE: Prisma.VehicleWhereInput = {
+  deletedAt: null,
+  listing: { is: { status: "ACTIVE" } },
+  store: { is: { sellingStatus: "APPROVED", deletedAt: null } },
+};
 /** Oportunidade = preço 20%+ abaixo da FIPE (diff <= -20). */
 const OPPORTUNITY_DIFF = -20;
 /** Strip de oportunidades no topo: 15%+ abaixo. */
@@ -145,12 +155,9 @@ export class CatalogService {
     };
   }
 
-  /** WHERE do Prisma: só ACTIVE de todas as lojas + filtros diretos. */
+  /** WHERE do Prisma: a vitrine pública (NA_VITRINE) + filtros diretos. */
   private buildWhere(query: CatalogQueryDto): Prisma.VehicleWhereInput {
-    const and: Prisma.VehicleWhereInput[] = [
-      { deletedAt: null },
-      { listing: { is: { status: "ACTIVE" } } },
-    ];
+    const and: Prisma.VehicleWhereInput[] = [NA_VITRINE];
 
     if (query.q && query.q.trim()) {
       const q = query.q.trim();
@@ -262,7 +269,7 @@ export class CatalogService {
     coverPhoto: string | null;
   } | null> {
     const v = await this.prisma.vehicle.findFirst({
-      where: { id, deletedAt: null, listing: { is: { status: "ACTIVE" } } },
+      where: { id, ...NA_VITRINE },
       select: {
         id: true,
         brand: true,
@@ -297,7 +304,7 @@ export class CatalogService {
 
   async detail(user: SafeUser, id: string): Promise<VehicleDetailResponse> {
     const v = await this.prisma.vehicle.findFirst({
-      where: { id, deletedAt: null, listing: { is: { status: "ACTIVE" } } },
+      where: { id, ...NA_VITRINE },
       select: {
         id: true,
         brand: true,
@@ -359,12 +366,11 @@ export class CatalogService {
     const photoCount = v.photos.length;
     const photos = premium ? v.photos : v.photos.slice(0, FREE_PHOTO_LIMIT);
 
-    // Similares: outros ACTIVE, ordenados por maior desconto (diff asc).
+    // Similares: outros da vitrine, ordenados por maior desconto (diff asc).
     const similarRows = await this.prisma.vehicle.findMany({
       where: {
         id: { not: id },
-        deletedAt: null,
-        listing: { is: { status: "ACTIVE" } },
+        ...NA_VITRINE,
       },
       select: {
         id: true,

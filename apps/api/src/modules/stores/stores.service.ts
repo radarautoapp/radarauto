@@ -21,6 +21,7 @@ import {
 import { Store } from "@prisma/client";
 import sharp from "sharp";
 
+import { formatoDaFoto } from "../../common/imagem/formato-da-foto";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SafeUser } from "../auth/auth.service";
 import { IStorageService, STORAGE_SERVICE } from "../storage/storage.interface";
@@ -137,7 +138,8 @@ export class StoresService {
       });
     }
 
-    if (!LOGO_ALLOWED_MIMES.includes(file.mimetype)) {
+    // O tipo declarado E o conteúdo de verdade (primeiros bytes): um SVG declarado como PNG não chega no sharp.
+    if (!LOGO_ALLOWED_MIMES.includes(file.mimetype) || !formatoDaFoto(file.buffer)) {
       throw new BadRequestException({
         code: "LOGO_INVALID_TYPE",
         message: "Formato inválido. Use JPEG, PNG ou WebP.",

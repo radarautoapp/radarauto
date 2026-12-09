@@ -92,6 +92,8 @@ export class AuthController {
   @Public()
   @Post("login")
   @HttpCode(HttpStatus.OK)
+  // 10 tentativas por minuto por IP: segura chute de senha (cada tentativa roda um argon2, caro em CPU e memória).
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async login(
     @Body() dto: LoginDto,
     @Req() req: Request,

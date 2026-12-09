@@ -212,3 +212,41 @@ describe("CatalogService — cobrança desligada (liberado pra todos, 09/12/2026
     expect(res.items.every((it) => !it.locked)).toBe(true);
   });
 });
+
+describe("CatalogService — só loja liberada pra vender aparece (revogar tira do ar)", () => {
+  let prisma: CatalogPrismaMock;
+  let service: CatalogService;
+  const lojaLiberada = { store: { is: { sellingStatus: "APPROVED", deletedAt: null } } };
+
+  beforeEach(() => {
+    prisma = createCatalogPrismaMock();
+    service = new CatalogService(prisma as never);
+  });
+
+  it("a lista só busca carros de loja liberada", async () => {
+    prisma.vehicle.findMany.mockResolvedValue([]);
+    await service.list(freeUser, {} as never);
+    const where = prisma.vehicle.findMany.mock.calls[0][0].where;
+    expect(where.AND).toEqual(expect.arrayContaining([expect.objectContaining(lojaLiberada)]));
+  });
+
+  it("a prévia do link compartilhado não abre carro de loja revogada", async () => {
+    prisma.vehicle.findFirst.mockResolvedValue(null);
+    await service.preview("v-1");
+    expect(prisma.vehicle.findFirst.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({ id: "v-1", ...lojaLiberada }),
+    );
+  });
+
+  it("a página do carro e os parecidos só olham loja liberada", async () => {
+    prisma.vehicle.findFirst.mockResolvedValue(vehicleRow());
+    prisma.vehicle.findMany.mockResolvedValue([]);
+    await service.detail(freeUser, "v-1");
+    expect(prisma.vehicle.findFirst.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({ id: "v-1", ...lojaLiberada }),
+    );
+    expect(prisma.vehicle.findMany.mock.calls[0][0].where).toEqual(
+      expect.objectContaining(lojaLiberada),
+    );
+  });
+});

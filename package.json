@@ -37,7 +37,9 @@
   },
   "pnpm": {
     "overrides": {
-      "multer": ">=2.2.0",
+      "multer": ">=2.5.0",
+      "body-parser": ">=1.20.9 <2",
+      "proxy-addr": ">=2.0.8 <3",
       "tmp": ">=0.2.6",
       "qs": ">=6.15.2",
       "form-data": ">=4.0.6",
