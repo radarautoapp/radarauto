@@ -361,8 +361,9 @@ export class CatalogService {
     // Premium ou cobrança desligada (common/paywall.ts): vê tudo.
     const premium = temAcessoCompleto(user.plan);
 
-    // Incrementa views (best-effort, não bloqueia a resposta).
-    this.prisma.listing
+    // Incrementa views (best-effort: falha não derruba a página). Esperado, não solto: na Vercel a gravação
+    // solta congelava junto com a cópia da API e travava a ligação com o banco (09/12/2026).
+    await this.prisma.listing
       .update({ where: { vehicleId: id }, data: { views: { increment: 1 } } })
       .catch(() => undefined);
 

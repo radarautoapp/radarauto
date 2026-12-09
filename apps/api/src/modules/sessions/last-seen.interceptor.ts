@@ -1,16 +1,18 @@
 /**
  * LastSeenInterceptor
  *
- * Atualiza Session.lastSeenAt a cada request autenticada.
+ * Atualiza Session.lastSeenAt nas requests autenticadas, no máximo uma vez por minuto por sessão
+ * (controle em memória: se a cópia da API reinicia, perde o controle e grava de novo — OK).
  *
- * Otimização: throttle interno de 60 segundos por sessão.
- * Em memória, não persiste — se o servidor reinicia, perde o cache (OK).
- *
- * Não bloqueia a resposta (fire-and-forget). Falhas são logadas mas não
- * derrubam a request.
+ * A gravação é ESPERADA antes de seguir pro handler (09/12/2026). Antes era solta (fire-and-forget):
+ * na Vercel a cópia da API congela assim que responde, a gravação ficava presa no meio segurando a
+ * única ligação com o banco (DATABASE_URL com connection_limit=1) e todo pedido seguinte esperava
+ * 10 s e caía — quem estava logado foi deslogado e o login dava "Algo deu errado do nosso lado".
+ * Regra: na API, nada de gravação no banco sem await.
+ * Falha na gravação (sessão apagada/revogada) não derruba a request: o guard já validou a sessão.
  */
 import { CallHandler, ExecutionContext, Injectable, Logger, NestInterceptor } from "@nestjs/common";
-import { Observable, tap } from "rxjs";
+import { from, Observable, switchMap } from "rxjs";
 
 import { PrismaService } from "../../prisma/prisma.service";
 
@@ -26,30 +28,32 @@ export class LastSeenInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const req = context.switchToHttp().getRequest<{ user?: { sessionId?: string } }>();
     const sessionId = req.user?.sessionId;
-
-    if (sessionId) this.touch(sessionId);
-
-    return next.handle().pipe(tap());
+    if (!sessionId || !this.vezDeGravar(sessionId)) return next.handle();
+    return from(this.touch(sessionId)).pipe(switchMap(() => next.handle()));
   }
 
-  private touch(sessionId: string): void {
+  /** true quando faz mais de um minuto (ou nunca) que esta cópia gravou o lastSeenAt da sessão. */
+  private vezDeGravar(sessionId: string): boolean {
     const last = this.lastUpdated.get(sessionId);
     const now = Date.now();
-    if (last && now - last < THROTTLE_MS) return;
-
+    if (last && now - last < THROTTLE_MS) return false;
     this.lastUpdated.set(sessionId, now);
-    void this.prisma.session
-      .update({
+    return true;
+  }
+
+  private async touch(sessionId: string): Promise<void> {
+    try {
+      await this.prisma.session.update({
         where: { id: sessionId },
-        data: { lastSeenAt: new Date(now) },
-      })
-      .catch((err: unknown) => {
-        // sessao deletada/revogada → ignora (next request vai cair em 401)
-        this.logger.debug({
-          msg: "session.lastSeen.update.failed",
-          sessionId,
-          error: err instanceof Error ? err.message : "unknown",
-        });
+        data: { lastSeenAt: new Date() },
       });
+    } catch (err: unknown) {
+      // sessão apagada/revogada → ignora (a próxima request cai em 401)
+      this.logger.debug({
+        msg: "session.lastSeen.update.failed",
+        sessionId,
+        error: err instanceof Error ? err.message : "unknown",
+      });
+    }
   }
 }

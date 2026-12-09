@@ -36,6 +36,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     // Log apenas erros internos (5xx) com detalhe
     if (status >= 500) {
+      // O pino-http usa res.err na linha "request errored": sem isso ela só dizia "failed with status
+      // code 500" e não dava pra saber o que quebrou (o login de 09/12/2026, 15h50).
+      response.err = exception instanceof Error ? exception : new Error(String(exception));
       this.logger.error({
         correlationId: request.correlationId,
         path: request.url,
@@ -64,8 +67,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
         typeof res === "string"
           ? res
           : ((res as { message?: string | string[] }).message ??
-              exception.message ??
-              "Erro inesperado");
+            exception.message ??
+            "Erro inesperado");
 
       return {
         status,

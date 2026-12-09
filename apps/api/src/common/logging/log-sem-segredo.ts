@@ -12,6 +12,9 @@
  *   - O token do convite de lojista também vai no caminho (/convites-loja/:token): quem lê o log
  *     cadastraria uma loja no lugar do convidado. Sai da URL e dos parâmetros do mesmo jeito.
  *   - Dado pessoal (e-mail, CPF, telefone) também fica de fora (Regra 29).
+ *   - IP e localização de quem pediu (a Vercel manda IP, cidade, CEP e coordenadas em todo pedido) e as
+ *     credenciais que a Vercel põe em cada chamada (token OIDC do projeto, assinatura do proxy) saem dos
+ *     cabeçalhos (`CABECALHOS_FORA_DO_LOG`, 09/12/2026). O resto continua (user-agent, x-vercel-id…).
  */
 
 const ESCONDIDO = "[REDACTED]";
@@ -51,11 +54,35 @@ export function limparUrlDoLog(url: string | undefined): string | undefined {
   );
 }
 
+/** Cabeçalhos que não entram no registro: IP/localização de quem pediu (dado pessoal) e credenciais da Vercel. */
+const CABECALHOS_FORA_DO_LOG: RegExp[] = [
+  /^x-real-ip$/,
+  /^x-forwarded-for$/,
+  /^forwarded$/,
+  /^x-vercel-forwarded-for$/,
+  /^x-vercel-proxied-for$/,
+  /^x-vercel-ip-/,
+  /^x-vercel-oidc-token$/,
+  /^x-vercel-proxy-signature/,
+  /^x-vercel-ja4-digest$/,
+];
+
 /**
  * Serializer de pedido do pino-http. Recebe o pedido já serializado pelo pino-std-serializers (os campos são
- * graváveis) e troca só a URL; os parâmetros com segredo saem pelo `redact`.
+ * graváveis) e troca a URL e os cabeçalhos; os parâmetros com segredo saem pelo `redact`.
+ * Os cabeçalhos viram uma CÓPIA filtrada: o objeto original é o do pedido de verdade (o Express ainda usa o
+ * X-Forwarded-For pro limite de tentativas por IP).
  */
-export function pedidoSemSegredo<T extends { url?: string }>(pedido: T): T {
+export function pedidoSemSegredo<T extends { url?: string; headers?: Record<string, unknown> }>(
+  pedido: T,
+): T {
   pedido.url = limparUrlDoLog(pedido.url);
+  if (pedido.headers) {
+    pedido.headers = Object.fromEntries(
+      Object.entries(pedido.headers).filter(
+        ([nome]) => !CABECALHOS_FORA_DO_LOG.some((padrao) => padrao.test(nome)),
+      ),
+    ) as T["headers"];
+  }
   return pedido;
 }

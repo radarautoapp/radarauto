@@ -57,4 +57,29 @@ describe("log-sem-segredo", () => {
     expect(saida).not.toContain("token-secreto-123");
     expect(saida).not.toContain("Bearer abc.def");
   });
+
+  it("tira IP, localização e as credenciais da Vercel dos cabeçalhos, sem mexer no pedido de verdade", () => {
+    const cabecalhos = {
+      "user-agent": "Mozilla/5.0 (iPhone)",
+      "x-vercel-id": "gru1::abc",
+      "x-real-ip": "200.100.50.25",
+      "x-forwarded-for": "200.100.50.25",
+      forwarded: "for=200.100.50.25;sig=abc",
+      "x-vercel-forwarded-for": "200.100.50.25",
+      "x-vercel-proxied-for": "200.100.50.25",
+      "x-vercel-ip-city": "Blumenau",
+      "x-vercel-ip-latitude": "-26.9",
+      "x-vercel-oidc-token": "eyJ.token.oidc",
+      "x-vercel-proxy-signature": "Bearer assinatura",
+      "x-vercel-ja4-digest": "t13d_digest",
+    };
+    const pedido = pedidoSemSegredo({ url: "/api/v1/auth/login", headers: cabecalhos });
+
+    expect(pedido.headers).toEqual({
+      "user-agent": "Mozilla/5.0 (iPhone)",
+      "x-vercel-id": "gru1::abc",
+    });
+    // o objeto original continua inteiro (o Express usa o X-Forwarded-For no limite por IP)
+    expect(cabecalhos["x-forwarded-for"]).toBe("200.100.50.25");
+  });
 });

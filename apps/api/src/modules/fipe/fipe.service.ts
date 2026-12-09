@@ -105,7 +105,9 @@ export class FipeService {
       try {
         const value = await this.withFallback(this.yearFilterProviders, fn);
         this.cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
-        void this.persistCache(key, value); // write-through best-effort
+        // write-through best-effort (persistCache não lança). Esperado, não solto: na Vercel a gravação
+        // solta congelava junto com a cópia da API e travava a ligação com o banco (09/12/2026).
+        await this.persistCache(key, value);
         return value;
       } catch (err) {
         providerError = err;

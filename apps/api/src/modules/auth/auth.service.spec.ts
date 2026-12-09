@@ -412,6 +412,8 @@ describe("AuthService", () => {
 
       expect(result.email).toBe("user@radar.com");
       expect((result as Record<string, unknown>).passwordHash).toBeUndefined();
+      // o lastSeenAt é do LastSeenInterceptor (esperado); gravação solta aqui travava o banco na Vercel
+      expect(prisma.session.update).not.toHaveBeenCalled();
     });
 
     it("rejeita se session inexistente", async () => {

@@ -275,10 +275,9 @@ export class AuthService {
     if (session.expiresAt < new Date()) throw invalid;
     if (!session.user || session.user.deletedAt || !session.user.active) throw invalid;
 
-    void this.prisma.session
-      .update({ where: { id: sessionId }, data: { lastSeenAt: new Date() } })
-      .catch(() => undefined);
-
+    // O "visto por último" da sessão fica com o LastSeenInterceptor (uma gravação por minuto, esperada).
+    // Aqui não grava mais: a gravação solta (sem await) congelava junto com a cópia da API na Vercel e
+    // segurava a única ligação com o banco — 09/12/2026, ver o cabeçalho do interceptor.
     return this.stripPassword(session.user);
   }
 
