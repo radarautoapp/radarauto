@@ -18,6 +18,8 @@ Marketplace de carros **abaixo da FIPE**, dois públicos: **compradores** (assin
 
 **Marca pública: Flashcar.** Landing, login e cadastro usam o visual da Flashcar (`apps/web/src/features/flashcar`); a área logada e os textos de Sobre/Contato/Termos/Privacidade ainda são do RadarAuto.
 
+**Cobrança (Premium) DESLIGADA** desde 09/12/2026 (decisão do Matheus: "por enquanto ninguém vai precisar pagar"): a chave é `PAYWALL.ligado` em `apps/api/src/common/paywall.ts` (`false`). Com ela desligada, todo usuário é tratado como Premium no backend (`temAcessoCompleto`): o catálogo não tranca carro nem limita ordem/páginas, a página do carro manda todas as fotos, o contato da loja, os números e os parecidos, e as Visualizações (Engine de Leads) abrem pra toda loja. As telas de trancado continuam no código do site e só aparecem se ligar a chave de novo. Os testes da trava (`catalog.service.spec`, `leads.service.spec`) ligam a chave; os do bloco "cobrança desligada" garantem o liberado. O brinde de 3 meses de Premium no cadastro (`common/promo.ts`) continua, mas não muda nada enquanto a chave estiver desligada.
+
 ## Stack
 
 Next.js 15 + React 19 + TS strict (front, `apps/web`) · NestJS 10 + Prisma 6 + Postgres 16 (back, `apps/api`) · Zustand + TanStack Query · pnpm + Turborepo · tipos em `packages/types`. Auth: JWT (access 7d + refresh 90d) + argon2id, sessões no banco (revogáveis).

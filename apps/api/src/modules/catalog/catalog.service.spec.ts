@@ -8,7 +8,13 @@
  *
  * Também cobre calcDiff (cálculo de desconto vs FIPE) incluindo o edge case
  * de FIPE ausente/zero.
+ *
+ * A cobrança está desligada desde 09/12/2026 (common/paywall.ts: liberado pra todos). Os testes da
+ * trava LIGAM a chave pra continuar blindando o gating (é só ligar pra voltar a cobrar); o bloco
+ * "cobrança desligada" garante que, com a chave desligada, o free recebe tudo.
  */
+import { PAYWALL } from "../../common/paywall";
+
 import { CatalogService } from "./catalog.service";
 
 type AnyMock = jest.Mock;
@@ -74,6 +80,14 @@ function vehicleRow(over: Record<string, unknown> = {}): Record<string, unknown>
 describe("CatalogService — paywall", () => {
   let prisma: CatalogPrismaMock;
   let service: CatalogService;
+
+  // a trava continua testada com a cobrança ligada
+  beforeAll(() => {
+    PAYWALL.ligado = true;
+  });
+  afterAll(() => {
+    PAYWALL.ligado = false;
+  });
 
   beforeEach(() => {
     prisma = createCatalogPrismaMock();
@@ -162,5 +176,39 @@ describe("CatalogService — paywall", () => {
       expect(sim?.brand).toBe("Toyota");
       expect(sim?.price).toBe(13_000_000);
     });
+  });
+});
+
+describe("CatalogService — cobrança desligada (liberado pra todos, 09/12/2026)", () => {
+  let prisma: CatalogPrismaMock;
+  let service: CatalogService;
+
+  beforeEach(() => {
+    PAYWALL.ligado = false;
+    prisma = createCatalogPrismaMock();
+    service = new CatalogService(prisma as never);
+  });
+
+  it("FREE recebe o contato da loja, os números e todas as fotos", async () => {
+    prisma.vehicle.findFirst.mockResolvedValue(vehicleRow());
+    prisma.vehicle.findMany.mockResolvedValue([]);
+    const { vehicle } = await service.detail(freeUser, "v-1");
+    expect(vehicle.premium).toBe(true);
+    expect(vehicle.seller).not.toBeNull();
+    expect(vehicle.insights).not.toBeNull();
+    expect(vehicle.photos).toHaveLength(5);
+  });
+
+  it("FREE vê o catálogo inteiro, sem carro trancado", async () => {
+    prisma.vehicle.findMany.mockResolvedValue(
+      [1, 2, 3, 4, 5, 6].map((i) =>
+        vehicleRow({ id: `v-${i}`, createdAt: new Date("2026-12-01") }),
+      ),
+    );
+    const res = await service.list(freeUser, {} as never);
+    expect(res.premium).toBe(true);
+    expect(res.lockedCount).toBe(0);
+    expect(res.items).toHaveLength(6);
+    expect(res.items.every((it) => !it.locked)).toBe(true);
   });
 });

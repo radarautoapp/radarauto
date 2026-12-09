@@ -87,6 +87,8 @@ flowchart TD
 
 ### 3.3 Catálogo, paywall e leads
 
+> **Hoje a cobrança está desligada** (`apps/api/src/common/paywall.ts`, `PAYWALL.ligado = false`, desde 09/12/2026): todo usuário recebe o detalhe completo e as Visualizações. O fluxo abaixo vale quando a chave for ligada de novo.
+
 ```mermaid
 flowchart TD
     C[Catalogo] --> P{Usuario premium?}

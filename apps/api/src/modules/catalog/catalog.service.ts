@@ -15,6 +15,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { computeFeedScore } from "../../common/feed-score";
+import { temAcessoCompleto } from "../../common/paywall";
 
 import type {
   CatalogItem,
@@ -74,7 +75,8 @@ export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(user: SafeUser, query: CatalogQueryDto): Promise<CatalogResponse> {
-    const premium = user.plan === "premium";
+    // Premium ou cobrança desligada (common/paywall.ts): vê tudo.
+    const premium = temAcessoCompleto(user.plan);
     const page = query.page && query.page > 0 ? query.page : 1;
     const pageSize = Math.min(
       query.pageSize && query.pageSize > 0 ? query.pageSize : DEFAULT_PAGE_SIZE,
@@ -345,7 +347,8 @@ export class CatalogService {
       });
     }
 
-    const premium = user.plan === "premium";
+    // Premium ou cobrança desligada (common/paywall.ts): vê tudo.
+    const premium = temAcessoCompleto(user.plan);
 
     // Incrementa views (best-effort, não bloqueia a resposta).
     this.prisma.listing

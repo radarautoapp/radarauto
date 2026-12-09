@@ -11,6 +11,7 @@ import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/commo
 
 import { SafeUser } from "../auth/auth.service";
 
+import { paywallLigado, temAcessoCompleto } from "../../common/paywall";
 import { PrismaService } from "../../prisma/prisma.service";
 import { computeLeadPoints, computeLeadScore } from "./lead-score";
 
@@ -121,17 +122,20 @@ export class LeadsService {
       });
     }
 
-    // Engine de Leads é exclusivo do plano Premium. O acesso vale para toda a
-    // loja: olhamos o plano do lojista dono (funcionário herda o da loja).
-    const owner = await this.prisma.user.findFirst({
-      where: { storeId: user.storeId, role: "lojista", deletedAt: null },
-      select: { plan: true },
-    });
-    if (owner?.plan !== "premium") {
-      throw new ForbiddenException({
-        code: "PREMIUM_REQUIRED",
-        message: "O Engine de Leads é um recurso Premium.",
+    // Engine de Leads é exclusivo do plano Premium quando a cobrança está ligada
+    // (common/paywall.ts; desligada desde 09/12/2026 = liberado pra todos). O acesso
+    // vale para toda a loja: olhamos o plano do lojista dono (funcionário herda o da loja).
+    if (paywallLigado()) {
+      const owner = await this.prisma.user.findFirst({
+        where: { storeId: user.storeId, role: "lojista", deletedAt: null },
+        select: { plan: true },
       });
+      if (!temAcessoCompleto(owner?.plan)) {
+        throw new ForbiddenException({
+          code: "PREMIUM_REQUIRED",
+          message: "O Engine de Leads é um recurso Premium.",
+        });
+      }
     }
 
     const vehicles = await this.prisma.vehicle.findMany({

@@ -4,7 +4,12 @@
  * O acesso vale para toda a loja: o gating olha o plano do LOJISTA DONO, não o
  * do usuário que chama (um funcionário é sempre free, mas herda o acesso da
  * loja). Estes testes travam esse comportamento contra regressão.
+ *
+ * A cobrança está desligada desde 09/12/2026 (common/paywall.ts: liberado pra todos): os testes da
+ * trava ligam a chave; o bloco "cobrança desligada" garante que toda loja acessa.
  */
+import { PAYWALL } from "../../common/paywall";
+
 import { LeadsService } from "./leads.service";
 
 type AnyMock = jest.Mock;
@@ -39,6 +44,14 @@ const semLoja = { id: "u-4", storeId: null, role: "revendedor", plan: "premium" 
 describe("LeadsService — gating Premium", () => {
   let prisma: LeadsPrismaMock;
   let service: LeadsService;
+
+  // a trava continua testada com a cobrança ligada
+  beforeAll(() => {
+    PAYWALL.ligado = true;
+  });
+  afterAll(() => {
+    PAYWALL.ligado = false;
+  });
 
   beforeEach(() => {
     prisma = createLeadsPrismaMock();
@@ -76,5 +89,28 @@ describe("LeadsService — gating Premium", () => {
         where: expect.objectContaining({ storeId: "store-2", role: "lojista" }),
       }),
     );
+  });
+});
+
+describe("LeadsService — cobrança desligada (liberado pra todos, 09/12/2026)", () => {
+  let prisma: LeadsPrismaMock;
+  let service: LeadsService;
+
+  beforeEach(() => {
+    PAYWALL.ligado = false;
+    prisma = createLeadsPrismaMock();
+    service = new LeadsService(prisma as never);
+  });
+
+  it("loja com dono free acessa, sem nem consultar o plano", async () => {
+    const res = await service.listForStore(lojistaFreeStore);
+    expect(res).toBeDefined();
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("sem loja continua NO_STORE", async () => {
+    await expect(service.listForStore(semLoja)).rejects.toMatchObject({
+      response: { code: "NO_STORE" },
+    });
   });
 });
