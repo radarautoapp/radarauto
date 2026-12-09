@@ -16,6 +16,9 @@ describe("log-sem-segredo", () => {
     expect(limparUrlDoLog("/api/v1/employees/invite/abc123/accept")).toBe(
       "/api/v1/employees/invite/[REDACTED]/accept",
     );
+    expect(limparUrlDoLog("/api/v1/convites-loja/Xy_9-abc?x=1")).toBe(
+      "/api/v1/convites-loja/[REDACTED]?x=1",
+    );
     expect(limparUrlDoLog("/api/v1/vehicles?page=2")).toBe("/api/v1/vehicles?page=2");
     expect(limparUrlDoLog(undefined)).toBeUndefined();
   });

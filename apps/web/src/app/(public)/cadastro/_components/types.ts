@@ -7,7 +7,6 @@
 export type AccountType = "revendedor" | "lojista";
 
 export type StepKey =
-  | "type"
   | "cnpj"
   | "review"
   | "name"
@@ -36,7 +35,11 @@ export const EMPTY_USER: UserForm = {
   passwordConfirm: "",
 };
 
+/**
+ * Passos de cada cadastro. O site público só cadastra revendedor; o lojista só entra pelo convite do
+ * admin (/convite-loja/[token]) — o e-mail vem do convite, por isso o lojista não tem passo de e-mail.
+ */
 export const STEPS_BY_TYPE: Record<AccountType, StepKey[]> = {
-  revendedor: ["type", "name", "cpf", "email", "verify-email", "phone", "password"],
-  lojista: ["type", "cnpj", "review", "name", "cpf", "email", "verify-email", "phone", "password"],
+  revendedor: ["name", "cpf", "email", "verify-email", "phone", "password"],
+  lojista: ["cnpj", "review", "name", "cpf", "phone", "password"],
 };

@@ -75,7 +75,7 @@ export function Topo(): JSX.Element {
               </h1>
               <div className="lv-btns rv rv-up fc-hero-lv22">
                 <Link className="lv-brilho fc-hero-lv23" href="/cadastro">
-                  Cadastre sua loja
+                  Criar conta
                   <span className="lv-brilho-f" aria-hidden="true" />
                 </Link>
                 <a className="fc-hero-a24" href="#painel">

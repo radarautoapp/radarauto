@@ -1,10 +1,12 @@
 /**
  * Navigation config
  *
- * Define itens de menu por role e pela aprovação de venda da loja (sellingStatus, que só o
- * admin liga, em Lojistas). Todo mundo compra: Radar, Favoritos e Compras. Quem vende (loja
- * APPROVED) ganha também Meus veículos (cadastrar carro) e Visualizações; o dono da loja tem Loja
- * e, se vende, Equipe. Planos não vai existir na Flashcar (decisão de 07/12): fora do menu; a rota
+ * Define itens de menu por role e pela situação da loja (sellingStatus, que só o admin muda, em
+ * Lojistas). Regra de 09/12/2026: LOJA SÓ VENDE e só o REVENDEDOR COMPRA. Revendedor: Radar,
+ * Favoritos e Compras. Lojista: Meus veículos, Visualizações, Equipe e Loja; funcionário: Meus
+ * veículos e Visualizações (segue a loja). Loja pausada (admin desligou o "Vende"): os dois veem o
+ * aviso de loja pausada e o lojista ainda tem a Loja. A API também barra o Radar pra loja
+ * (STORE_DOES_NOT_BUY). Planos não vai existir na Flashcar (decisão de 07/12): fora do menu; a rota
  * antiga continua (o "Desbloquear" dos cards trancados ainda leva pra ela).
  *
  * Mantém Single source of truth (Regra 13). O `icone` é o ícone de duas cores do PainelShell e o
@@ -106,10 +108,10 @@ export const NAV_ITEMS: Record<string, NavConfigItem> = {
 
 // "plans" (Planos) fica fora dos menus enquanto a cobrança estiver desligada (PAYWALL.ligado = false na API):
 // /app/planos volta pro painel. Pra religar, devolver "plans" aqui e no REDUCED_NAV (ver app/(authed)/app/planos/page.tsx).
-/** Menu de quem pode vender (loja APPROVED) e dos papéis sem loja. */
+/** Menu de cada papel com a loja vendendo (APPROVED). Loja só vende; quem compra é o revendedor. */
 export const NAV_BY_ROLE: Record<UserRole, string[]> = {
-  lojista: ["vehicles", "favorites", "purchases", "mine", "leads", "team", "settings"],
-  funcionario: ["vehicles", "favorites", "purchases", "mine", "leads"],
+  lojista: ["mine", "leads", "team", "settings"],
+  funcionario: ["mine", "leads"],
   revendedor: ["vehicles", "favorites", "purchases"],
   admin: ["adminDashboard", "adminStores"],
 };
@@ -132,26 +134,68 @@ export const SUB_ROUTES: { prefix: string; parentId: string; title: string }[] =
   { prefix: "/app/cadastrar-veiculo", parentId: "mine", title: "Cadastrar veículo" },
   { prefix: "/app/catalogo", parentId: "vehicles", title: "Carro" },
   // Fora do menu, mas o "Desbloquear" dos cards trancados do Radar ainda leva pra cá.
-  { prefix: "/app/planos", parentId: "vehicles", title: "Planos" },
+  { prefix: "/app/planos", parentId: "vehicles", title: "Planos" }, // Aviso do funcionário de loja pausada (fora do menu).
+  { prefix: "/app/loja-pausada", parentId: "mine", title: "Loja pausada" },
 ];
 
 /**
- * Enquanto a loja nao esta aprovada para vender (sellingStatus !== APPROVED),
- * lojista e funcionario navegam com um menu reduzido (sem as telas de venda:
- * Meus veiculos, Visualizacoes, Funcionarios). Aprovacao e feita pelo admin
- * (ver stores.service.setSellingStatus) — nao ha mais autoatendimento.
+ * Loja pausada (sellingStatus !== APPROVED: o admin desligou o "Vende" em Lojistas): os carros saem
+ * do ar e a loja não vende nem compra. Os dois começam no aviso de loja pausada (/app/loja-pausada);
+ * o lojista ainda tem a Loja no menu, o funcionário fica sem menu.
  */
 const REDUCED_NAV: Partial<Record<UserRole, string[]>> = {
-  lojista: ["vehicles", "favorites", "purchases", "settings"],
-  funcionario: ["vehicles", "favorites", "purchases"],
+  lojista: ["settings"],
+  funcionario: [],
 };
 
+const ehLoja = (role: UserRole): boolean => role === "lojista" || role === "funcionario";
+const lojaPausada = (role: UserRole, sellingStatus?: StoreSellingStatus | null): boolean =>
+  ehLoja(role) && !!sellingStatus && sellingStatus !== "APPROVED";
+
+/** Onde cada papel começa (o /app manda pra cá). */
+export function inicioDoPapel(role: UserRole, sellingStatus?: StoreSellingStatus | null): string {
+  if (role === "admin") return "/app/admin/dashboard";
+  if (role === "revendedor") return "/app/catalogo";
+  if (lojaPausada(role, sellingStatus)) return "/app/loja-pausada";
+  return "/app/meus-veiculos";
+}
+
+/** Telas de compra: só do revendedor (e do admin, que confere a vitrine). */
+const ROTAS_DE_COMPRA = ["/app/catalogo", "/app/favoritos", "/app/compras"];
+/** Telas de venda: só da loja que está vendendo. */
+const ROTAS_DE_VENDA = [
+  "/app/meus-veiculos",
+  "/app/cadastrar-veiculo",
+  "/app/leads",
+  "/app/funcionarios",
+];
+const dentro = (pathname: string, rotas: string[]): boolean =>
+  rotas.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+
+/**
+ * Se o papel não pode ficar na tela, devolve pra onde ir (o início dele); senão null. Loja nas telas
+ * de compra (Radar, inclusive o link compartilhado de um carro) e loja pausada nas telas de venda
+ * voltam pro início. Quem decide de verdade é a API — isto só evita a tela de erro.
+ * Com loja e sellingStatus ainda carregando (undefined), só a regra de compra vale.
+ */
+export function destinoSeNaoPode(
+  pathname: string,
+  role: UserRole,
+  sellingStatus?: StoreSellingStatus | null,
+): string | null {
+  if (!ehLoja(role)) return null;
+  const inicio = inicioDoPapel(role, sellingStatus);
+  if (dentro(pathname, ROTAS_DE_COMPRA)) return inicio;
+  if (lojaPausada(role, sellingStatus) && dentro(pathname, ROTAS_DE_VENDA)) return inicio;
+  if (!lojaPausada(role, sellingStatus) && sellingStatus && pathname === "/app/loja-pausada")
+    return inicio;
+  return null;
+}
+
 export function navForRole(role: UserRole, sellingStatus?: StoreSellingStatus): NavConfigItem[] {
-  const needsApproval =
-    (role === "lojista" || role === "funcionario") &&
-    !!sellingStatus &&
-    sellingStatus !== "APPROVED";
-  const ids = needsApproval ? (REDUCED_NAV[role] ?? NAV_BY_ROLE[role]) : NAV_BY_ROLE[role];
+  const ids = lojaPausada(role, sellingStatus)
+    ? (REDUCED_NAV[role] ?? NAV_BY_ROLE[role])
+    : NAV_BY_ROLE[role];
   return ids.map((id) => NAV_ITEMS[id]).filter((x): x is NavConfigItem => !!x);
 }
 

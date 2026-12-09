@@ -3,7 +3,7 @@
  *
  * Visual da Flashcar ("Login · 1 · Vitrine vermelha" do canvas): painel vermelho com a cena da
  * Hilux (AuthFlashcar) e o formulário no branco (FormLogin) — e-mail, senha com olhinho, Entrar,
- * "Cadastre sua loja".
+ * "Criar conta" (o cadastro do site é só de revendedor; lojista entra por convite do admin).
  *
  * Sem lógica de negócio aqui — o FormLogin só chama authApi.login (Regras 5, 6). Admin continua
  * barrado (entra por /admin/login) e o aviso de sessão expirada continua igual.

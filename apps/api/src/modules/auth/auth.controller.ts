@@ -43,7 +43,7 @@ export class AuthController {
     @Body() dto: RegisterRevendedorDto,
     @Req() req: Request,
   ): Promise<ReturnType<AuthService["registerRevendedor"]>> {
-    return this.auth.registerRevendedor(dto, this.buildContext(req, dto.email));
+    return this.auth.registerRevendedor(dto, this.buildContext(req));
   }
 
   @Public()
@@ -60,7 +60,7 @@ export class AuthController {
     @Body() dto: RegisterLojistaDto,
     @Req() req: Request,
   ): Promise<ReturnType<AuthService["registerLojista"]>> {
-    return this.auth.registerLojista(dto, this.buildContext(req, dto.email));
+    return this.auth.registerLojista(dto, this.buildContext(req));
   }
 
   @Post("register/funcionario")
@@ -98,7 +98,7 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Req() req: Request,
   ): Promise<ReturnType<AuthService["login"]>> {
-    return this.auth.login(dto, this.buildContext(req, dto.email, dto.deviceLabel));
+    return this.auth.login(dto, this.buildContext(req, dto.deviceLabel));
   }
 
   @Post("logout")
@@ -137,7 +137,7 @@ export class AuthController {
     return list.map((s) => ({ ...s, isCurrent: s.id === user.sessionId }));
   }
 
-  private buildContext(req: Request, _email: string, deviceLabel?: string): AuthContext {
+  private buildContext(req: Request, deviceLabel?: string): AuthContext {
     const xff = req.headers["x-forwarded-for"];
     const ip = (Array.isArray(xff) ? xff[0] : xff?.split(",")[0]?.trim()) ?? req.ip ?? undefined;
     const ua = req.get("user-agent") ?? undefined;

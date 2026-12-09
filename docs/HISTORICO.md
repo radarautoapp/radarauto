@@ -111,3 +111,11 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - Ele entrou no admin (`franquia@flashcar.store`) e viu a área logada e o admin no azul antigo: o painel novo (as telas aprovadas em 08/12) estava só no Mac, no `~/radarauto`.
 - Juntei com a `main` numa cópia separada (`~/radarauto-painel-no-ar`). Conflitos: `app-setup.ts` (ficou o da main, com as proteções), `nav-config.ts` (menu do painel, sem Planos), o teste do catálogo e este histórico. Só o site mudou; a API ficou igual.
 - Testado: 177 testes da API, tipos, site montando (25 rotas) e a prévia do Radar, do Painel do admin e dos Lojistas. Publicado na `main` (ele: "Pode publicar").
+
+## 09/12/2026 — Lojista só por convite, e loja só vende
+
+- Ele pediu: "um lojista não pode se cadastrar lá por cadastre… tem que ser apenas o revendedor"; o lojista recebe do admin um link com o formulário de lojista.
+- Decisões dele: loja convidada já entra liberada pra vender; no site só revendedor (os "Cadastre sua loja" viraram "Criar conta", sem link de "quero ser lojista"; o "É lojista e quer anunciar?" do Contato saiu); telas no padrão aprovado (Equipe e convite de funcionário), com prévia antes de subir.
+- Logo depois: "o lojista não compra, ele apenas vende". Decisões: funcionário igual ao lojista; o Radar some pra loja (e a API barra); a chave "Vende" desligada = loja pausada.
+- Feito: convite de lojista na API (`modules/store-invites`, migração `convite_de_lojista`), e-mail da Flashcar com escape, cadastro só com convite (e-mail do convite, sem código de e-mail), `common/quem-compra.ts`, menus/rotas por papel, aviso de loja pausada, "Pausada" no admin. 200 testes da API; prévia com a api-falsa (convidar, erro de e-mail com conta, link com o e-mail travado até "Conta criada!", menu da loja, link de carro barrado, loja pausada, Painel e Lojistas).
+- Antes de publicar ele mandou o print do celular: o aceite dos termos estava no cadastro de VEÍCULO (só no site, travando o "Salvar alterações"). Pediu pra tirar de lá e pôr no cadastro do lojista e do revendedor, onde não existia. Feito: saiu do VehicleWizard; entrou no passo Senha do cadastro ("Criar conta" só libera marcado), a API exige `acceptTerms` e grava `User.termsAcceptedAt` (migração `aceite_dos_termos`). 204 testes; prévia conferida.

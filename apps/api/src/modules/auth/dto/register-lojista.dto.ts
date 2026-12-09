@@ -1,10 +1,12 @@
 /**
  * RegisterLojistaDto
  *
- * Exige verificação dupla (email + phone) + CPF + CNPJ válidos.
+ * Lojista só se cadastra por convite do admin: o `inviteToken` do link substitui o código do e-mail
+ * (o e-mail da conta é o do convite). Também exige CPF e CNPJ válidos e o aceite dos termos e da
+ * privacidade; o código do telefone é opcional.
  */
 import {
-  IsEmail,
+  Equals,
   IsOptional,
   IsString,
   Length,
@@ -18,10 +20,6 @@ export class RegisterLojistaDto {
   @MinLength(2)
   @MaxLength(120)
   name!: string;
-
-  @IsEmail()
-  @MaxLength(255)
-  email!: string;
 
   @IsString()
   @Matches(/^[\d\s()\-+]+$/, { message: "Telefone inválido" })
@@ -44,11 +42,16 @@ export class RegisterLojistaDto {
   cnpj!: string;
 
   @IsString()
-  @MinLength(20, { message: "Token de verificação de email inválido" })
-  emailVerificationToken!: string;
+  @MinLength(20, { message: "Convite inválido" })
+  @MaxLength(128)
+  inviteToken!: string;
 
   @IsOptional()
   @IsString()
   @MinLength(20, { message: "Token de verificação de telefone inválido" })
   phoneVerificationToken?: string;
+
+  /** Aceite dos termos de uso e da política de privacidade (o cadastro grava a data em termsAcceptedAt). */
+  @Equals(true, { message: "É preciso aceitar os termos de uso e a política de privacidade." })
+  acceptTerms!: boolean;
 }

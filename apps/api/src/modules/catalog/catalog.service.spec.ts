@@ -31,8 +31,9 @@ function createCatalogPrismaMock(): CatalogPrismaMock {
   };
 }
 
-const freeUser = { id: "u-free", plan: "free" } as never;
-const premiumUser = { id: "u-prem", plan: "premium" } as never;
+// Quem usa o Radar é o revendedor (loja só vende — common/quem-compra.ts).
+const freeUser = { id: "u-free", plan: "free", role: "revendedor" } as never;
+const premiumUser = { id: "u-prem", plan: "premium", role: "revendedor" } as never;
 
 /** Veículo completo como o Prisma retornaria no detail(). */
 function vehicleRow(over: Record<string, unknown> = {}): Record<string, unknown> {
@@ -248,5 +249,28 @@ describe("CatalogService — só loja liberada pra vender aparece (revogar tira 
     expect(prisma.vehicle.findMany.mock.calls[0][0].where).toEqual(
       expect.objectContaining(lojaLiberada),
     );
+  });
+});
+
+describe("CatalogService — loja só vende (09/12/2026)", () => {
+  let prisma: CatalogPrismaMock;
+  let service: CatalogService;
+
+  beforeEach(() => {
+    prisma = createCatalogPrismaMock();
+    service = new CatalogService(prisma as never);
+  });
+
+  it.each(["lojista", "funcionario"])("%s não abre o Radar nem a página do carro", async (role) => {
+    const loja = { id: "u-loja", plan: "free", role, storeId: "s1" } as never;
+
+    await expect(service.list(loja, {} as never)).rejects.toMatchObject({
+      response: { code: "STORE_DOES_NOT_BUY" },
+    });
+    await expect(service.detail(loja, "v1")).rejects.toMatchObject({
+      response: { code: "STORE_DOES_NOT_BUY" },
+    });
+    expect(prisma.vehicle.findMany).not.toHaveBeenCalled();
+    expect(prisma.vehicle.findFirst).not.toHaveBeenCalled();
   });
 });

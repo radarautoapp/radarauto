@@ -3139,6 +3139,69 @@
   align-items: center;
   justify-content: center;
 }
+/* Aceite dos termos e da privacidade no último passo do cadastro (revendedor e lojista). */
+.fc-auth .fc-aceite {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--fc-tinta);
+  cursor: pointer;
+}
+.fc-auth .fc-aceite input {
+  position: absolute;
+  opacity: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.fc-auth .fc-aceite-caixa {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 2px solid #c9c9ce;
+  border-radius: 8px;
+  background: var(--fc-branco);
+  color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.fc-auth .fc-aceite input:checked + .fc-aceite-caixa {
+  border-color: var(--fc-tinta);
+  background: var(--fc-tinta);
+  color: var(--fc-amarelo);
+}
+.fc-auth .fc-aceite input:focus-visible + .fc-aceite-caixa {
+  outline: 3px solid var(--fc-amarelo);
+  outline-offset: 2px;
+}
+.fc-auth .fc-aceite a {
+  color: var(--fc-vermelho);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Convite de lojista (/convite-loja): o selo e o e-mail travado em cima do 1º passo (CNPJ). */
+.fc-auth .fc-convite-loja {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+.fc-auth .fc-convite-loja .fc-convite-chip {
+  margin-bottom: 0;
+}
+
 .fc-auth .fc-convite-esqueleto {
   display: block;
   height: 420px;

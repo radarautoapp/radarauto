@@ -11,6 +11,7 @@ import { PassportModule } from "@nestjs/passport";
 
 import { PrismaModule } from "../../prisma/prisma.module";
 import { CnpjModule } from "../cnpj/cnpj.module";
+import { StoreInvitesModule } from "../store-invites/store-invites.module";
 import { VerificationModule } from "../verification/verification.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
@@ -23,6 +24,7 @@ import { JwtStrategy } from "./jwt.strategy";
     PassportModule,
     CnpjModule,
     VerificationModule,
+    StoreInvitesModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

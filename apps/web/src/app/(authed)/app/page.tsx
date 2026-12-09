@@ -1,10 +1,10 @@
 /**
  * /app — redirect por role.
  *
- * Não tem mais "Início". Quando user entra em /app, redireciona pra:
- *   - admin               → /app/admin/dashboard
- *   - lojista, revendedor → /app/catalogo (o Radar)
- *   - funcionario         → /app/meus-veiculos (gestão dos carros da loja)
+ * Não tem mais "Início". Quando user entra em /app, vai pro início do papel (nav-config:
+ * inicioDoPapel): admin → Painel; revendedor → Radar (só ele compra); lojista e funcionário → Meus
+ * veículos (loja só vende). Se a loja estiver pausada, o layout leva o lojista pra Loja e o
+ * funcionário pro aviso de loja pausada.
  *
  * O AuthedLayout já garante sessão válida; aqui só lemos o store.
  */
@@ -17,6 +17,7 @@ import { useEffect } from "react";
 
 import { Skeleton } from "@radar/ui";
 
+import { inicioDoPapel } from "@/lib/nav-config";
 import { useAuthStore } from "@/stores/auth.store";
 
 export default function AppRedirectPage(): JSX.Element {
@@ -25,16 +26,7 @@ export default function AppRedirectPage(): JSX.Element {
 
   useEffect(() => {
     if (!user) return;
-    // Admin nao opera loja: vai direto pra gestao de lojistas.
-    // Lojista e revendedor entram pelo Catálogo (vitrine do mercado);
-    // funcionário vai para Meus Veículos (gestão da loja).
-    const target =
-      user.role === "admin"
-        ? "/app/admin/dashboard"
-        : user.role === "lojista" || user.role === "revendedor"
-          ? "/app/catalogo"
-          : "/app/meus-veiculos";
-    router.replace(target);
+    router.replace(inicioDoPapel(user.role));
   }, [user, router]);
 
   return (

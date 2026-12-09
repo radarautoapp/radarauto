@@ -58,6 +58,7 @@ describe("AuthService", () => {
   let jwt: { signAsync: jest.Mock; verifyAsync: jest.Mock };
   let cnpjService: { lookup: jest.Mock };
   let verificationService: { consumeToken: jest.Mock };
+  let storeInvites: { conferir: jest.Mock; usar: jest.Mock };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -68,11 +69,16 @@ describe("AuthService", () => {
     };
     cnpjService = { lookup: jest.fn() };
     verificationService = { consumeToken: jest.fn() };
+    storeInvites = {
+      conferir: jest.fn(async () => ({ id: "convite-1", email: "dono@flashcarloja.com.br" })),
+      usar: jest.fn(async () => undefined),
+    };
     service = new AuthService(
       prisma as never,
       jwt as never as JwtService,
       cnpjService as never,
       verificationService as never,
+      storeInvites as never,
     );
   });
 
@@ -87,6 +93,7 @@ describe("AuthService", () => {
       password: "senha12345",
       emailVerificationToken: "x".repeat(30),
       phoneVerificationToken: "y".repeat(30),
+      acceptTerms: true,
     };
 
     it("cria o usuário e retorna sessão + token", async () => {
@@ -112,6 +119,7 @@ describe("AuthService", () => {
           email: dto.email.toLowerCase(),
           cpf: VALID_CPF,
           role: "revendedor",
+          termsAcceptedAt: expect.any(Date),
         }),
       });
       expect(result.user.email).toBe(dto.email);
@@ -164,14 +172,26 @@ describe("AuthService", () => {
   describe("registerLojista", () => {
     const dto = {
       name: "Matheus Santana",
-      email: "lojista@radar.com",
       phone: "(47) 99999-0000",
       cpf: "111.444.777-35",
       password: "senha12345",
       cnpj: "11.222.333/0001-81",
-      emailVerificationToken: "x".repeat(30),
+      inviteToken: "c".repeat(43),
       phoneVerificationToken: "y".repeat(30),
+      acceptTerms: true,
     };
+
+    it("sem convite válido não cria nada", async () => {
+      storeInvites.conferir.mockRejectedValueOnce(
+        Object.assign(new Error("convite"), { response: { code: "STORE_INVITE_NOT_FOUND" } }),
+      );
+
+      await expect(service.registerLojista(dto, FAKE_CTX)).rejects.toMatchObject({
+        response: { code: "STORE_INVITE_NOT_FOUND" },
+      });
+      expect(prisma.store.create).not.toHaveBeenCalled();
+      expect(prisma.user.create).not.toHaveBeenCalled();
+    });
 
     it("cria loja + usuário em transação", async () => {
       verificationService.consumeToken.mockResolvedValue(undefined);
@@ -204,6 +224,19 @@ describe("AuthService", () => {
             city: "Blumenau",
             state: "SC",
             since: 2019,
+            // convidada pelo admin: já nasce liberada pra vender
+            sellingStatus: "APPROVED",
+          }),
+        }),
+      );
+      expect(storeInvites.conferir).toHaveBeenCalledWith(dto.inviteToken);
+      expect(storeInvites.usar).toHaveBeenCalledWith("convite-1", expect.anything());
+      expect(prisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            email: "dono@flashcarloja.com.br",
+            role: "lojista",
+            termsAcceptedAt: expect.any(Date),
           }),
         }),
       );

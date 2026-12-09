@@ -57,7 +57,7 @@ export function FormLogin({
   destino,
   titulo = "Entrar",
   aviso = null,
-  textoCadastro = "Cadastre sua loja",
+  textoCadastro = "Criar conta",
   hrefCadastro = "/cadastro",
 }: FormLoginProps): JSX.Element {
   const router = useRouter();

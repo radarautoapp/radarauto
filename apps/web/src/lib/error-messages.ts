@@ -55,6 +55,13 @@ export const MESSAGES: Record<string, string> = {
   INVALID_PASSWORD: "Senha deve ter pelo menos 8 caracteres.",
   EMAIL_SEND_FAILED: "Falha ao enviar email. Tente novamente em instantes.",
 
+  // ===== Convite de lojista (o admin convida; o lojista se cadastra pelo link) =====
+  STORE_INVITE_NOT_FOUND: "Esse convite não existe ou foi cancelado.",
+  STORE_INVITE_USED: "Esse convite já foi usado. Se a loja já tem conta, é só entrar.",
+  STORE_INVITE_EXPIRED: "Esse convite venceu. Peça um novo pra Flashcar.",
+  EMAIL_IN_USE: "Esse e-mail já tem conta na Flashcar.",
+  WEB_BASE_URL_MISSING: "O endereço do site não está configurado na API.",
+
   // ===== Logo upload =====
   LOGO_NO_FILE: "Nenhum arquivo enviado.",
   LOGO_INVALID_TYPE: "Formato inválido. Use JPEG, PNG ou WebP.",

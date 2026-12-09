@@ -16,6 +16,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { computeFeedScore } from "../../common/feed-score";
 import { temAcessoCompleto } from "../../common/paywall";
+import { garantirQueCompra } from "../../common/quem-compra";
 
 import type {
   CatalogItem,
@@ -85,6 +86,8 @@ export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(user: SafeUser, query: CatalogQueryDto): Promise<CatalogResponse> {
+    // Loja (lojista/funcionário) só vende: o Radar é do revendedor (common/quem-compra.ts).
+    garantirQueCompra(user);
     // Premium ou cobrança desligada (common/paywall.ts): vê tudo.
     const premium = temAcessoCompleto(user.plan);
     const page = query.page && query.page > 0 ? query.page : 1;
@@ -303,6 +306,7 @@ export class CatalogService {
   }
 
   async detail(user: SafeUser, id: string): Promise<VehicleDetailResponse> {
+    garantirQueCompra(user);
     const v = await this.prisma.vehicle.findFirst({
       where: { id, ...NA_VITRINE },
       select: {

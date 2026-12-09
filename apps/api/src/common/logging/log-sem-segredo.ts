@@ -9,6 +9,8 @@
  *   - `x-cron-secret` é a chave das tarefas automáticas (TarefasController), chamada pelo Supabase a cada 10 min.
  *   - O token do convite de funcionário vai no caminho (/employees/invite/:token e /:token/accept): quem lê o log
  *     ativaria a conta pendente. Ele sai da URL e dos parâmetros.
+ *   - O token do convite de lojista também vai no caminho (/convites-loja/:token): quem lê o log
+ *     cadastraria uma loja no lugar do convidado. Sai da URL e dos parâmetros do mesmo jeito.
  *   - Dado pessoal (e-mail, CPF, telefone) também fica de fora (Regra 29).
  */
 
@@ -35,7 +37,11 @@ export const CAMPOS_ESCONDIDOS_NO_LOG = [
 export const CENSURA_DO_LOG = ESCONDIDO;
 
 /** Caminhos que levam um segredo num pedaço da URL: o pedaço vira [REDACTED]. */
-const CAMINHOS_COM_SEGREDO: RegExp[] = [/(\/employees\/invite\/)[^/?#]+/g];
+const CAMINHOS_COM_SEGREDO: RegExp[] = [
+  /(\/employees\/invite\/)[^/?#]+/g,
+  // convite de lojista (o link do e-mail)
+  /(\/convites-loja\/)[^/?#]+/g,
+];
 
 export function limparUrlDoLog(url: string | undefined): string | undefined {
   if (!url) return url;

@@ -40,12 +40,6 @@ export default function ContatoPage() {
           <a href="mailto:parcerias@radarauto.app">parcerias@radarauto.app</a>
         </div>
       </div>
-
-      <h2>É lojista e quer anunciar?</h2>
-      <p>
-        A forma mais rápida é criar sua conta e cadastrar a loja direto na plataforma. É só{" "}
-        <a href="/cadastro">criar uma conta de lojista</a> e começar.
-      </p>
     </>
   );
 }

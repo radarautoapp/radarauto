@@ -13,17 +13,21 @@ export interface RegisterRevendedorRequest {
   password: string;
   emailVerificationToken: string;
   phoneVerificationToken?: string;
+  /** Aceite dos termos de uso e da política de privacidade (a API exige true e grava a data). */
+  acceptTerms: true;
 }
 
+/** Lojista só se cadastra pelo convite do admin: o e-mail da conta vem do convite (`inviteToken`). */
 export interface RegisterLojistaRequest {
   name: string;
-  email: string;
   phone: string;
   cpf: string;
   password: string;
   cnpj: string;
-  emailVerificationToken: string;
+  inviteToken: string;
   phoneVerificationToken?: string;
+  /** Aceite dos termos de uso e da política de privacidade (a API exige true e grava a data). */
+  acceptTerms: true;
 }
 
 export interface LoginRequest {

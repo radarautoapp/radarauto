@@ -84,11 +84,14 @@ model User {
 
   status             UserStatus          @default(ACTIVE)
   invitedById        String?
+  /// Quando aceitou os termos de uso e a política de privacidade (no cadastro). Contas antigas: vazio.
+  termsAcceptedAt    DateTime?
 
   store              Store?              @relation(fields: [storeId], references: [id])
   invitedBy          User?               @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
   invitedUsers       User[]              @relation("InvitedBy")
   employeeInvites    EmployeeInvite[]
+  storeInvitesSent   StoreInvite[]    @relation("StoreInvitesSent")
   createdListings    Listing[]           @relation("CreatedListings")
   approvedListings   Listing[]           @relation("ApprovedListings")
   sessions           Session[]
@@ -293,6 +296,24 @@ model AuditLog {
   @@index([actorId])
   @@index([resource, resourceId])
   @@index([createdAt])
+}
+
+/// Convite de lojista: loja só entra convidada pelo admin (o site só cadastra revendedor).
+/// O link leva o token; aqui fica só o sha256 dele. Vale 7 dias e uma vez só.
+model StoreInvite {
+  id          String    @id @default(uuid())
+  email       String
+  tokenHash   String    @unique
+  invitedById String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  canceledAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  invitedBy User @relation("StoreInvitesSent", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([expiresAt])
 }
 
 model EmployeeInvite {

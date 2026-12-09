@@ -151,7 +151,6 @@ export function VehicleWizard({
   }, [form, mode]);
 
   // ---- Dados externos ----
-  const [termsAccepted, setTermsAccepted] = useState(false);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [brandsLoading, setBrandsLoading] = useState(true);
   const [brandSearch, setBrandSearch] = useState("");
@@ -1108,20 +1107,6 @@ export function VehicleWizard({
               </div>
             )}
           </div>
-
-          {isLast && (
-            <label className="cad-termos">
-              <input
-                type="checkbox"
-                checked={termsAccepted}
-                onChange={(e) => setTermsAccepted(e.target.checked)}
-              />
-              <span className="cad-termos-caixa" aria-hidden="true">
-                <Visto />
-              </span>
-              Li e aceito os termos de uso e a política de privacidade.
-            </label>
-          )}
         </section>
 
         <aside className="cad-previa" aria-label="Prévia do anúncio">
@@ -1172,7 +1157,7 @@ export function VehicleWizard({
           type="button"
           className="cad-btn-seguir"
           onClick={() => void wizard.goNext()}
-          disabled={!wizard.canAdvance || wizard.busy || (isLast && !termsAccepted)}
+          disabled={!wizard.canAdvance || wizard.busy}
           aria-busy={wizard.busy}
         >
           {isLast ? (wizard.busy ? rotuloOcupado : rotuloFinal) : "Continuar"}

@@ -33,6 +33,7 @@ import { CatalogModule } from "./modules/catalog/catalog.module";
 import { LeadsModule } from "./modules/leads/leads.module";
 import { EmployeesModule } from "./modules/employees/employees.module";
 import { StoresModule } from "./modules/stores/stores.module";
+import { StoreInvitesModule } from "./modules/store-invites/store-invites.module";
 import { TarefasModule } from "./modules/tarefas/tarefas.module";
 import { UsersModule } from "./modules/users/users.module";
 import { VerificationModule } from "./modules/verification/verification.module";
@@ -54,6 +55,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     EmployeesModule,
     StorageModule,
     StoresModule,
+    StoreInvitesModule,
     SessionsModule,
     UsersModule,
     ConfigModule.forRoot({

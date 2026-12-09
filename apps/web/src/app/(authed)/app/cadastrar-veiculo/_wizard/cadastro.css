@@ -387,49 +387,6 @@
   color: #6b6b6b;
 }
 
-/* termos (último passo) */
-.fc-painel .cad-termos {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.fc-painel .cad-termos input {
-  position: absolute;
-  opacity: 0;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-}
-.fc-painel .cad-termos-caixa {
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  border: 2px solid #c9c9ce;
-  border-radius: 8px;
-  background: var(--fc-branco);
-  color: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
-}
-.fc-painel .cad-termos input:checked + .cad-termos-caixa {
-  border-color: var(--fc-tinta);
-  background: var(--fc-tinta);
-  color: var(--fc-amarelo);
-}
-.fc-painel .cad-termos input:focus-visible + .cad-termos-caixa {
-  outline: 3px solid var(--fc-amarelo);
-  outline-offset: 2px;
-}
-
 /* ── o passo Preço: caixa grande, velocímetro, dica e as referências ── */
 .fc-painel .cad-preco {
   display: flex;

@@ -3,7 +3,8 @@
  *
  * Shell de rotas autenticadas: a moldura do painel da Flashcar (PainelShell) — menu de ícones no
  * computador; topo + barra de baixo no celular.
- * Bloqueia acesso se não houver sessão válida (Regra 10).
+ * Bloqueia acesso se não houver sessão válida (Regra 10). Loja só vende: loja nas telas de compra e
+ * loja pausada nas de venda voltam pro início do papel (nav-config: destinoSeNaoPode).
  *
  * O título de cada página vem do inferPageMeta (pelo menu e pelas sub-rotas). O Radar desenha o
  * próprio topo (busca e sino), então ali a moldura não põe cabeçalho.
@@ -21,7 +22,13 @@ import { PainelShell } from "@/features/flashcar/painel/PainelShell";
 
 import { authApi } from "@/lib/auth-api";
 import { storesApi } from "@/lib/stores-api";
-import { initialsFromName, navForRole, ROLE_META, SUB_ROUTES } from "@/lib/nav-config";
+import {
+  destinoSeNaoPode,
+  initialsFromName,
+  navForRole,
+  ROLE_META,
+  SUB_ROUTES,
+} from "@/lib/nav-config";
 import { useAuthGuard } from "@/lib/use-auth-guard";
 import { useAuthExpired } from "@/lib/use-auth-expired";
 import { useAuthStore } from "@/stores/auth.store";
@@ -91,6 +98,15 @@ export default function AuthedLayout({
     () => (user ? navForRole(user.role, store?.sellingStatus ?? undefined) : []),
     [user, store?.sellingStatus],
   );
+
+  // Loja só vende (09/12/2026): loja nas telas de compra (Radar, Favoritos, Compras — inclusive o
+  // link compartilhado de um carro) e loja pausada nas telas de venda voltam pro início do papel.
+  // A API barra de verdade (STORE_DOES_NOT_BUY); isto só evita a tela de erro.
+  useEffect(() => {
+    if (!user || !pathname) return;
+    const destino = destinoSeNaoPode(pathname, user.role, store?.sellingStatus);
+    if (destino && destino !== pathname) router.replace(destino);
+  }, [user, pathname, store?.sellingStatus, router]);
 
   const activeId = useMemo(() => {
     if (!pathname) return undefined;

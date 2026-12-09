@@ -2,12 +2,16 @@
  * /app/admin/lojistas — [ADMIN] As lojas cadastradas e quem pode vender.
  *
  * Visual: desenho aprovado "Admin · A · Torre de controle · Lojistas" — busca no topo, pílulas
- * (Todas, Vendem, Só compram), uma loja por linha (logo ou iniciais, nome, cidade, selo "Nova" nos
- * primeiros 7 dias, CNPJ, cadastro, dono e e-mail) e a chave "Vende" no fim da linha.
+ * (Todas, Vendem, Pausadas), uma loja por linha (logo ou iniciais, nome, cidade, selo "Nova" nos
+ * primeiros 7 dias, CNPJ, cadastro, dono e e-mail) e a chave "Vende" no fim da linha. Loja só vende
+ * (09/12/2026): com a chave desligada a loja fica PAUSADA (não vende nem compra; carros fora do ar).
  * Lógica: a mesma de antes — GET /stores/admin/all e PATCH /stores/admin/:id/selling-status (liga =
  * APPROVED, desliga = NONE; a decisão é 100% do admin, Regra 3.4). Busca pelo nome da loja ou do
- * dono. As pílulas só filtram o que já veio (?filtro=vendem | so-compram abre filtrado, vindo do
- * Painel). A loja que acabou de mudar fica na lista até trocar o filtro (não some no clique).
+ * dono. As pílulas só filtram o que já veio (?filtro=vendem | pausadas abre filtrado, vindo do
+ * Painel; o antigo so-compram vale como pausadas). A loja que acabou de mudar fica na lista até trocar o filtro (não some no clique).
+ * Convite de lojista (desde 09/12/2026): loja só entra convidada pelo admin — o "Convidar lojista"
+ * (ConvitesLoja) fica entre as pílulas e a lista, com os convites abertos logo embaixo. Quem se
+ * cadastra pelo convite já entra vendendo.
  * Regras importantes: só o admin vê (quem não é admin volta pro /app). Sem subtítulo.
  */
 "use client";
@@ -26,7 +30,9 @@ import { initialsFromName } from "@/lib/nav-config";
 import { storesApi } from "@/lib/stores-api";
 import { useAuthStore } from "@/stores/auth.store";
 
-type Filtro = "todas" | "vendem" | "so-compram";
+import { ConvitesLoja } from "../_components/ConvitesLoja";
+
+type Filtro = "todas" | "vendem" | "pausadas";
 
 const SETE_DIAS = 7 * 24 * 60 * 60 * 1000;
 const CORES = ["ad-av-amarelo", "ad-av-preto", "ad-av-rosa", "ad-av-verde"];
@@ -86,9 +92,7 @@ function LinhaLoja({
         </span>
       </span>
       <span className="ad-venda">
-        <span className={`ad-venda-rot${ligada ? " on" : ""}`}>
-          {ligada ? "Vende" : "Só compra"}
-        </span>
+        <span className={`ad-venda-rot${ligada ? " on" : ""}`}>{ligada ? "Vende" : "Pausada"}</span>
         <button
           type="button"
           role="switch"
@@ -119,7 +123,8 @@ export default function AdminStoresPage(): JSX.Element {
 
   useEffect(() => {
     const f = new URLSearchParams(window.location.search).get("filtro");
-    if (f === "vendem" || f === "so-compram") setFiltro(f);
+    if (f === "vendem" || f === "pausadas") setFiltro(f);
+    else if (f === "so-compram") setFiltro("pausadas");
   }, []);
 
   const load = useCallback(async (): Promise<void> => {
@@ -146,7 +151,7 @@ export default function AdminStoresPage(): JSX.Element {
   const contagem = useMemo(() => {
     const todas = stores ?? [];
     const vendem = todas.filter(vende).length;
-    return { todas: todas.length, vendem, soCompram: todas.length - vendem };
+    return { todas: todas.length, vendem, pausadas: todas.length - vendem };
   }, [stores]);
 
   const filtered = useMemo(() => {
@@ -155,7 +160,7 @@ export default function AdminStoresPage(): JSX.Element {
     return stores.filter((s) => {
       const fica = fixas.has(s.id);
       if (filtro === "vendem" && !vende(s) && !fica) return false;
-      if (filtro === "so-compram" && vende(s) && !fica) return false;
+      if (filtro === "pausadas" && vende(s) && !fica) return false;
       if (!q) return true;
       return s.name.toLowerCase().includes(q) || (s.ownerName ?? "").toLowerCase().includes(q);
     });
@@ -189,7 +194,7 @@ export default function AdminStoresPage(): JSX.Element {
   const pilulas: [Filtro, string, number][] = [
     ["todas", "Todas", contagem.todas],
     ["vendem", "Vendem", contagem.vendem],
-    ["so-compram", "Só compram", contagem.soCompram],
+    ["pausadas", "Pausadas", contagem.pausadas],
   ];
 
   return (
@@ -228,6 +233,8 @@ export default function AdminStoresPage(): JSX.Element {
           </button>
         ))}
       </nav>
+
+      <ConvitesLoja />
 
       {error && (
         <div className="ad-erro" role="alert">

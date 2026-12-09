@@ -48,8 +48,8 @@ export function ComoFunciona(): JSX.Element {
           <div className="cfb-um rv rv-esq fc-como-cfb8">
             <span className="fc-como-span9">01</span>
             <span className="fc-como-span10">
-              <span className="fc-como-span11">Cadastre sua loja</span>
-              <span className="fc-como-span12">Conta criada e CNPJ verificado.</span>
+              <span className="fc-como-span11">Crie sua conta</span>
+              <span className="fc-como-span12">Conta criada e e-mail confirmado.</span>
             </span>
             <span className="cfb-ok rv rv-pop fc-como-cfb13">
               <span className="fc-como-span14">

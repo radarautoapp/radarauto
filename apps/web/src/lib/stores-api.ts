@@ -3,6 +3,8 @@
  */
 import type {
   AdminOverview,
+  ConviteLojaResponse,
+  ConvitesLojaResponse,
   GetMyStoreResponse,
   ListStoresForAdminResponse,
   RemoveStoreLogoResponse,
@@ -85,5 +87,28 @@ export const storesApi = {
   /** [ADMIN] Metricas gerais da plataforma. */
   async getOverview(): Promise<AdminOverview> {
     return apiFetch<AdminOverview>("/stores/admin/overview", { method: "GET" });
+  },
+
+  /** [ADMIN] Convites de lojista abertos (inclui os vencidos, pra reenviar). */
+  async listarConvites(): Promise<ConvitesLojaResponse> {
+    return apiFetch<ConvitesLojaResponse>("/stores/admin/invites", { method: "GET" });
+  },
+
+  /** [ADMIN] Manda o convite de lojista (se já tinha um aberto pro e-mail, ele é trocado). */
+  async convidarLoja(email: string): Promise<ConviteLojaResponse> {
+    return apiFetch<ConviteLojaResponse>("/stores/admin/invites", {
+      method: "POST",
+      body: { email },
+    });
+  },
+
+  /** [ADMIN] Manda de novo (link novo, mais 7 dias). */
+  async reenviarConvite(id: string): Promise<ConviteLojaResponse> {
+    return apiFetch<ConviteLojaResponse>(`/stores/admin/invites/${id}/resend`, { method: "POST" });
+  },
+
+  /** [ADMIN] Cancela o convite. */
+  async cancelarConvite(id: string): Promise<void> {
+    await apiFetch<void>(`/stores/admin/invites/${id}`, { method: "DELETE" });
   },
 };

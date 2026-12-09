@@ -8,10 +8,12 @@
  * O score (COLD/WARM/HOT) vem de lead-score.ts (lógica pura, testável).
  */
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { UserRole } from "@prisma/client";
 
 import { SafeUser } from "../auth/auth.service";
 
 import { paywallLigado, temAcessoCompleto } from "../../common/paywall";
+import { garantirQueCompra } from "../../common/quem-compra";
 import { PrismaService } from "../../prisma/prisma.service";
 import { computeLeadPoints, computeLeadScore } from "./lead-score";
 
@@ -32,6 +34,10 @@ export class LeadsService {
    * navegação do usuário (o controller decide como tratar erros).
    */
   async track(user: SafeUser, vehicleId: string, event: LeadEvent): Promise<void> {
+    // Só o comprador gera lead: loja (lojista/funcionário) não compra (403) e o admin olhando a
+    // vitrine não vira interessado (common/quem-compra.ts).
+    garantirQueCompra(user);
+    if (user.role !== UserRole.revendedor) return;
     // Resolve o listing a partir do vehicleId (a UI conhece o veículo).
     const listing = await this.prisma.listing.findFirst({
       where: { vehicleId, deletedAt: null },

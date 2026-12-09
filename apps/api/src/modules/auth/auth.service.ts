@@ -12,7 +12,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { Plan, User, UserRole } from "@prisma/client";
+import { Plan, StoreSellingStatus, User, UserRole } from "@prisma/client";
 
 import { newUserSubscription } from "../../common/promo";
 import * as argon2 from "argon2";
@@ -22,6 +22,7 @@ import { CnpjService } from "../cnpj/cnpj.service";
 import { isAutomotiveCnae } from "../cnpj/automotive-cnae";
 import { CnpjValidator } from "../cnpj/cnpj.validator";
 import { CpfValidator } from "../cpf/cpf.validator";
+import { StoreInvitesService } from "../store-invites/store-invites.service";
 import { VerificationService } from "../verification/verification.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { LoginDto } from "./dto/login.dto";
@@ -65,6 +66,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly cnpjService: CnpjService,
     private readonly verificationService: VerificationService,
+    private readonly storeInvites: StoreInvitesService,
   ) {}
 
   async registerRevendedor(dto: RegisterRevendedorDto, ctx: AuthContext): Promise<AuthResult> {
@@ -89,18 +91,27 @@ export class AuthService {
         cpf,
         role: UserRole.revendedor,
         ...newUserSubscription(),
+        // o DTO só passa com acceptTerms = true: guarda quando aceitou os termos e a privacidade
+        termsAcceptedAt: new Date(),
       },
     });
 
     return this.createSessionAndIssueToken(user, ctx);
   }
 
+  /**
+   * Lojista só entra convidado pelo admin (StoreInvitesService): o convite diz o e-mail da conta e
+   * prova que ele é do lojista (por isso não tem código de e-mail). A loja já nasce liberada pra
+   * vender (decisão de 09/12: quem o admin convidou não precisa de aprovação). O convite é marcado
+   * como usado na mesma transação que cria a loja.
+   */
   async registerLojista(dto: RegisterLojistaDto, ctx: AuthContext): Promise<AuthResult> {
-    await this.verificationService.consumeToken(dto.emailVerificationToken, "email", dto.email);
+    const convite = await this.storeInvites.conferir(dto.inviteToken);
+    const email = convite.email;
     if (dto.phoneVerificationToken) {
       await this.verificationService.consumeToken(dto.phoneVerificationToken, "phone", dto.phone);
     }
-    await this.ensureEmailAvailable(dto.email);
+    await this.ensureEmailAvailable(email);
 
     const cpf = this.normalizeCpf(dto.cpf);
     await this.ensureCpfValid(cpf);
@@ -143,8 +154,10 @@ export class AuthService {
     const normalizedPhone = this.normalizePhone(dto.phone);
 
     const user = await this.prisma.$transaction(async (tx) => {
+      await this.storeInvites.usar(convite.id, tx);
       const store = await tx.store.create({
         data: {
+          sellingStatus: StoreSellingStatus.APPROVED,
           name: lookup.tradeName ?? lookup.legalName,
           legalName: lookup.legalName,
           tradeName: lookup.tradeName,
@@ -161,7 +174,7 @@ export class AuthService {
 
       return tx.user.create({
         data: {
-          email: dto.email.toLowerCase(),
+          email,
           passwordHash,
           name: dto.name,
           phone: normalizedPhone,
@@ -169,6 +182,7 @@ export class AuthService {
           role: UserRole.lojista,
           ...newUserSubscription(),
           storeId: store.id,
+          termsAcceptedAt: new Date(),
         },
       });
     });

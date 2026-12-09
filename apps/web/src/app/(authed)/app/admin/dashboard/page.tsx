@@ -2,11 +2,12 @@
  * /app/admin/dashboard — [ADMIN] Painel: a visão geral da plataforma.
  *
  * Visual: desenho aprovado "Admin · A · Torre de controle" — o radar vermelho com os carros no ar e
- * três quadrados (lojas vendendo, só compram, leads na semana); embaixo os cartões Crescimento,
+ * três quadrados (lojas vendendo, pausadas, leads na semana); embaixo os cartões Crescimento,
  * Leads por temperatura, Lojas com mais carros, Onde estão os carros e Vendas. O cartão de Receita
  * (assinaturas) saiu em 09/12/2026: a cobrança está desligada, ninguém paga.
- * Dados: os mesmos do AdminOverview (GET /stores/admin/overview); só leitura. "Só compram" = lojas
- * cadastradas menos as que vendem (ninguém usa mais o PENDING: o admin liga a venda direto).
+ * Dados: os mesmos do AdminOverview (GET /stores/admin/overview); só leitura. "Pausadas" = lojas
+ * cadastradas menos as que vendem (loja só vende desde 09/12/2026: com o "Vende" desligado a loja
+ * fica pausada, sem vender nem comprar).
  * Regras importantes: só o admin vê (quem não é admin volta pro /app). Sem subtítulo.
  */
 "use client";
@@ -56,7 +57,7 @@ function Cabecalho({ carregando, onAtualizar }: { carregando: boolean; onAtualiz
 }
 
 function Heroi({ o }: { o: AdminOverview }): JSX.Element {
-  const soCompram = Math.max(0, o.storesTotal - o.storesApproved);
+  const pausadas = Math.max(0, o.storesTotal - o.storesApproved);
   return (
     <section className="ad-heroi" aria-label="Agora na Flashcar">
       <span className="rd-escopo" aria-hidden="true">
@@ -87,9 +88,9 @@ function Heroi({ o }: { o: AdminOverview }): JSX.Element {
           <span className="ad-tile-n">{num(o.storesApproved)}</span>
           <span className="ad-tile-rot">lojas vendendo</span>
         </Link>
-        <Link href="/app/admin/lojistas?filtro=so-compram" className="ad-tile ad-tile-destaque">
-          <span className="ad-tile-n">{num(soCompram)}</span>
-          <span className="ad-tile-rot">só compram</span>
+        <Link href="/app/admin/lojistas?filtro=pausadas" className="ad-tile ad-tile-destaque">
+          <span className="ad-tile-n">{num(pausadas)}</span>
+          <span className="ad-tile-rot">pausadas</span>
         </Link>
         <div className="ad-tile">
           <span className="ad-tile-n">{num(o.leadsNew7d)}</span>

@@ -114,3 +114,41 @@ describe("LeadsService — cobrança desligada (liberado pra todos, 09/12/2026)"
     });
   });
 });
+
+describe("LeadsService.track — só o revendedor vira interessado (loja só vende)", () => {
+  function servicoComAnuncio() {
+    const prisma = {
+      listing: { findFirst: jest.fn().mockResolvedValue({ id: "l1", createdById: "u-dono" }) },
+      lead: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    return { prisma, service: new LeadsService(prisma as never) };
+  }
+
+  it.each(["lojista", "funcionario"])(
+    "%s recebe STORE_DOES_NOT_BUY e nada é gravado",
+    async (role) => {
+      const { prisma, service } = servicoComAnuncio();
+      const loja = { id: "u-loja", storeId: "s1", role, plan: "free" } as never;
+
+      await expect(service.track(loja, "v1", { type: "view" })).rejects.toMatchObject({
+        response: { code: "STORE_DOES_NOT_BUY" },
+      });
+      expect(prisma.listing.findFirst).not.toHaveBeenCalled();
+    },
+  );
+
+  it("admin olhando a vitrine não vira interessado", async () => {
+    const { prisma, service } = servicoComAnuncio();
+    const admin = { id: "u-admin", storeId: null, role: "admin", plan: "free" } as never;
+
+    await expect(service.track(admin, "v1", { type: "view" })).resolves.toBeUndefined();
+    expect(prisma.listing.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("revendedor segue contando como interessado", async () => {
+    const { prisma, service } = servicoComAnuncio();
+
+    await service.track(semLoja, "v1", { type: "view" }).catch(() => undefined);
+    expect(prisma.listing.findFirst).toHaveBeenCalled();
+  });
+});

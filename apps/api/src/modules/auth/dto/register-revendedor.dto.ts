@@ -1,9 +1,10 @@
 /**
  * RegisterRevendedorDto
  *
- * Exige verificação dupla (email + phone) + CPF válido.
+ * Exige verificação dupla (email + phone) + CPF válido + o aceite dos termos e da privacidade.
  */
 import {
+  Equals,
   IsEmail,
   IsOptional,
   IsString,
@@ -47,4 +48,8 @@ export class RegisterRevendedorDto {
   @IsString()
   @MinLength(20, { message: "Token de verificação de telefone inválido" })
   phoneVerificationToken?: string;
+
+  /** Aceite dos termos de uso e da política de privacidade (o cadastro grava a data em termsAcceptedAt). */
+  @Equals(true, { message: "É preciso aceitar os termos de uso e a política de privacidade." })
+  acceptTerms!: boolean;
 }

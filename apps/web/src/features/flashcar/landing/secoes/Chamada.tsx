@@ -24,7 +24,7 @@ export function Chamada(): JSX.Element {
             <span className="cta-l rv fc-cta-cta6">garimpar?</span>
           </h2>
           <Link className="lv-brilho cta-btn rv fc-cta-lv7" href="/cadastro">
-            Cadastre sua loja
+            Criar conta
             <span className="lv-brilho-f" aria-hidden="true" />
           </Link>
         </div>
