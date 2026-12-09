@@ -1,26 +1,49 @@
 /**
- * /convite/[token]
+ * /convite/[token] — o funcionário aceita o convite da loja e cria a conta.
  *
- * Página pública pra funcionário aceitar o convite.
+ * Visual: "Convite do funcionário · A · Vitrine" (quadro, 08/12) — a moldura do login e do cadastro
+ * (AuthFlashcar, compacta no celular) com o formulário no branco: o selo "Convite da <loja>", o título
+ * "Entre pra equipe da <loja>", o e-mail do convite com cadeado (não muda), nome, senha e repetir a
+ * senha. Sem subtítulos.
  *
- * Fluxo:
- *  1. Lê token da URL
- *  2. GET /employees/invite/:token → email + storeName + expiresAt
- *  3. Mostra form: nome + senha (com confirmação) + telefone (opcional)
- *  4. POST /employees/invite/:token → cria senha e ativa conta
- *  5. Redireciona pra /login com query ?activated=1
+ * Fluxo (o mesmo de antes): GET /employees/invite/:token → e-mail + loja; POST /employees/invite/:token
+ * com nome e senha → conta ativada → /login?activated=1. Convite inválido, vencido ou já usado mostra o
+ * erro do backend e o caminho pro login.
+ * A11y: <label> em cada campo, olhinho com aria-label/aria-pressed, erros com role="alert".
  */
 "use client";
 
-import { AlertCircle, CheckCircle2, Mail } from "lucide-react";
-import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import type { InviteInfoResponse } from "@radar/types";
-import { BrandLogo, Button, FormField, Input, PasswordInput, Skeleton } from "@radar/ui";
 
+import { AuthFlashcar } from "@/features/flashcar/components/AuthFlashcar";
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { toFriendlyError } from "@/lib/error-messages";
 import { employeesApi } from "@/lib/employees-api";
+
+function Olho({ fechado }: { fechado: boolean }): JSX.Element {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M1.8 12C3.9 7.9 7.6 5 12 5s8.1 2.9 10.2 7c-2.1 4.1-5.8 7-10.2 7s-8.1-2.9-10.2-7z"
+        fill="#F3A9A6"
+      />
+      <path d="M8.4 12a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0z" fill="#B32424" />
+      {fechado && (
+        <path
+          d="M3.5 3.5L20.5 20.5"
+          fill="none"
+          stroke="#B32424"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
+  );
+}
 
 export default function ConvitePage(): JSX.Element {
   const params = useParams<{ token: string }>();
@@ -34,6 +57,8 @@ export default function ConvitePage(): JSX.Element {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [verSenha, setVerSenha] = useState(false);
+  const [verConfirma, setVerConfirma] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [activated, setActivated] = useState(false);
@@ -60,15 +85,13 @@ export default function ConvitePage(): JSX.Element {
   const confirmOk = password === confirm;
   const canSave = nameOk && passwordOk && confirmOk && !saving;
 
-  const onSubmit = async (): Promise<void> => {
+  const onSubmit = async (e?: React.FormEvent): Promise<void> => {
+    e?.preventDefault();
     if (!canSave) return;
     setSaveError(null);
     setSaving(true);
     try {
-      await employeesApi.acceptInvite(token, {
-        name: name.trim(),
-        password,
-      });
+      await employeesApi.acceptInvite(token, { name: name.trim(), password });
       setActivated(true);
       setTimeout(() => {
         router.replace("/login?activated=1");
@@ -80,126 +103,170 @@ export default function ConvitePage(): JSX.Element {
   };
 
   return (
-    <div className="convite-wrap">
-      <div className="convite-card">
-        <div className="convite-brand">
-          <BrandLogo height={32} />
+    <AuthFlashcar compacto>
+      {loading ? (
+        <div className="fc-form" aria-busy="true">
+          <span className="fc-convite-esqueleto" aria-hidden="true" />
         </div>
-
-        {loading && (
-          <>
-            <Skeleton width="60%" height="28px" />
-            <div style={{ height: 12 }} />
-            <Skeleton height="16px" />
-            <div style={{ height: 24 }} />
-            <Skeleton height="48px" />
-            <div style={{ height: 12 }} />
-            <Skeleton height="48px" />
-          </>
-        )}
-
-        {!loading && loadError && (
-          <div className="convite-error-state">
-            <AlertCircle size={32} className="convite-error-icon" />
-            <h1>Convite inválido</h1>
-            <p>{loadError}</p>
-            <Button variant="primary" onClick={() => router.replace("/login")}>
-              Ir pra login
-            </Button>
+      ) : loadError || !info ? (
+        <div className="fc-form fc-convite-estado">
+          <h1 className="fc-titulo">Esse convite não vale mais</h1>
+          <div className="auth-error" role="alert">
+            <span>{loadError ?? "Convite inválido ou expirado."}</span>
           </div>
-        )}
+          <Link href="/login" className="fc-botao lv-brilho">
+            Ir pro login
+            <span className="lv-brilho-f" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : activated ? (
+        <div className="fc-form fc-convite-estado" role="status">
+          <span className="fc-convite-ok" aria-hidden="true">
+            <svg width="64" height="64" viewBox="0 0 24 24">
+              <path
+                d="M5 12.5l4.5 4.5L19 7.5"
+                fill="none"
+                stroke="#121212"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <h1 className="fc-titulo">Conta ativada!</h1>
+          <Link href="/login?activated=1" className="fc-botao lv-brilho">
+            Entrar agora
+            <span className="lv-brilho-f" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : (
+        <form className="fc-form" onSubmit={(e) => void onSubmit(e)} noValidate>
+          <span className="fc-convite-chip">
+            <IconeDuo nome="loja" tamanho={18} tom="amarelo" />
+            Convite da {info.storeName}
+          </span>
+          <h1 className="fc-titulo">Entre pra equipe da {info.storeName}</h1>
 
-        {!loading && info && activated && (
-          <div className="convite-success">
-            <div className="convite-success-icon">
-              <CheckCircle2 size={48} />
+          <div className="fc-campo">
+            <label className="fc-rotulo" htmlFor="convite-email">
+              E-mail
+            </label>
+            <div className="fc-caixa fc-caixa-travada">
+              <input id="convite-email" type="email" value={info.email} readOnly />
+              <span className="fc-cadeado" title="Vem do convite" aria-hidden="true">
+                <IconeDuo nome="cadeado" tamanho={20} tom="cinza" />
+              </span>
             </div>
-            <h1>Conta ativada!</h1>
-            <p>Redirecionando pra login...</p>
           </div>
-        )}
 
-        {!loading && info && !activated && (
-          <>
-            <h1 className="convite-title">Você foi convidado</h1>
-            <p className="convite-sub">
-              <strong>{info.storeName}</strong> convidou você pra fazer parte da equipe.
-            </p>
-            <div className="convite-email">
-              <Mail size={16} />
-              <span>{info.email}</span>
-            </div>
-
-            <div style={{ height: 24 }} />
-
-            <FormField label="Seu nome completo" htmlFor="convite-name">
-              <Input
-                id="convite-name"
+          <div className="fc-campo">
+            <label className="fc-rotulo" htmlFor="convite-nome">
+              Seu nome
+            </label>
+            <div className="fc-caixa">
+              <input
+                id="convite-nome"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={saving}
-                placeholder="Maria Silva"
+                placeholder="Nome e sobrenome"
                 autoComplete="name"
                 autoFocus
                 required
               />
-            </FormField>
+            </div>
+          </div>
 
-            <FormField
-              label="Crie uma senha"
-              htmlFor="convite-password"
-              hint="Mínimo 8 caracteres."
-            >
-              <PasswordInput
-                id="convite-password"
+          <div className="fc-campo">
+            <label className="fc-rotulo" htmlFor="convite-senha">
+              Crie uma senha
+            </label>
+            <div className="fc-caixa">
+              <input
+                id="convite-senha"
+                type={verSenha ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={saving}
+                placeholder="Sua senha nova"
                 autoComplete="new-password"
-                placeholder="••••••••"
+                aria-describedby="convite-senha-dica"
                 required
               />
-            </FormField>
+              <button
+                type="button"
+                className="fc-olho"
+                onClick={() => setVerSenha((v) => !v)}
+                aria-label={verSenha ? "Esconder senha" : "Mostrar senha"}
+                aria-pressed={verSenha}
+              >
+                <Olho fechado={verSenha} />
+              </button>
+            </div>
+            <span id="convite-senha-dica" className="fc-dica">
+              Mínimo 8 caracteres.
+            </span>
+          </div>
 
-            <FormField label="Confirme a senha" htmlFor="convite-confirm">
-              <PasswordInput
-                id="convite-confirm"
+          <div className="fc-campo">
+            <label className="fc-rotulo" htmlFor="convite-confirma">
+              Repita a senha
+            </label>
+            <div className={`fc-caixa${confirm.length > 0 && !confirmOk ? " com-erro" : ""}`}>
+              <input
+                id="convite-confirma"
+                type={verConfirma ? "text" : "password"}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") void onSubmit();
-                }}
                 disabled={saving}
+                placeholder="Repita a senha"
                 autoComplete="new-password"
-                placeholder="••••••••"
+                aria-invalid={confirm.length > 0 && !confirmOk}
+                aria-describedby={
+                  confirm.length > 0 && !confirmOk ? "convite-confirma-erro" : undefined
+                }
                 required
               />
-              {confirm.length > 0 && !confirmOk && (
-                <div className="form-hint error">As senhas não coincidem.</div>
-              )}
-            </FormField>
-
-            {saveError && (
-              <div key={saveError} className="auth-error" role="alert" style={{ marginTop: 12 }}>
-                <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-                <span>{saveError}</span>
-              </div>
-            )}
-
-            <div style={{ marginTop: 20 }}>
-              <Button
-                variant="primary"
-                onClick={onSubmit}
-                disabled={!canSave}
-                loading={saving}
-                block
+              <button
+                type="button"
+                className="fc-olho"
+                onClick={() => setVerConfirma((v) => !v)}
+                aria-label={verConfirma ? "Esconder senha" : "Mostrar senha"}
+                aria-pressed={verConfirma}
               >
-                {saving ? "Ativando conta..." : "Ativar conta"}
-              </Button>
+                <Olho fechado={verConfirma} />
+              </button>
             </div>
-          </>
-        )}
-      </div>
-    </div>
+            {confirm.length > 0 && !confirmOk && (
+              <span id="convite-confirma-erro" className="fc-erro-campo">
+                As senhas não são iguais.
+              </span>
+            )}
+          </div>
+
+          {saveError && (
+            <div key={saveError} className="auth-error" role="alert">
+              <span>{saveError}</span>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="fc-botao lv-brilho"
+            disabled={!canSave}
+            aria-busy={saving || undefined}
+          >
+            {saving ? "Ativando…" : "Ativar minha conta"}
+            <span className="lv-brilho-f" aria-hidden="true" />
+          </button>
+          <p className="fc-rodape-form">
+            Já tem conta?{" "}
+            <Link href="/login" className="fc-link">
+              Entrar
+            </Link>
+          </p>
+        </form>
+      )}
+    </AuthFlashcar>
   );
 }

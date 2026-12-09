@@ -3,8 +3,8 @@
  *
  * Propósito: estilo da marca Flashcar (landing, login e cadastro) — cores do manual, Open Sans,
  *   respiro, versões de celular/tablet e as animações.
- * Contexto: importado pelo FlashcarLanding e pelo AuthFlashcar; tudo preso em .fc-landing / .fc-auth
- *   para não vazar no resto do app (e as animações com prefixo fc-).
+ * Contexto: importado pelo FlashcarLanding, pelo AuthFlashcar e pela PaginaErro (404 e erro); tudo preso
+ *   em .fc-landing / .fc-auth / .fc-erro para não vazar no resto do app (e as animações com prefixo fc-).
  * Origem: portado do canvas de design "Flashcar · 3 design systems" (quadros Landing final, Login 1,
  *   Cadastro). As classes fc-<seção>-<n> guardam as medidas de cada peça do desenho.
  * A11y: "reduzir movimento" desliga as entradas e os efeitos (@media prefers-reduced-motion).
@@ -3078,15 +3078,124 @@
 .fc-auth .fc-botao:disabled .lv-brilho-f {
   display: none;
 }
+/* ── convite do funcionário (/convite/[token]) — "Convite · A · Vitrine" (08/12) ── */
+.fc-auth .fc-convite-chip {
+  align-self: flex-start;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  margin-bottom: -8px;
+}
+.fc-auth .fc-caixa-travada input {
+  color: #3d3d3d;
+  cursor: default;
+}
+.fc-auth .fc-caixa-travada:focus-within {
+  background: var(--fc-areia);
+  border-color: var(--fc-areia);
+}
+.fc-auth .fc-cadeado {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-auth .fc-dica {
+  font-size: 13px;
+  color: #6b6b6b;
+}
+.fc-auth .fc-caixa.com-erro {
+  background: var(--fc-branco);
+  border-color: var(--fc-vermelho-texto);
+}
+.fc-auth .fc-erro-campo {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fc-vermelho-texto);
+}
+.fc-auth .fc-convite-estado {
+  align-items: flex-start;
+}
+.fc-auth .fc-convite-estado .fc-botao {
+  align-self: stretch;
+  text-decoration: none;
+}
+.fc-auth .fc-convite-ok {
+  width: 120px;
+  height: 120px;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-auth .fc-convite-esqueleto {
+  display: block;
+  height: 420px;
+  border-radius: 24px;
+  background: var(--fc-areia);
+}
 .fc-auth .fc-rodape-form {
   margin: 0;
   text-align: center;
   font-size: 15px;
   color: #3d3d3d;
 }
-.fc-auth .auth-error {
-  border-radius: 14px;
-  font-size: 14px;
+/* aviso de erro no padrão da marca: caixa rosada inteira (sem a barra do lado),
+   ícone de duas cores da iconografia e texto vermelho forte */
+.fc-auth .auth-error,
+.fc-auth .cnpj-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px 14px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: #fce9e8;
+  color: #b32424;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.fc-auth .auth-error::before,
+.fc-auth .cnpj-error::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z' fill='%23F3A9A6'/><path d='M10.6 16.8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z' fill='%23B32424'/><path d='M12 7.2v6' fill='none' stroke='%23B32424' stroke-width='2.4' stroke-linecap='round'/></svg>")
+    center / contain no-repeat;
+}
+.fc-auth .auth-error > svg,
+.fc-auth .cnpj-error > .ic {
+  display: none;
+}
+/* aviso que não é erro (ex.: sessão expirada): areia e texto escuro */
+.fc-auth .auth-error[role="status"] {
+  background: #f5f4f1;
+  color: #121212;
+}
+.fc-auth .cnpj-error {
+  align-items: flex-start;
+}
+.fc-auth .cnpj-error-title {
+  color: #b32424;
+  font-weight: 800;
+}
+.fc-auth .cnpj-error-msg {
+  margin-top: 2px;
+  color: #3d3d3d;
+  font-weight: 600;
 }
 .fc-tema .modal-card {
   font-family: var(--fc-fonte);
@@ -3338,9 +3447,6 @@
   border-radius: 0;
   font-size: 13px;
 }
-.fc-auth .cnpj-error {
-  border-radius: 16px;
-}
 
 /* entradas */
 @media (prefers-reduced-motion: no-preference) {
@@ -3450,6 +3556,453 @@
   .fc-auth .otp-input {
     width: 46px;
     height: 56px;
+    font-size: 22px;
+  }
+}
+
+/* ── página de erro (404 e "Algo deu errado"): desenho "Página de erro · A · Fora do radar" ──
+   Celular primeiro: logo, radar, título e os botões empilhados. Tablet: tudo centrado.
+   Computador (1024+): título e botões à esquerda, o radar à direita. */
+.fc-erro {
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 16px 20px 28px;
+  background: var(--fc-vermelho);
+  color: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+}
+.fc-erro .fc-erro-logo {
+  align-self: flex-start;
+  display: block;
+  border-radius: 6px;
+}
+.fc-erro .fc-erro-logo:focus-visible {
+  outline: 3px solid var(--fc-amarelo);
+  outline-offset: 3px;
+}
+.fc-erro .fc-erro-logo-img {
+  display: block;
+  height: 40px;
+  width: auto;
+}
+.fc-erro .fc-erro-meio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding-top: 28px;
+}
+.fc-erro .fc-erro-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.fc-erro .fc-erro-titulo {
+  margin: 0;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 40px;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+.fc-erro .fc-erro-botoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fc-erro .fc-erro-botao {
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fc-erro .fc-erro-botao:hover {
+  transform: translateY(-2px);
+}
+.fc-erro .fc-erro-botao:focus-visible {
+  outline: 3px solid var(--fc-branco);
+  outline-offset: 3px;
+}
+.fc-erro .fc-erro-botao-linha {
+  background: transparent;
+  color: var(--fc-branco);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+}
+.fc-erro .fc-erro-radar {
+  order: -1;
+  align-self: center;
+  position: relative;
+  width: min(300px, 78vw);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #b32424;
+  overflow: hidden;
+  box-shadow: 0 0 0 10px rgba(179, 36, 36, 0.35);
+  container-type: inline-size;
+}
+.fc-erro .fc-erro-anel {
+  position: absolute;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+}
+.fc-erro .fc-erro-anel-1 {
+  inset: 0;
+}
+.fc-erro .fc-erro-anel-2 {
+  inset: 16.5%;
+}
+.fc-erro .fc-erro-anel-3 {
+  inset: 33%;
+}
+.fc-erro .fc-erro-cruz-v {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.fc-erro .fc-erro-cruz-h {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.fc-erro .fc-erro-varre {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(252, 230, 30, 0.5),
+    rgba(252, 230, 30, 0) 80deg,
+    rgba(252, 230, 30, 0) 360deg
+  );
+}
+.fc-erro .fc-erro-blip {
+  position: absolute;
+  width: 44px;
+  width: clamp(42px, 12.2cqw, 68px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.fc-erro .fc-erro-onda {
+  position: absolute;
+  inset: -9px;
+  border-radius: 999px;
+  border: 2px solid rgba(252, 230, 30, 0.75);
+}
+.fc-erro .fc-erro-blip-foto {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 3px solid var(--fc-amarelo);
+  background: var(--fc-branco);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-erro .fc-erro-blip-foto img {
+  display: block;
+  width: 122%;
+  height: auto;
+  max-width: none;
+}
+.fc-erro .fc-erro-marca {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  padding-right: 0.06em;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 76px;
+  font-size: 24.3cqw;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  color: var(--fc-branco);
+}
+/* marca com mais de 3 letras ("Ops!") fica um pouco menor pra não encostar nos carros */
+.fc-erro .fc-erro-marca-longa {
+  font-size: 62px;
+  font-size: 20cqw;
+}
+@media (min-width: 640px) {
+  .fc-erro {
+    padding: 32px 48px 48px;
+  }
+  .fc-erro .fc-erro-meio {
+    justify-content: center;
+    gap: 40px;
+    padding-top: 0;
+  }
+  .fc-erro .fc-erro-txt {
+    align-items: center;
+    text-align: center;
+  }
+  .fc-erro .fc-erro-titulo {
+    font-size: 56px;
+  }
+  .fc-erro .fc-erro-botoes {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+  .fc-erro .fc-erro-radar {
+    width: 360px;
+  }
+}
+@media (min-width: 1024px) {
+  .fc-erro {
+    padding: 40px 72px 64px;
+  }
+  .fc-erro .fc-erro-logo-img {
+    height: 52px;
+  }
+  .fc-erro .fc-erro-meio {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 64px;
+  }
+  .fc-erro .fc-erro-txt {
+    align-items: flex-start;
+    text-align: left;
+    gap: 36px;
+    max-width: 600px;
+  }
+  .fc-erro .fc-erro-titulo {
+    font-size: clamp(56px, 5.8vw, 84px);
+  }
+  .fc-erro .fc-erro-botoes {
+    justify-content: flex-start;
+  }
+  .fc-erro .fc-erro-radar {
+    order: 0;
+    width: clamp(340px, min(40vw, 100vh - 200px), 560px);
+    box-shadow: 0 0 0 18px rgba(179, 36, 36, 0.35);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fc-erro .fc-erro-varre {
+    animation: fc-erro-gira 4s linear infinite;
+  }
+  .fc-erro .fc-erro-onda {
+    animation: fc-erro-onda 2.4s ease-out infinite both;
+  }
+}
+@keyframes fc-erro-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fc-erro-onda {
+  0% {
+    opacity: 0.9;
+    scale: 0.75;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    scale: 1.45;
+  }
+}
+
+/* ── o carro do link compartilhado (/v/[id]) na vitrine do login: desenho "Link do carro · C ·
+   Login com o carro". O card segue o card A do Radar; sol e órbita só no computador. ── */
+.fc-auth .fc-carro {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding-bottom: 24px;
+}
+.fc-auth .fc-carro-sol,
+.fc-auth .fc-carro-orbita {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  translate: -50% -52%;
+  border-radius: 999px;
+}
+.fc-auth .fc-carro-sol {
+  width: min(540px, 62vh);
+  background:
+    radial-gradient(circle, rgba(220, 59, 59, 0.22) 1.6px, transparent 2.2px) 0 0 / 18px 18px,
+    var(--fc-amarelo);
+}
+.fc-auth .fc-carro-orbita {
+  width: min(600px, 70vh);
+  box-sizing: border-box;
+  border: 2px dotted rgba(255, 255, 255, 0.45);
+}
+.fc-auth .fc-carro-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  rotate: -2deg;
+}
+.fc-auth .fc-carro-card {
+  position: relative;
+  width: min(440px, 100%);
+  height: clamp(300px, calc(100vh - 360px), 400px);
+  border-radius: 28px;
+  overflow: hidden;
+  background: #e3e0d9;
+  color: var(--fc-tinta);
+  box-shadow: 0 30px 60px rgba(18, 18, 18, 0.16);
+  rotate: -3deg;
+}
+.fc-auth .fc-carro-foto {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 70%;
+  object-fit: cover;
+}
+.fc-auth .fc-carro-sem-foto {
+  background: #d8d4cc;
+}
+.fc-auth .fc-carro-etiqueta {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  padding: 4px 12px 4px 22px;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.fc-auth .fc-carro-ficha {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  box-sizing: border-box;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fc-auth .fc-carro-nome {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fc-auth .fc-carro-linha {
+  font-size: 14px;
+  color: #6b6b6b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fc-auth .fc-carro-preco {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 4px;
+}
+.fc-auth .fc-carro-preco strong {
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.fc-auth .fc-carro-preco s {
+  font-size: 14px;
+  color: #6b6b6b;
+  white-space: nowrap;
+}
+/* enquanto confere se a pessoa já entrou (quem entrou vai direto pro anúncio) */
+.fc-auth .fc-abrindo {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #6b6b6b;
+}
+@container (max-width: 900px) {
+  .fc-auth .fc-carro {
+    padding: 12px 0 0;
+    gap: 14px;
+  }
+  .fc-auth .fc-carro-sol,
+  .fc-auth .fc-carro-orbita {
+    display: none;
+  }
+  .fc-auth .fc-carro-card {
+    width: min(300px, 100%);
+    height: 300px;
+    border-radius: 24px;
+  }
+  .fc-auth .fc-carro-etiqueta {
+    top: 14px;
+    left: 14px;
+    font-size: 14px;
+  }
+  .fc-auth .fc-carro-ficha {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 12px 14px;
+    gap: 2px;
+    border-radius: 16px;
+  }
+  .fc-auth .fc-carro-nome {
+    font-size: 17px;
+  }
+  .fc-auth .fc-carro-linha {
+    font-size: 13px;
+  }
+  .fc-auth .fc-carro-preco strong {
     font-size: 22px;
   }
 }

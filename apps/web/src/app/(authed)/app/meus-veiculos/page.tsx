@@ -3,30 +3,41 @@
  *
  * Lojista e funcionário veem todos os veículos da loja. O lojista pode
  * aprovar inline os que estão PENDING (cadastrados por funcionários).
+ *
+ * Visual da Flashcar, desenho aprovado "Meus veículos · A · Vitrine da loja": topo próprio (o
+ * layout pede semCabecalho), a vitrine (radar vermelho com os carros no ar + cartão preto das
+ * visualizações; VitrineLoja), filtros por situação com a contagem, busca nos anúncios (filtra a
+ * lista já carregada) e a grade de cards (CardVendedor). A lógica (carregar, aprovar, pausar,
+ * vender, excluir) é a de antes.
  */
 "use client";
 
 export const dynamic = "force-dynamic";
 
-import { AlertCircle, Car, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, Car, Plus, RotateCcw, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { VehicleListItem } from "@radar/types";
-import { Button, ConfirmModal, EmptyState, Skeleton } from "@radar/ui";
+import { ConfirmModal, EmptyState } from "@radar/ui";
 
+import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { toFriendlyError } from "@/lib/error-messages";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { vehiclesApi } from "../cadastrar-veiculo/_wizard/vehicles-api";
-import { VehicleCard } from "./_components/VehicleCard";
+import { CardVendedor } from "./_components/CardVendedor";
+import { VitrineLoja, type FiltroSituacao } from "./_components/VitrineLoja";
 
-type StatusFilter = "all" | "ACTIVE" | "PENDING" | "SOLD";
+type StatusFilter = "all" | FiltroSituacao;
 
 const FILTERS: { key: StatusFilter; label: string }[] = [
   { key: "all", label: "Todos" },
-  { key: "ACTIVE", label: "Ativos" },
-  { key: "PENDING", label: "Aguardando aprovação" },
+  { key: "ACTIVE", label: "No ar" },
+  { key: "PENDING", label: "Aguardando" },
+  { key: "INACTIVE", label: "Pausados" },
   { key: "SOLD", label: "Vendidos" },
 ];
 
@@ -39,6 +50,7 @@ export default function MeusVeiculosPage(): JSX.Element {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<StatusFilter>("all");
+  const [busca, setBusca] = useState("");
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<VehicleListItem | null>(null);
@@ -120,7 +132,14 @@ export default function MeusVeiculosPage(): JSX.Element {
     }
   };
 
-  const filtered = vehicles?.filter((v) => (filter === "all" ? true : v.status === filter)) ?? [];
+  // Busca: só filtra o que já veio (marca, modelo e versão); não chama a API.
+  const termo = busca.trim().toLowerCase();
+  const filtered =
+    vehicles?.filter(
+      (v) =>
+        (filter === "all" || v.status === filter) &&
+        (!termo || `${v.brand} ${v.model} ${v.version}`.toLowerCase().includes(termo)),
+    ) ?? [];
 
   // Contagem por filtro: "all" = total; demais = veículos naquele status.
   const countFor = (key: StatusFilter): number => {
@@ -129,69 +148,110 @@ export default function MeusVeiculosPage(): JSX.Element {
     return vehicles.filter((v) => v.status === key).length;
   };
 
+  // Os atalhos da vitrine filtram a grade e levam até ela.
+  const filtrarPelaVitrine = (f: FiltroSituacao): void => {
+    setFilter(f);
+    setBusca("");
+    document
+      .getElementById("seus-anuncios")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
-    <div className="page-wrap">
-      <header className="vlist-header vlist-header-end">
-        <Button variant="primary" icon={Plus} onClick={() => router.push("/app/cadastrar-veiculo")}>
+    <div className="mv">
+      <div className="mv-cab">
+        <div className="mv-cab-txt">
+          <h1 className="pn-h1">Meus veículos</h1>
+        </div>
+        <Link href="/app/cadastrar-veiculo" className="mv-novo">
+          <IconeDuo nome="plus" tamanho={20} tom="fav" />
           Cadastrar veículo
-        </Button>
-      </header>
+        </Link>
+        <BotaoAvisos className="pn-so-computador" />
+      </div>
 
-      {/* Filtros */}
-      {!loading && vehicles && vehicles.length > 0 && (
-        <div className="vlist-filters">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              className={`vlist-filter${filter === f.key ? " on" : ""}`}
-              onClick={() => setFilter(f.key)}
-            >
-              {f.label} ({countFor(f.key)})
-            </button>
-          ))}
-        </div>
-      )}
-
-      {loading && (
-        <div className="vlist-grid">
-          <Skeleton height="320px" />
-          <Skeleton height="320px" />
-          <Skeleton height="320px" />
-        </div>
-      )}
-
-      {!loading && error && (
-        <div className="auth-error" role="alert">
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {!loading && !error && vehicles && vehicles.length === 0 && (
+      {loading ? (
+        <>
+          <div className="rd-topo" aria-hidden="true">
+            <span className="mv-esq-bloco vermelho" />
+            <span className="mv-esq-bloco" />
+          </div>
+          <div className="mv-grade" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="pv-card pv-esq">
+                <div className="pv-foto" />
+                <div className="pv-ficha">
+                  <span className="pv-esq-linha pv-esq-media" />
+                  <span className="pv-esq-linha pv-esq-longa" />
+                  <span className="pv-esq-linha pv-esq-preco" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : error ? (
+        <EmptyState
+          icon={AlertCircle}
+          title="Não foi possível carregar seus veículos"
+          description={error}
+          cta={{ label: "Tentar novamente", onClick: () => void load(), icon: RotateCcw }}
+        />
+      ) : !vehicles || vehicles.length === 0 ? (
         <EmptyState
           icon={Car}
           title="Você ainda não tem veículos cadastrados"
           description="Cadastre seu primeiro veículo com fotos, ficha técnica e preço. Ele aparece aqui pra você gerenciar."
-          action={
-            <Button
-              variant="primary"
-              icon={Plus}
-              onClick={() => router.push("/app/cadastrar-veiculo")}
-            >
-              Cadastrar veículo
-            </Button>
-          }
+          cta={{
+            label: "Cadastrar veículo",
+            onClick: () => router.push("/app/cadastrar-veiculo"),
+            icon: Plus,
+          }}
         />
-      )}
-
-      {!loading && !error && vehicles && vehicles.length > 0 && (
+      ) : (
         <>
+          <VitrineLoja
+            veiculos={vehicles}
+            podeAprovar={canApprove}
+            onFiltrar={filtrarPelaVitrine}
+            linkVisitas="/app/leads"
+          />
+
+          <div className="mv-secao" id="seus-anuncios">
+            <h2 className="pn-h2">Seus anúncios</h2>
+            <div className="mv-filtros" role="group" aria-label="Filtrar por situação">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  className={`mv-filtro${filter === f.key ? " on" : ""}`}
+                  aria-pressed={filter === f.key}
+                  onClick={() => setFilter(f.key)}
+                >
+                  {f.label}
+                  <span className="mv-conta">{countFor(f.key)}</span>
+                </button>
+              ))}
+            </div>
+            <label className="rd-busca mv-busca">
+              <IconeDuo nome="search" tamanho={20} />
+              <input
+                type="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar nos seus anúncios"
+                aria-label="Buscar nos seus anúncios"
+              />
+            </label>
+          </div>
+
           {filtered.length === 0 ? (
-            <div className="vlist-empty-filter muted">Nenhum veículo nesse filtro.</div>
+            <p className="mv-vazio">
+              {termo ? `Nenhum anúncio com “${busca.trim()}”.` : "Nenhum veículo nesse filtro."}
+            </p>
           ) : (
-            <div className="vlist-grid">
+            <div className="mv-grade">
               {filtered.map((v) => (
-                <VehicleCard
+                <CardVendedor
                   key={v.id}
                   vehicle={v}
                   canApprove={canApprove}
@@ -208,6 +268,7 @@ export default function MeusVeiculosPage(): JSX.Element {
           )}
         </>
       )}
+
       <ConfirmModal
         open={!!deleteTarget}
         title="Excluir veículo?"

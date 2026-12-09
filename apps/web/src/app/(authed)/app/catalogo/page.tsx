@@ -1,35 +1,24 @@
 /**
- * /app/catalogo — Catálogo público (vitrine de descoberta).
+ * /app/catalogo — o Radar (catálogo do mercado no painel da Flashcar).
  *
- * Lista veículos ACTIVE de TODAS as lojas. Filtros completos, ordenação
- * (relevância/preço/recente), paginação enumerada (40/página), Radar de
- * Oportunidades no topo e cards clicáveis que levam ao detalhe (4.6).
+ * Lista veículos ACTIVE de TODAS as lojas. Filtros completos (gaveta "Ajustar"), ordenação
+ * (relevância/preço/recente), grade ou lista, paginação enumerada (40/página), o radar vermelho
+ * com as oportunidades no topo e cards clicáveis que levam ao detalhe (4.6).
+ * Visual: desenho aprovado "Painel · A refinado · com o menu do C" (canvas da Flashcar); a lógica
+ * de busca, filtros e paginação é a mesma do catálogo antigo.
  */
 "use client";
 
 export const dynamic = "force-dynamic";
 
-import {
-  AlertCircle,
-  ArrowDownWideNarrow,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Flame,
-  LayoutGrid,
-  List,
-  RotateCcw,
-  Search,
-  SlidersHorizontal,
-  X,
-  Zap,
-} from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { AlertCircle, ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { CatalogResponse, CatalogSort } from "@radar/types";
-import { EmptyState, Skeleton } from "@radar/ui";
+import { EmptyState } from "@radar/ui";
 
+import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { toFriendlyError } from "@/lib/error-messages";
 
 import { catalogApi } from "./_lib/catalog-api";
@@ -40,21 +29,19 @@ import {
   toApiFilters,
   type FilterFormState,
 } from "./_components/CatalogFilterRail";
+import { RadarHero, type FiltroAtivo } from "./_components/RadarHero";
+import { RadarOrdem, type OpcaoOrdem } from "./_components/RadarOrdem";
 
 const PAGE_SIZE = 40;
 
-const SORTS: { id: CatalogSort; label: string; hint?: string }[] = [
+const SORTS: OpcaoOrdem[] = [
   { id: "relevance", label: "Relevância", hint: "Radar Score" },
   { id: "price_asc", label: "Menor preço" },
   { id: "price_desc", label: "Maior preço" },
   { id: "recent", label: "Mais recentes" },
 ];
 
-const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
-
 export default function CatalogPage() {
-  const router = useRouter();
-
   const [filters, setFilters] = useState<FilterFormState>(EMPTY_FILTERS);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<CatalogSort>("relevance");
@@ -65,8 +52,9 @@ export default function CatalogPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [sortOpen, setSortOpen] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const avisoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setFilter = useCallback(
     <K extends keyof FilterFormState>(key: K, value: FilterFormState[K]) => {
@@ -108,13 +96,27 @@ export default function CatalogPage() {
     return () => clearTimeout(t);
   }, [load]);
 
+  useEffect(
+    () => () => {
+      if (avisoTimer.current) clearTimeout(avisoTimer.current);
+    },
+    [],
+  );
+
+  // Favoritos ainda não existe no sistema: o coração avisa em vez de fingir que salvou.
+  const avisarFavoritos = useCallback(() => {
+    setAviso("Favoritos abre em breve.");
+    if (avisoTimer.current) clearTimeout(avisoTimer.current);
+    avisoTimer.current = setTimeout(() => setAviso(null), 2600);
+  }, []);
+
   const facets = data?.facets ?? null;
   const opportunities = data?.opportunities ?? [];
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
 
   const activeChips = useMemo(() => {
-    const chips: { key: string; label: string; clear: () => void }[] = [];
+    const chips: FiltroAtivo[] = [];
     const add = (key: string, label: string, clear: () => void) =>
       chips.push({ key, label, clear });
     if (filters.brand) add("brand", filters.brand, () => setFilter("brand", ""));
@@ -143,216 +145,122 @@ export default function CatalogPage() {
     return chips;
   }, [filters, setFilter]);
 
-  const activeCount = activeChips.length;
-
-  const sortLabel = SORTS.find((s) => s.id === sort)?.label ?? "Relevância";
+  const grade = `rd-grade${view === "list" ? " lista" : ""}`;
 
   return (
-    <div className="page-wrap catalog">
-      {/* Busca */}
-      <div className="catalog-search">
-        <Search size={18} />
-        <input
-          className="inp"
-          placeholder="Buscar marca, modelo ou versão..."
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
+    <div className="rd">
+      <div className="rd-cab">
+        <div className="rd-cab-txt">
+          <h1 className="pn-h1">Radar</h1>
+          <button type="button" className="rd-atualizar" onClick={load}>
+            <span className={`rd-vivo${loading ? " girando" : ""}`} aria-hidden="true" />
+            {loading ? "Atualizando…" : "Atualizado agora"}
+          </button>
+        </div>
+        <label className="rd-busca">
+          <IconeDuo nome="search" tamanho={20} />
+          <input
+            type="search"
+            aria-label="Buscar carro"
+            placeholder="Buscar marca, modelo ou versão"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <BotaoAvisos className="rd-sino" />
+      </div>
+
+      <RadarHero
+        total={total}
+        carregando={loading && !data}
+        oportunidades={opportunities}
+        chips={activeChips}
+        onLimpar={resetFilters}
+        onAjustar={() => setDrawer(true)}
+      />
+
+      <div className="rd-secao">
+        <h2 className="pn-h2">Carros no radar</h2>
+        <RadarOrdem
+          opcoes={SORTS}
+          ordem={sort}
+          onOrdem={(s) => {
+            setSort(s);
             setPage(1);
           }}
+          vista={view}
+          onVista={setView}
         />
       </div>
 
-      {/* Radar de Oportunidades */}
-      {opportunities.length > 0 && (
-        <div className="catalog-opp">
-          <div className="catalog-opp-head">
-            <div className="catalog-opp-title">
-              <span className="catalog-opp-icon">
-                <Flame size={18} />
-              </span>
-              <div>
-                <div className="catalog-opp-h">Radar de Oportunidades</div>
-                <div className="catalog-opp-sub">Bem abaixo da FIPE — detectados pela engine</div>
+      {drawer && (
+        <>
+          <div className="catalog-drawer-back" onClick={() => setDrawer(false)} />
+          <CatalogFilterRail
+            f={filters}
+            set={setFilter}
+            reset={resetFilters}
+            facets={facets}
+            drawer
+            onClose={() => setDrawer(false)}
+          />
+        </>
+      )}
+
+      {loading ? (
+        <div className={grade} aria-busy="true">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="pv-card pv-esq" aria-hidden="true">
+              <div className="pv-foto" />
+              <div className="pv-ficha">
+                <span className="pv-esq-linha pv-esq-media" />
+                <span className="pv-esq-linha pv-esq-longa" />
+                <span className="pv-esq-linha pv-esq-preco" />
               </div>
             </div>
-            <span className="bdg catalog-opp-count">
-              <Zap size={12} />
-              {opportunities.length} agora
-            </span>
-          </div>
-          <div className="catalog-opp-row">
-            {opportunities.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                className="catalog-opp-mini"
-                onClick={() => router.push(`/app/catalogo/${v.id}`)}
-              >
-                <div className="catalog-opp-mini-head">
-                  <span className="catalog-opp-mini-title">
-                    {v.brand} {v.model}
-                  </span>
-                  <span className="catalog-opp-mini-diff">{v.diff}%</span>
-                </div>
-                <div className="catalog-opp-mini-price">R$ {brl(v.price)}</div>
-                <div className="catalog-opp-mini-sub">
-                  FIPE R$ {brl(v.fipe)} · {v.city}
-                </div>
-              </button>
+          ))}
+        </div>
+      ) : error ? (
+        <EmptyState
+          icon={AlertCircle}
+          title="Não foi possível carregar o radar"
+          description={error}
+          cta={{ label: "Tentar novamente", onClick: load, icon: RotateCcw }}
+        />
+      ) : total === 0 ? (
+        <EmptyState
+          icon={Search}
+          title="Nenhum carro no radar"
+          description="Tente ajustar ou limpar os filtros para ver mais carros."
+          cta={{ label: "Limpar filtros", onClick: resetFilters }}
+        />
+      ) : (
+        <>
+          <div className={grade}>
+            {data?.items.map((v, idx) => (
+              <CatalogCard
+                key={v.id || `locked-${idx}`}
+                v={v}
+                list={view === "list"}
+                onFavoritar={avisarFavoritos}
+              />
             ))}
           </div>
-        </div>
+
+          {data?.premium && totalPages > 1 && (
+            <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+          )}
+        </>
       )}
 
-      {/* Toolbar */}
-      <div className="catalog-toolbar">
-        <div className="catalog-count">
-          {loading ? (
-            "Carregando..."
-          ) : (
-            <>
-              <span className="catalog-count-num">{total}</span> veículos
-            </>
-          )}
-        </div>
-
-        <button className="catalog-fab" onClick={() => setDrawer(true)}>
-          <SlidersHorizontal size={16} />
-          Filtros
-          {activeCount > 0 && <span className="catalog-fab-badge">{activeCount}</span>}
-        </button>
-
-        <div className="catalog-toolbar-end">
-          <button className="icon-btn" onClick={load} title="Atualizar" aria-label="Atualizar">
-            <RotateCcw size={17} className={loading ? "catalog-spin" : ""} />
-          </button>
-
-          <div className="catalog-dd">
-            <button className="catalog-dd-btn" onClick={() => setSortOpen((v) => !v)}>
-              <ArrowDownWideNarrow size={16} />
-              {sortLabel}
-              <ChevronDown size={15} />
-            </button>
-            {sortOpen && (
-              <>
-                <div className="catalog-dd-backdrop" onClick={() => setSortOpen(false)} />
-                <div className="catalog-dd-menu">
-                  {SORTS.map((s) => (
-                    <button
-                      key={s.id}
-                      className={`catalog-dd-item${sort === s.id ? " on" : ""}`}
-                      onClick={() => {
-                        setSort(s.id);
-                        setPage(1);
-                        setSortOpen(false);
-                      }}
-                    >
-                      {s.id === "relevance" && <Zap size={15} />}
-                      {s.label}
-                      {s.hint && <span className="catalog-dd-hint">{s.hint}</span>}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="catalog-vtoggle">
-            <button
-              className={view === "grid" ? "on" : ""}
-              onClick={() => setView("grid")}
-              aria-label="Visão em grade"
-            >
-              <LayoutGrid size={17} />
-            </button>
-            <button
-              className={view === "list" ? "on" : ""}
-              onClick={() => setView("list")}
-              aria-label="Visão em lista"
-            >
-              <List size={17} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Chips ativos */}
-      {activeChips.length > 0 && (
-        <div className="catalog-chips">
-          {activeChips.map((c) => (
-            <span key={c.key} className="catalog-chip">
-              {c.label}
-              <button onClick={c.clear} aria-label={`Remover ${c.label}`}>
-                <X size={11} />
-              </button>
-            </span>
-          ))}
-          <button className="btn btn-ghost catalog-chips-clear" onClick={resetFilters}>
-            Limpar tudo
-          </button>
+      {aviso && (
+        <div className="rd-toast" role="status">
+          {aviso}
         </div>
       )}
-
-      {/* Layout: filtros + grid */}
-      <div className="catalog-main">
-        {drawer && (
-          <>
-            <div className="catalog-drawer-back" onClick={() => setDrawer(false)} />
-            <CatalogFilterRail
-              f={filters}
-              set={setFilter}
-              reset={resetFilters}
-              facets={facets}
-              drawer
-              onClose={() => setDrawer(false)}
-            />
-          </>
-        )}
-
-        <div className="catalog-results">
-          {loading ? (
-            <div className="catalog-grid">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="ccard ccard-skeleton">
-                  <Skeleton height={168} />
-                  <div className="ccard-skeleton-body">
-                    <Skeleton height={16} />
-                    <Skeleton height={12} />
-                    <Skeleton height={22} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : error ? (
-            <EmptyState
-              icon={AlertCircle}
-              title="Não foi possível carregar o catálogo"
-              description={error}
-              cta={{ label: "Tentar novamente", onClick: load, icon: RotateCcw }}
-            />
-          ) : total === 0 ? (
-            <EmptyState
-              icon={Search}
-              title="Nenhum veículo encontrado"
-              description="Tente ajustar ou limpar os filtros para ver mais resultados."
-              cta={{ label: "Limpar filtros", onClick: resetFilters }}
-            />
-          ) : (
-            <>
-              <div className={`catalog-grid${view === "list" ? " catalog-grid-list" : ""}`}>
-                {data?.items.map((v, idx) => (
-                  <CatalogCard key={v.id || `locked-${idx}`} v={v} list={view === "list"} />
-                ))}
-              </div>
-
-              {data?.premium && totalPages > 1 && (
-                <Pagination page={page} totalPages={totalPages} onChange={setPage} />
-              )}
-            </>
-          )}
-        </div>
-      </div>
     </div>
   );
 }
@@ -377,7 +285,12 @@ function Pagination({
 
   return (
     <nav className="catalog-pagination" aria-label="Paginação">
-      <button className="catalog-page-btn" onClick={() => go(page - 1)} disabled={page === 1}>
+      <button
+        className="catalog-page-btn"
+        onClick={() => go(page - 1)}
+        disabled={page === 1}
+        aria-label="Página anterior"
+      >
         <ChevronLeft size={16} />
       </button>
       {pages.map((p, i) =>
@@ -390,6 +303,7 @@ function Pagination({
             key={p}
             className={`catalog-page-btn${p === page ? " on" : ""}`}
             onClick={() => go(p)}
+            aria-current={p === page ? "page" : undefined}
           >
             {p}
           </button>
@@ -399,6 +313,7 @@ function Pagination({
         className="catalog-page-btn"
         onClick={() => go(page + 1)}
         disabled={page === totalPages}
+        aria-label="Próxima página"
       >
         <ChevronRight size={16} />
       </button>

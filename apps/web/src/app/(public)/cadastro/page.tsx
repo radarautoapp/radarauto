@@ -10,6 +10,9 @@
  * Fluxos:
  *  - Revendedor (8 steps): Tipo → Nome → CPF → Email → Verif-Email → Telefone → Verif-Phone → Senha
  *  - Lojista (10 steps): + CNPJ + Revisão antes do Nome
+ *
+ * Volta: com ?next=/app/… (ex.: o "Criar conta" do link compartilhado do carro), o botão do fim
+ * leva pra lá em vez do painel — só caminho interno (destinoSeguro).
  */
 "use client";
 
@@ -20,6 +23,7 @@ import type { CnpjLookupResponse } from "@radar/types";
 import { SuccessModal, useWizard } from "@radar/ui";
 
 import { authApi } from "@/lib/auth-api";
+import { DESTINO_PADRAO, destinoSeguro } from "@/lib/destino-seguro";
 import { toFriendlyError } from "@/lib/error-messages";
 import { isValidCpf, maskCpf, normalizeCpf } from "@/lib/cpf";
 import { AssistenteFlashcar } from "@/features/flashcar/components/AssistenteFlashcar";
@@ -48,6 +52,11 @@ import {
 
 export default function CadastroPage(): JSX.Element {
   const router = useRouter();
+  const [destino, setDestino] = useState(DESTINO_PADRAO);
+  useEffect(() => {
+    setDestino(destinoSeguro(new URLSearchParams(window.location.search).get("next")));
+  }, []);
+  const vaiProAnuncio = destino.startsWith("/app/catalogo/");
   const setSession = useAuthStore((s) => s.setSession);
 
   const [accountType, setAccountType] = useState<AccountType | null>("lojista");
@@ -335,12 +344,13 @@ export default function CadastroPage(): JSX.Element {
           open={success}
           title="Conta criada!"
           description={
-            accountType === "lojista"
-              ? "Sua loja já pode garimpar carros abaixo da FIPE. Vamos te levar para o painel."
-              : "Bem-vindo à Flashcar. Vamos te levar para o painel."
+            (accountType === "lojista"
+              ? "Sua loja já pode garimpar carros abaixo da FIPE. "
+              : "Bem-vindo à Flashcar. ") +
+            (vaiProAnuncio ? "Vamos te levar para o anúncio." : "Vamos te levar para o painel.")
           }
-          ctaLabel="Ir para o painel"
-          onCta={() => router.push("/app")}
+          ctaLabel={vaiProAnuncio ? "Ver o anúncio" : "Ir para o painel"}
+          onCta={() => router.push(destino)}
         />
       </div>
     </>

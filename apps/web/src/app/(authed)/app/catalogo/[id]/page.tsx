@@ -1,52 +1,39 @@
 /**
- * /app/catalogo/[id] — Detalhe do veículo.
+ * /app/catalogo/[id] — Página do carro.
  *
- * Faixa hero: galeria 4:3 + card de preço/contato (mesma altura, card rola
- * internamente). Abaixo, full width: thumbs, ficha técnica, opcionais, obs,
- * insights e similares. Paywall: galeria limitada, vendedor e insights são
- * premium (gating real — backend não envia esses dados para FREE).
+ * Desenho aprovado no canvas: "Página do carro · A + C refinado". No topo, a foto grande com a
+ * ficha branca por cima e as miniaturas (GaleriaCarro) e, ao lado, o cartão preto com preço,
+ * WhatsApp e a loja (CartaoFechar). Abaixo: ficha técnica, opcionais + números do anúncio,
+ * observações e outras oportunidades (card A do Radar). No celular, preço + WhatsApp ficam numa
+ * barra presa embaixo. A página desenha o próprio topo (o layout pede semCabecalho).
+ *
+ * A lógica é a de antes: registra a visita e o tempo de tela (engine de leads), o clique no
+ * WhatsApp vira lead, compartilhar abre o menu do celular ou copia a mensagem. Paywall: galeria
+ * limitada, vendedor e números são premium (o backend não manda esses dados para FREE).
  */
 "use client";
 
 export const dynamic = "force-dynamic";
 
-import {
-  ArrowLeft,
-  Calendar,
-  Car,
-  Check,
-  ChevronRight,
-  Cog,
-  Crown,
-  Eye,
-  Flame,
-  Fuel,
-  Gauge,
-  Lock,
-  MapPin,
-  Palette,
-  Phone,
-  Share2,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  Store,
-  Tag,
-  Truck,
-  Zap,
-} from "lucide-react";
+import { ArrowLeft, Car } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
-import type { VehicleDetail } from "@radar/types";
-import { Badge, Button, Skeleton, WhatsAppIcon } from "@radar/ui";
+import type { CatalogItem, SimilarVehicle, VehicleDetail } from "@radar/types";
+import { EmptyState } from "@radar/ui";
 
+import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
+import { IconeDuo, type NomeIcone } from "@/features/flashcar/painel/IconeDuo";
 import { toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";
 import { usePageTime } from "@/lib/usePageTime";
 
+import { CatalogCard } from "../_components/CatalogCard";
 import { catalogApi } from "../_lib/catalog-api";
-import { GalleryMain, GalleryThumbs } from "../_components/VehicleGallery";
+import { BotaoContato, CartaoFechar } from "./_components/CartaoFechar";
+import { GaleriaCarro } from "./_components/GaleriaCarro";
+import "./carro.css";
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 const num = (n: number) => n.toLocaleString("pt-BR");
@@ -59,7 +46,7 @@ function buildContactMessage(v: VehicleDetail, withInterest = true): string {
   const L = "━".repeat(12);
   const desconto = v.fipe > v.price ? Math.round((1 - v.price / v.fipe) * 100) : 0;
   const linhas = [
-    `🚗 *${v.storeName || "RadarAuto"}*`,
+    `🚗 *${v.storeName || "Flashcar"}*`,
     L,
     `*${v.brand} ${v.model} ${v.year}*`,
     L,
@@ -87,10 +74,53 @@ function buildContactMessage(v: VehicleDetail, withInterest = true): string {
   }
   linhas.push(L);
   if (withInterest) {
-    linhas.push("Tenho interesse neste ve\u00EDculo! Ainda est\u00E1 dispon\u00EDvel?", "");
+    linhas.push("Tenho interesse neste veículo! Ainda está disponível?", "");
   }
   linhas.push(`🔗 https://www.radarauto.app/v/${v.id}`);
   return linhas.join("\n");
+}
+
+/** O parecido vira um item do Radar pra usar o mesmo card A (os campos que faltam ficam neutros). */
+function comoItem(s: SimilarVehicle): CatalogItem {
+  return {
+    ...s,
+    fuel: "",
+    color: "",
+    colorHex: null,
+    category: "",
+    delivery: false,
+    photoCount: 0,
+    rankingScore: 0,
+    views: 0,
+    storeId: "",
+    storeName: "",
+  };
+}
+
+function Tile({
+  icone,
+  rotulo,
+  valor,
+  cor,
+}: {
+  icone: NomeIcone | null;
+  rotulo: string;
+  valor: string;
+  cor?: string;
+}) {
+  return (
+    <span className="cv-tile">
+      {icone ? (
+        <IconeDuo nome={icone} tamanho={24} />
+      ) : (
+        <span className="cv-cor" style={{ background: cor || "#bdb8ae" }} aria-hidden="true" />
+      )}
+      <span className="cv-tile-txt">
+        <span>{rotulo}</span>
+        <strong>{valor}</strong>
+      </span>
+    </span>
+  );
 }
 
 export default function VehicleDetailPage() {
@@ -111,32 +141,6 @@ export default function VehicleDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);
 
-  // Sincroniza alturas: a galeria (4:3) e o card podem ter alturas diferentes.
-  // Medimos os dois e usamos a MAIOR como altura comum — assim ficam sempre
-  // iguais, sem cortar conteudo do card nem distorcer a galeria.
-  const galleryRef = useRef<HTMLDivElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [rowHeight, setRowHeight] = useState<number | undefined>(undefined);
-  useEffect(() => {
-    const g = galleryRef.current;
-    const c = cardRef.current;
-    if (!g || !c) return;
-    const update = () => {
-      // mede a altura natural de cada um (sem o lock atual) e usa a maior
-      const gh = g.scrollHeight;
-      const ch = c.scrollHeight;
-      setRowHeight(Math.max(gh, ch));
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(c);
-    window.addEventListener("resize", update);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", update);
-    };
-  }, [v]);
-
   const load = useCallback(async () => {
     if (!id) return;
     setLoading(true);
@@ -153,12 +157,26 @@ export default function VehicleDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const goPlans = useCallback(() => router.push("/app/planos"), [router]);
 
-  const [copied, setCopied] = useState(false);
+  // Avisos curtos (o que ainda não existe e o "copiado")
+  const [aviso, setAviso] = useState<string | null>(null);
+  const avisoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const avisar = useCallback((texto: string) => {
+    setAviso(texto);
+    if (avisoTimer.current) clearTimeout(avisoTimer.current);
+    avisoTimer.current = setTimeout(() => setAviso(null), 2600);
+  }, []);
+  useEffect(
+    () => () => {
+      if (avisoTimer.current) clearTimeout(avisoTimer.current);
+    },
+    [],
+  );
+
   const handleShare = useCallback(async () => {
     if (!v) return;
     const msg = buildContactMessage(v, false);
@@ -174,484 +192,230 @@ export default function VehicleDetailPage() {
     }
     try {
       await navigator.clipboard.writeText(msg);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      avisar("Anúncio copiado. É só colar no WhatsApp.");
     } catch {
       // ambiente sem clipboard: ignora silenciosamente
     }
-  }, [v]);
+  }, [v, avisar]);
 
   if (loading) {
     return (
-      <div className="page-wrap">
-        <Skeleton height={24} />
-        <div style={{ height: 14 }} />
-        <Skeleton height={360} />
+      <div className="cv" aria-busy="true">
+        <div className="cv-barra">
+          <span className="cv-esq cv-esq-voltar" />
+        </div>
+        <div className="cv-topo">
+          <span className="cv-esq cv-esq-foto" />
+          <span className="cv-esq cv-esq-cartao" />
+        </div>
       </div>
     );
   }
 
   if (error || !v) {
     return (
-      <div className="page-wrap dt-error">
-        <Car size={44} strokeWidth={1.4} />
-        <h2>Veículo indisponível</h2>
-        <p className="muted">{error ?? "Este anúncio não está mais disponível."}</p>
-        <Button variant="secondary" icon={ArrowLeft} onClick={() => router.push("/app/catalogo")}>
-          Voltar ao catálogo
-        </Button>
+      <div className="cv">
+        <EmptyState
+          icon={Car}
+          title="Veículo indisponível"
+          description={error ?? "Este anúncio não está mais disponível."}
+          cta={{
+            label: "Voltar ao Radar",
+            onClick: () => router.push("/app/catalogo"),
+            icon: ArrowLeft,
+          }}
+        />
       </div>
     );
   }
 
-  const savings = v.fipe > v.price ? v.fipe - v.price : 0;
+  const linkWhatsApp =
+    v.premium && v.seller?.whatsapp
+      ? `https://wa.me/${v.seller.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(buildContactMessage(v))}`
+      : null;
+  const contato = {
+    v,
+    linkWhatsApp,
+    onWhatsApp: () => void leadsApi.contact(v.id, "whatsapp"),
+    onUpgrade: goPlans,
+  };
+  const economia = v.fipe > v.price ? v.fipe - v.price : 0;
+  const ficha: { icone: NomeIcone | null; rotulo: string; valor: string; cor?: string }[] = [
+    { icone: "calendar", rotulo: "Ano", valor: `${v.year}/${v.yearModel}` },
+    { icone: "gauge", rotulo: "Km", valor: `${num(v.km)} km` },
+    { icone: "fuel", rotulo: "Combustível", valor: v.fuel || "—" },
+    { icone: "cambio", rotulo: "Câmbio", valor: v.transm || "—" },
+    { icone: null, rotulo: "Cor", valor: v.color || "—", cor: v.colorHex ?? undefined },
+    { icone: "car", rotulo: "Categoria", valor: v.category || "—" },
+    { icone: "pin", rotulo: "Local", valor: `${v.city} (${v.state})` },
+    { icone: "tag", rotulo: "Final da placa", valor: v.plate || "—" },
+  ];
 
   return (
-    <div className="page-wrap dt">
-      <button className="dt-back" onClick={() => router.push("/app/catalogo")}>
-        <ArrowLeft size={16} />
-        Voltar ao catálogo
-      </button>
-
-      {/* Header */}
-      <div className="dt-head">
-        <div className="dt-head-main">
-          <h1 className="dt-title">
-            {v.brand} {v.model}
-          </h1>
-          <div className="dt-version">{v.version}</div>
-        </div>
-        <button
-          type="button"
-          className="dt-share"
-          onClick={handleShare}
-          aria-label="Compartilhar anúncio"
-        >
-          {copied ? <Check size={16} /> : <Share2 size={16} />}
-          <span className="dt-share-label">{copied ? "Copiado!" : "Compartilhar"}</span>
-        </button>
-      </div>
-
-      {/* Faixa hero: galeria 4:3 + card (mesma altura) */}
-      <div className="dt-hero">
-        <div className="dt-left">
-          <div
-            className="dt-gallery"
-            ref={galleryRef}
-            style={rowHeight ? { height: rowHeight } : undefined}
-          >
-            <GalleryMain v={v} i={photoIndex} setI={setPhotoIndex} onUpgrade={goPlans} />
-          </div>
-          <GalleryThumbs v={v} i={photoIndex} setI={setPhotoIndex} onUpgrade={goPlans} />
-        </div>
-
-        <aside className="dt-side" ref={cardRef}>
-          <div className="card dt-price-card">
-            <div className="dt-price-top">
-              <div className="dt-price-label micro">Preço</div>
-              <div className="dt-price">R$ {brl(v.price)}</div>
-              {v.fipe > 0 && (
-                <div className="dt-fipe">
-                  Tabela FIPE <b>R$ {brl(v.fipe)}</b>
-                </div>
-              )}
-              {savings > 0 && (
-                <div className="dt-savings">
-                  <Zap size={14} />
-                  R$ {brl(savings)} abaixo da FIPE ({v.diff}%)
-                </div>
-              )}
-            </div>
-
-            <div className="dt-divider" />
-
-            <ContactBlock
-              v={v}
-              onUpgrade={goPlans}
-              onStore={() => router.push(`/app/catalogo?store=${v.storeId}`)}
+    <div className="cv">
+      <div className="cv-barra">
+        <Link href="/app/catalogo" className="cv-voltar">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M19 12H5M11 6l-6 6 6 6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
-          </div>
-        </aside>
+          </svg>
+          Radar
+        </Link>
+        <span className="cv-barra-fim">
+          <button
+            type="button"
+            className="cv-redondo"
+            onClick={() => void handleShare()}
+            aria-label="Compartilhar anúncio"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 3v12M7.5 7.5L12 3l4.5 4.5"
+                fill="none"
+                stroke="#B32424"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M5 12.5v6A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-6"
+                fill="none"
+                stroke="#F3A9A6"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="cv-redondo"
+            onClick={() => avisar("Favoritos abre em breve.")}
+            aria-label={`Favoritar ${v.brand} ${v.model}`}
+          >
+            <IconeDuo nome="heart" tamanho={22} />
+          </button>
+          <BotaoAvisos className="pn-so-computador" />
+        </span>
       </div>
 
-      {/* Conteúdo abaixo */}
-      <div className="dt-body">
-        <div className="card dt-card">
-          <span className="micro">Ficha técnica</span>
-          <div className="dt-specs">
-            <SpecTile icon={Calendar} label="Ano" value={`${v.year}/${v.yearModel}`} />
-            <SpecTile icon={Gauge} label="KM" value={`${num(v.km)} km`} />
-            <SpecTile icon={Fuel} label="Combustível" value={v.fuel} />
-            <SpecTile icon={Cog} label="Câmbio" value={v.transm} />
-            <SpecTile icon={Palette} label="Cor" value={v.color} colorHex={v.colorHex} />
-            <SpecTile icon={Car} label="Categoria" value={v.category} />
-            <SpecTile icon={MapPin} label="Local" value={`${v.city} (${v.state})`} />
-            <SpecTile icon={Tag} label="Final da placa" value={v.plate ? v.plate : "—"} />
+      <div className="cv-topo">
+        <GaleriaCarro v={v} i={photoIndex} setI={setPhotoIndex} onUpgrade={goPlans}>
+          <div className="cv-ficha-foto">
+            <h1 className="pn-h1">
+              {v.brand} {v.model}
+            </h1>
+            <span>
+              {[v.version, String(v.year), `${num(v.km)} km`, `${v.city} (${v.state})`]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
           </div>
-        </div>
+        </GaleriaCarro>
+        <CartaoFechar
+          {...contato}
+          onCarrosDaLoja={() => avisar("Os carros da loja abrem em breve.")}
+        />
+      </div>
 
+      <section className="cv-bloco" aria-label="Ficha técnica">
+        <h2 className="pn-h2">Ficha técnica</h2>
+        <div className="cv-ficha">
+          {ficha.map((f) => (
+            <Tile key={f.rotulo} {...f} />
+          ))}
+        </div>
+      </section>
+
+      <div className={`cv-meio${v.optionals.length === 0 ? " so-numeros" : ""}`}>
         {v.optionals.length > 0 && (
-          <div className="card dt-card">
-            <span className="micro">Opcionais</span>
-            <div className="dt-optionals">
+          <section className="cv-bloco" aria-label="Opcionais">
+            <h2 className="pn-h2">Opcionais</h2>
+            <div className="cv-opcionais">
               {v.optionals.map((o) => (
-                <span key={o} className="dt-opt">
-                  <Check size={14} />
+                <span key={o} className="cv-opcional">
+                  <IconeDuo nome="check" tamanho={16} tom="amarelo" />
                   {o}
                 </span>
               ))}
             </div>
-          </div>
+          </section>
         )}
-
-        {v.obs && (
-          <div className="card dt-card">
-            <span className="micro">Observações</span>
-            <p className="dt-obs">{v.obs}</p>
-          </div>
-        )}
-
-        {/* Insights — premium */}
-        <div className="card dt-card">
-          <div className="ra-flex ra-between ra-center dt-insights-head">
-            <span className="micro">Insights do anúncio</span>
-            {v.premium ? (
-              <Badge tone="success" icon={Check}>
-                Liberado
-              </Badge>
-            ) : (
-              <Badge tone="trending" icon={Crown}>
-                Premium
-              </Badge>
-            )}
-          </div>
+        <section className="cv-numeros" aria-label="Números do anúncio">
           {v.premium && v.insights ? (
-            <div className="dt-insights">
-              <div className="dt-insight">
-                <Eye size={18} />
-                <div>
-                  <div className="dt-insight-num">{num(v.insights.views)}</div>
-                  <div className="dt-insight-label">Visualizações</div>
-                </div>
-              </div>
-              <div className="dt-insight">
-                <Zap size={18} />
-                <div>
-                  <div className="dt-insight-num">{Math.round(v.insights.rankingScore)}</div>
-                  <div className="dt-insight-label">Radar Score</div>
-                </div>
-              </div>
-              <div className="dt-insight dt-insight-soon">
-                <Sparkles size={18} />
-                <div>
-                  <div className="dt-insight-num">Em breve</div>
-                  <div className="dt-insight-label">Demanda e comportamento</div>
-                </div>
-              </div>
-            </div>
+            <>
+              <span className="cv-numero">
+                <span>
+                  <IconeDuo nome="eye" tamanho={18} tom="vermelho" />
+                  Visualizações
+                </span>
+                <strong>{num(v.insights.views)}</strong>
+              </span>
+              <span className="cv-numero">
+                <span>
+                  <IconeDuo nome="radar" tamanho={18} tom="vermelho" />
+                  Radar Score
+                </span>
+                <strong>{Math.round(v.insights.rankingScore)}</strong>
+              </span>
+            </>
           ) : (
-            <div className="dt-gate dt-gate-insights">
-              <div className="dt-gate-blur">
-                <div className="dt-insights">
-                  <div className="dt-insight">
-                    <Eye size={18} />
-                    <div>
-                      <div className="dt-insight-num">•••</div>
-                      <div className="dt-insight-label">Visualizações</div>
-                    </div>
-                  </div>
-                  <div className="dt-insight">
-                    <Zap size={18} />
-                    <div>
-                      <div className="dt-insight-num">••</div>
-                      <div className="dt-insight-label">Radar Score</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="dt-gate-over">
-                <div className="lock-c">
-                  <Crown size={18} />
-                </div>
-                <div className="dt-gate-title">Insights são Premium</div>
-                <div className="muted dt-gate-sub">
-                  Demanda, ranking e comportamento deste anúncio.
-                </div>
-                <Button variant="primary" icon={Crown} onClick={goPlans}>
-                  Desbloquear
-                </Button>
-              </div>
-            </div>
+            <span className="cv-numeros-tranca">
+              <IconeDuo nome="cadeado" tamanho={24} tom="vermelho" />
+              <span>
+                <strong>Números do anúncio</strong>
+                Visualizações e Radar Score ficam no Premium.
+              </span>
+              <button type="button" onClick={goPlans}>
+                Desbloquear
+              </button>
+            </span>
           )}
-        </div>
-
-        {/* Similares */}
-        {v.similar.length > 0 && (
-          <div className="dt-similar">
-            <div className="dt-similar-head">
-              <Flame size={18} color="var(--trending)" />
-              <h2 className="dt-similar-title">Outras oportunidades</h2>
-            </div>
-            <div className="dt-similar-row">
-              {v.similar.map((s, idx) =>
-                s.locked ? (
-                  <button
-                    key={idx}
-                    className="dt-sim dt-sim-locked"
-                    onClick={() => router.push("/app/planos")}
-                  >
-                    <div className="dt-sim-content">
-                      <div className="dt-sim-img">
-                        {s.coverPhoto ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={s.coverPhoto} alt="Veículo" />
-                        ) : (
-                          <Car size={30} strokeWidth={1.4} />
-                        )}
-                      </div>
-                      <div className="dt-sim-body">
-                        <div className="dt-sim-title">Volkswagen Nivus</div>
-                        <div className="dt-sim-price">R$ •••.•••</div>
-                        <div className="dt-sim-sub">•••• · •• km · ••••••</div>
-                      </div>
-                    </div>
-                    <div className="dt-sim-over">
-                      <div className="dt-sim-lock">
-                        <Lock size={16} />
-                      </div>
-                      <span className="dt-sim-lock-cta">
-                        <Crown size={12} />
-                        Premium
-                      </span>
-                    </div>
-                  </button>
-                ) : (
-                  <button
-                    key={s.id}
-                    className="dt-sim"
-                    onClick={() => router.push(`/app/catalogo/${s.id}`)}
-                  >
-                    <div className="dt-sim-img">
-                      {s.coverPhoto ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={s.coverPhoto} alt={`${s.brand} ${s.model}`} />
-                      ) : (
-                        <Car size={30} strokeWidth={1.4} />
-                      )}
-                      {s.diff <= -15 && (
-                        <div className="dt-sim-badge">
-                          <Badge tone="trending">{s.diff}%</Badge>
-                        </div>
-                      )}
-                    </div>
-                    <div className="dt-sim-body">
-                      <div className="dt-sim-title">
-                        {s.brand} {s.model}
-                      </div>
-                      <div className="dt-sim-price">R$ {brl(s.price)}</div>
-                      <div className="dt-sim-sub">
-                        {s.year} · {num(s.km)} km · {s.city} - {s.state}
-                      </div>
-                    </div>
-                    <ChevronRight size={16} className="dt-sim-chev" />
-                  </button>
-                ),
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Bloco de contato do vendedor — gated por premium (vendedor dentro do blur). */
-function ContactBlock({
-  v,
-  onUpgrade,
-  onStore,
-}: {
-  v: VehicleDetail;
-  onUpgrade: () => void;
-  onStore: () => void;
-}) {
-  return (
-    <div className="dt-contact">
-      <div className="ra-flex ra-between ra-center dt-contact-head">
-        <span className="micro">Contato do vendedor</span>
-        {v.premium ? (
-          <Badge tone="success" icon={Check}>
-            Liberado
-          </Badge>
-        ) : (
-          <Badge tone="trending" icon={Crown}>
-            Premium
-          </Badge>
-        )}
+        </section>
       </div>
 
-      {v.premium && v.seller ? (
+      {v.obs && (
+        <section className="cv-bloco" aria-label="Observações">
+          <h2 className="pn-h2">Observações</h2>
+          <p className="cv-obs">{v.obs}</p>
+        </section>
+      )}
+
+      {v.similar.length > 0 && (
         <>
-          <div className="dt-seller">
-            <div className="dt-seller-av">
-              {v.seller.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={v.seller.logoUrl} alt={v.seller.name} className="dt-seller-logo" />
-              ) : (
-                v.seller.initials || "—"
-              )}
-            </div>
-            <div className="dt-seller-info">
-              <div className="dt-seller-name">
-                {v.seller.name}
-                {v.seller.verified && <ShieldCheck size={14} color="var(--success)" />}
-              </div>
-              <div className="dt-seller-city">
-                {v.seller.city} ({v.seller.state})
-              </div>
-            </div>
+          <div className="cv-secao">
+            <h2 className="pn-h2">Outras oportunidades</h2>
+            <span className="cv-chip">
+              {v.similar.length} {v.similar.length === 1 ? "parecido" : "parecidos"}
+            </span>
           </div>
-          <div className="dt-contact-actions">
-            <div className="dt-phone">
-              <Phone size={16} />
-              {maskPhone(v.seller.whatsapp ?? v.seller.phone)}
-            </div>
-            {v.seller.whatsapp && (
-              <a
-                className="btn btn-wa dt-btn-block"
-                href={`https://wa.me/${v.seller.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(buildContactMessage(v))}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => void leadsApi.contact(v.id, "whatsapp")}
-              >
-                <WhatsAppIcon size={17} />
-                Chamar no WhatsApp
-              </a>
-            )}
-          </div>
-
-          <div className="dt-store-rep">
-            {v.seller.rating > 0 && (
-              <div className="dt-rep-item">
-                <div className="dt-rep-stars">
-                  {Array.from({ length: 5 }).map((_, idx) => (
-                    <Star
-                      key={idx}
-                      size={14}
-                      fill={idx < Math.round(v.seller!.rating) ? "var(--warning)" : "none"}
-                      color="var(--warning)"
-                    />
-                  ))}
-                </div>
-                <div className="dt-rep-text">
-                  <b>{v.seller.rating.toFixed(1)}</b>
-                  <span className="muted">
-                    {v.seller.reviews > 0
-                      ? `${num(v.seller.reviews)} avaliações`
-                      : "sem avaliações"}
-                  </span>
-                </div>
-              </div>
-            )}
-            {v.seller.since > 0 && (
-              <div className="dt-rep-item">
-                <div className="dt-rep-icon">
-                  <Calendar size={15} />
-                </div>
-                <div className="dt-rep-text">
-                  <b>Desde {v.seller.since}</b>
-                  <span className="muted">
-                    {new Date().getFullYear() - v.seller.since} anos na plataforma
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <button className="btn btn-secondary dt-btn-block dt-store-btn" onClick={onStore}>
-            <Store size={16} />
-            Ver todos os anúncios desta loja
-          </button>
-
-          <div className="dt-guarantees">
-            {v.delivery && (
-              <span className="dt-guarantee">
-                <Truck size={14} />
-                Entrega disponível
-              </span>
-            )}
-            {v.seller.verified && (
-              <span className="dt-guarantee">
-                <ShieldCheck size={14} />
-                Loja verificada
-              </span>
-            )}
+          <div className="rd-grade cv-parecidos">
+            {v.similar.map((s, idx) => (
+              <CatalogCard key={s.id || `trancado-${idx}`} v={comoItem(s)} />
+            ))}
           </div>
         </>
-      ) : (
-        <div className="dt-gate dt-gate-contact">
-          <div className="dt-gate-blur">
-            <div className="dt-seller">
-              <div className="dt-seller-av dt-seller-av-ph" />
-              <div className="dt-seller-info">
-                <div className="dt-ph-line" style={{ width: "62%" }} />
-                <div className="dt-ph-line dt-ph-line-sm" style={{ width: "40%" }} />
-              </div>
-            </div>
-            <div className="dt-phone">
-              <Phone size={16} />
-              (47) 9••••-••••
-            </div>
-            <div className="dt-ph-btn" />
-          </div>
-          <div className="dt-gate-over">
-            <div className="lock-c">
-              <Crown size={18} />
-            </div>
-            <div className="dt-gate-title">Contato é Premium</div>
-            <div className="muted dt-gate-sub">
-              Vendedor, telefone e WhatsApp ficam visíveis no plano Premium.
-            </div>
-            <Button variant="primary" icon={Crown} onClick={onUpgrade}>
-              Desbloquear
-            </Button>
-          </div>
-          <div className="dt-contact-note muted">
-            <ShieldCheck size={14} />
-            No produto real, o backend não envia este dado para usuários FREE — o blur é apenas UX.
-          </div>
+      )}
+
+      {/* celular: preço + contato sempre à mão */}
+      <div className="cv-barra-fixa">
+        <span className="cv-barra-fixa-preco">
+          <strong>R$ {brl(v.price)}</strong>
+          {economia > 0 && <span>R$ {brl(economia)} abaixo da FIPE</span>}
+        </span>
+        <BotaoContato {...contato} curto />
+      </div>
+
+      {aviso && (
+        <div className="rd-toast cv-aviso" role="status">
+          {aviso}
         </div>
       )}
     </div>
   );
-}
-
-interface SpecTileProps {
-  icon: React.ComponentType<{ size?: number }>;
-  label: string;
-  value: React.ReactNode;
-  colorHex?: string | null;
-}
-
-function SpecTile({ icon: Icon, label, value, colorHex }: SpecTileProps) {
-  return (
-    <div className="dt-spec">
-      <div className="dt-spec-icon">
-        <Icon size={18} />
-      </div>
-      <div className="dt-spec-label">{label}</div>
-      <div className="dt-spec-value">
-        {colorHex && <span className="dt-spec-swatch" style={{ background: colorHex }} />}
-        {value}
-      </div>
-    </div>
-  );
-}
-
-/** Formata telefone BR: 4732341270 -> (47) 3234-1270 / 47999998888 -> (47) 99999-8888. */
-function maskPhone(phone: string): string {
-  const d = phone.replace(/\D/g, "");
-  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-  return phone;
 }

@@ -7,14 +7,15 @@
 @import "@radar/ui/styles.css";
 @import "@tabler/icons-webfont/dist/tabler-icons.min.css";
 @import "./content.css";
-@import "./(authed)/app/cadastrar-veiculo/_wizard/vehicle-wizard.css";
-@import "./(authed)/app/cadastrar-veiculo/_wizard/vehicle-price.css";
+@import "./(authed)/app/cadastrar-veiculo/_wizard/cadastro.css";
 @import "./(authed)/app/cadastrar-veiculo/_wizard/vehicle-photos.css";
 @import "./(authed)/app/meus-veiculos/meus-veiculos.css";
 @import "./(authed)/app/leads/leads.css";
+@import "./(authed)/app/funcionarios/equipe.css";
+@import "./(authed)/app/configuracao/loja.css";
+@import "./(authed)/app/admin/admin.css";
 @import "./(authed)/app/planos/planos.css";
 @import "./catalog.css";
-@import "./vehicle-detail.css";
 
 @tailwind base;
 @tailwind components;

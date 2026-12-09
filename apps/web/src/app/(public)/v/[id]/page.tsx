@@ -1,19 +1,22 @@
 /**
- * /v/[id] — Pagina publica de PREVIEW de um veiculo (compartilhamento).
+ * /v/[id] — link público de um carro (o que vai no "Compartilhar" do anúncio).
  *
- * Serve dois propositos:
- * 1. Robos (WhatsApp, etc.) leem as Open Graph tags geradas no servidor
- *    (generateMetadata) e mostram um card com a foto + dados do carro.
- * 2. Pessoas reais sao redirecionadas para /app/catalogo/[id] (onde o paywall
- *    e a autenticacao agem). O conteudo real NUNCA fica publico aqui.
+ * Serve dois propósitos:
+ * 1. Robôs (WhatsApp etc.) leem as tags Open Graph geradas no servidor (generateMetadata) e mostram
+ *    um cartão com a foto e os dados do carro — agora assinado "Flashcar".
+ * 2. Pessoas: quem já entrou vai direto pro anúncio (/app/catalogo/[id], onde o login e o paywall
+ *    agem); quem não entrou vê o login com o carro na vitrine e volta pro carro depois de entrar
+ *    (LinkDoCarro, desenho "Link do carro · C · Login com o carro").
+ * O conteúdo do anúncio NUNCA fica público aqui: só os dados da prévia (os mesmos do cartão).
  */
 import type { Metadata } from "next";
+import { cache } from "react";
 
-import { PreviewRedirect } from "./PreviewRedirect";
+import type { CarroDoLink } from "@/features/flashcar/components/CarroNaVitrine";
+
+import { LinkDoCarro } from "./LinkDoCarro";
 
 export const dynamic = "force-dynamic";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 type Preview = {
   id: string;
@@ -30,9 +33,16 @@ type Preview = {
   coverPhoto: string | null;
 };
 
-async function fetchPreview(id: string): Promise<Preview | null> {
+/** Uma busca por pedido (o cache junta a do generateMetadata com a da página). */
+const fetchPreview = cache(async (id: string): Promise<Preview | null> => {
+  const api = process.env.NEXT_PUBLIC_API_URL;
+  if (!api) {
+    // Sem a variável o link ainda abre (login e anúncio), só sem a prévia do carro: avisa no log.
+    console.warn("[/v] NEXT_PUBLIC_API_URL não definida: o link do carro abre sem a prévia.");
+    return null;
+  }
   try {
-    const res = await fetch(`${API}/api/v1/catalog/${id}/preview`, {
+    const res = await fetch(`${api}/api/v1/catalog/${encodeURIComponent(id)}/preview`, {
       cache: "no-store",
     });
     if (!res.ok) return null;
@@ -40,10 +50,23 @@ async function fetchPreview(id: string): Promise<Preview | null> {
   } catch {
     return null;
   }
-}
+});
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 const num = (n: number) => n.toLocaleString("pt-BR");
+
+/** Só os dados públicos da prévia, no formato do card do Radar. */
+function carroDoLink(p: Preview): CarroDoLink {
+  return {
+    nome: `${p.brand} ${p.model}`,
+    ano: p.year,
+    km: p.km,
+    cidade: `${p.city} - ${p.state}`,
+    precoCents: p.price,
+    fipeCents: p.fipe,
+    foto: p.coverPhoto,
+  };
+}
 
 export async function generateMetadata({
   params,
@@ -55,8 +78,9 @@ export async function generateMetadata({
 
   if (!p) {
     return {
-      title: "RadarAuto — Carros abaixo da tabela FIPE",
-      description: "Veiculos de lojas verificadas com preco abaixo da FIPE.",
+      title: "Flashcar — Garimpe. Compre abaixo da FIPE.",
+      description:
+        "Carros abaixo da tabela FIPE no Brasil todo, com laudo cautelar e lojas verificadas.",
     };
   }
 
@@ -74,7 +98,7 @@ export async function generateMetadata({
       description: desc,
       type: "website",
       locale: "pt_BR",
-      siteName: "RadarAuto",
+      siteName: "Flashcar",
       images: p.coverPhoto ? [{ url: p.coverPhoto, width: 1200, height: 630, alt: titulo }] : [],
     },
     twitter: {
@@ -92,5 +116,6 @@ export default async function PublicVehiclePreviewPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <PreviewRedirect id={id} />;
+  const p = await fetchPreview(id);
+  return <LinkDoCarro id={id} carro={p ? carroDoLink(p) : null} />;
 }

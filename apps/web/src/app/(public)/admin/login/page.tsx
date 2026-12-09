@@ -1,23 +1,26 @@
 /**
  * /admin/login page
  *
- * Login exclusivo para administradores da plataforma (nao e para
- * lojistas/revendedores - esses usam /login). Mesmo backend de autenticacao;
- * so a porta de entrada e visual sao dedicados. Bloqueia (e desloga na hora)
- * quem nao for role "admin".
+ * Login exclusivo para administradores da plataforma (nao e para lojistas/revendedores - esses
+ * usam /login). Mesmo backend de autenticacao; so a porta de entrada e dedicada. Bloqueia (e
+ * desloga na hora) quem nao for role "admin".
+ *
+ * Visual: a mesma moldura do login da loja (AuthFlashcar, "Login · 1 · Vitrine vermelha"), com o
+ * título "Entrar no admin" e sem o link de cadastro. A lógica é a de antes.
+ * A11y: <label> ligado a cada campo, botão real do olhinho com aria-label, erro com role="alert".
  */
 "use client";
 
-import { AlertCircle, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button, FormField, Input, PasswordInput } from "@radar/ui";
-
-import { toFriendlyError } from "@/lib/error-messages";
-import { authApi } from "@/lib/auth-api";
+import { AuthFlashcar } from "@/features/flashcar/components/AuthFlashcar";
 import { tokenStorage } from "@/lib/api";
+import { authApi } from "@/lib/auth-api";
+import { toFriendlyError } from "@/lib/error-messages";
 import { useAuthStore } from "@/stores/auth.store";
+
+import { Olho } from "../../login/_components/FormLogin";
 
 export default function AdminLoginPage(): JSX.Element {
   const router = useRouter();
@@ -25,6 +28,7 @@ export default function AdminLoginPage(): JSX.Element {
   const clearSession = useAuthStore((s) => s.clearSession);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [verSenha, setVerSenha] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,19 +58,15 @@ export default function AdminLoginPage(): JSX.Element {
   };
 
   return (
-    <main className="auth-shell">
-      <div className="auth-card">
-        <div
-          className="auth-logo-center"
-          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}
-        >
-          <ShieldCheck size={32} />
-          <span style={{ fontWeight: 700, fontSize: 15 }}>Painel Administrativo</span>
-        </div>
-
-        <form className="auth-form" onSubmit={onSubmit} noValidate>
-          <FormField label="Email" htmlFor="email">
-            <Input
+    <AuthFlashcar>
+      <form className="fc-form" onSubmit={onSubmit} noValidate>
+        <h1 className="fc-titulo">Entrar no admin</h1>
+        <div className="fc-campo">
+          <label className="fc-rotulo" htmlFor="email">
+            E-mail
+          </label>
+          <div className="fc-caixa">
+            <input
               id="email"
               type="email"
               required
@@ -74,40 +74,51 @@ export default function AdminLoginPage(): JSX.Element {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
-              placeholder="admin@radarauto.app"
+              placeholder="voce@flashcar.store"
             />
-          </FormField>
-
-          <FormField label="Senha" htmlFor="password">
-            <PasswordInput
+          </div>
+        </div>
+        <div className="fc-campo">
+          <label className="fc-rotulo" htmlFor="password">
+            Senha
+          </label>
+          <div className="fc-caixa">
+            <input
               id="password"
+              type={verSenha ? "text" : "password"}
               required
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={loading}
-              placeholder="••••••••"
+              placeholder="Sua senha"
             />
-          </FormField>
-
-          {error && (
-            <div className="auth-error" role="alert">
-              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <Button
-            type="submit"
-            variant="primary"
-            block
-            loading={loading}
-            disabled={!email || !password}
-          >
-            {loading ? "Entrando..." : "Entrar"}
-          </Button>
-        </form>
-      </div>
-    </main>
+            <button
+              type="button"
+              className="fc-olho"
+              onClick={() => setVerSenha((v) => !v)}
+              aria-label={verSenha ? "Esconder senha" : "Mostrar senha"}
+              aria-pressed={verSenha}
+            >
+              <Olho fechado={verSenha} />
+            </button>
+          </div>
+        </div>
+        {error && (
+          <div className="auth-error" role="alert">
+            <span>{error}</span>
+          </div>
+        )}
+        <button
+          type="submit"
+          className="fc-botao lv-brilho"
+          disabled={!email || !password || loading}
+          aria-busy={loading || undefined}
+        >
+          {loading ? "Entrando…" : "Entrar"}
+          <span className="lv-brilho-f" aria-hidden="true" />
+        </button>
+      </form>
+    </AuthFlashcar>
   );
 }

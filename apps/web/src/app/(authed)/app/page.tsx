@@ -2,8 +2,9 @@
  * /app — redirect por role.
  *
  * Não tem mais "Início". Quando user entra em /app, redireciona pra:
- *   - lojista, funcionario, admin → /app/meus-veiculos
- *   - revendedor                  → /app/catalogo
+ *   - admin               → /app/admin/dashboard
+ *   - lojista, revendedor → /app/catalogo (o Radar)
+ *   - funcionario         → /app/meus-veiculos (gestão dos carros da loja)
  *
  * O AuthedLayout já garante sessão válida; aqui só lemos o store.
  */

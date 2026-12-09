@@ -155,37 +155,42 @@ export default function CadastrarVeiculoPage(): JSX.Element {
     router.push("/app/meus-veiculos");
   };
 
-  if (editId && loadingEdit) {
+  // Edição: enquanto o carro carrega (ou se não carregar), a tela já tem o título e o voltar.
+  if (editId && (loadingEdit || editError)) {
     return (
-      <div className="page-wrap">
-        <div className="muted" style={{ padding: 40, textAlign: "center" }}>
-          Carregando veículo...
+      <div className="cad">
+        <div className="cad-topo">
+          <button
+            type="button"
+            className="cad-voltar"
+            onClick={() => router.push("/app/meus-veiculos")}
+          >
+            Voltar pra Meus veículos
+          </button>
         </div>
-      </div>
-    );
-  }
-
-  if (editId && editError) {
-    return (
-      <div className="page-wrap">
-        <div className="auth-error" role="alert" style={{ margin: 20 }}>
-          {editError}
-        </div>
+        <h1 className="pn-h1">Editar veículo</h1>
+        {editError ? (
+          <p className="cad-erro" role="alert">
+            {editError}
+          </p>
+        ) : (
+          <p className="cad-carregando" role="status">
+            Carregando o carro…
+          </p>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="page-wrap">
-      <VehicleWizard
-        storeCity={storeCity}
-        storeState={storeState}
-        mode={editId ? "edit" : "create"}
-        initialForm={editForm ?? undefined}
-        initialPhotoUrls={editId ? editPhotos : undefined}
-        onCancel={() => router.push("/app/meus-veiculos")}
-        onComplete={handleComplete}
-      />
-    </div>
+    <VehicleWizard
+      storeCity={storeCity}
+      storeState={storeState}
+      mode={editId ? "edit" : "create"}
+      initialForm={editForm ?? undefined}
+      initialPhotoUrls={editId ? editPhotos : undefined}
+      onCancel={() => router.push("/app/meus-veiculos")}
+      onComplete={handleComplete}
+    />
   );
 }

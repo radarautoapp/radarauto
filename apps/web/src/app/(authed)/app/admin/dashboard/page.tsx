@@ -1,111 +1,251 @@
 /**
- * /app/admin/dashboard — [ADMIN] Visao geral completa da plataforma.
+ * /app/admin/dashboard — [ADMIN] Painel: a visão geral da plataforma.
  *
- * Paineis: metricas-chave, crescimento (30d), receita estimada (sem Stripe
- * ainda), vendas/saude do catalogo, ranking de lojas, funil de leads e
- * distribuicao geografica. Graficos em SVG puro (sem dependencia nova).
+ * Visual: desenho aprovado "Admin · A · Torre de controle" — o radar vermelho com os carros no ar e
+ * três quadrados (lojas vendendo, só compram, leads na semana); embaixo os cartões Crescimento,
+ * Leads por temperatura, Lojas com mais carros, Onde estão os carros e Vendas. O cartão de Receita
+ * (assinaturas) saiu em 09/12/2026: a cobrança está desligada, ninguém paga.
+ * Dados: os mesmos do AdminOverview (GET /stores/admin/overview); só leitura. "Só compram" = lojas
+ * cadastradas menos as que vendem (ninguém usa mais o PENDING: o admin liga a venda direto).
+ * Regras importantes: só o admin vê (quem não é admin volta pro /app). Sem subtítulo.
  */
 "use client";
 
 export const dynamic = "force-dynamic";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
 import type { AdminOverview } from "@radar/types";
-import { Skeleton } from "@radar/ui";
 
+import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { toFriendlyError } from "@/lib/error-messages";
 import { storesApi } from "@/lib/stores-api";
 import { useAuthStore } from "@/stores/auth.store";
 
-import "./overview.css";
+import { GraficoCrescimento, LegendaCrescimento } from "../_components/GraficoCrescimento";
 
-function brl(cents: number): string {
-  return (cents / 100).toLocaleString("pt-BR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
+const num = (n: number): string => n.toLocaleString("pt-BR");
 
-function formatDayLabel(iso: string): string {
-  const d = new Date(iso + "T00:00:00");
-  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-}
+/** Os pontinhos amarelos do radar (enfeite): posição em % do radar. */
+const PONTOS: [number, number][] = [
+  [30, 26],
+  [70, 30],
+  [24, 62],
+  [64, 72],
+  [48, 18],
+  [80, 54],
+  [40, 80],
+  [56, 40],
+];
 
-/** Projecao simples (linear) do MRR do proximo mes, a partir da media semanal
- * de novos assinantes nas ultimas semanas. Retorna null se nao houver dados
- * suficientes (menos de 2 semanas). Estimativa grosseira, nao e modelo financeiro. */
-function estimateNextMonthMrr(mrrCents: number, trend: AdminOverview["mrrTrend"]): number | null {
-  if (trend.length < 2) return null;
-  const avgWeekly = trend.reduce((a, b) => a + b.newSubscribers, 0) / trend.length;
-  const projectedNewSubs = avgWeekly * 4;
-  const AVG_TICKET_CENTS = 8500; // media aproximada entre os 3 ciclos
-  return Math.round(mrrCents + projectedNewSubs * AVG_TICKET_CENTS);
-}
-
-function GrowthChart({ data }: { data: AdminOverview["growth"] }): JSX.Element {
-  const W = 600;
-  const H = 180;
-  const PAD = 6;
-  const maxVal = Math.max(1, ...data.flatMap((d) => [d.stores, d.vehicles, d.leads]));
-  const xStep = data.length > 1 ? (W - PAD * 2) / (data.length - 1) : 0;
-  const yScale = (v: number): number => H - PAD - (v / maxVal) * (H - PAD * 2);
-
-  const pathFor = (key: "stores" | "vehicles" | "leads"): string =>
-    data
-      .map(
-        (d, i) =>
-          `${i === 0 ? "M" : "L"} ${(PAD + i * xStep).toFixed(2)} ${yScale(d[key]).toFixed(2)}`,
-      )
-      .join(" ");
-
-  const labelIdx = [0, 6, 12, 18, 24, data.length - 1].filter(
-    (v, i, arr) => v < data.length && arr.indexOf(v) === i,
+function Cabecalho({ carregando, onAtualizar }: { carregando: boolean; onAtualizar: () => void }) {
+  return (
+    <div className="rd-cab">
+      <div className="rd-cab-txt">
+        <h1 className="pn-h1">Painel</h1>
+        <button type="button" className="rd-atualizar" onClick={onAtualizar}>
+          <span className={`rd-vivo${carregando ? " girando" : ""}`} aria-hidden="true" />
+          {carregando ? "Atualizando…" : "Atualizado agora"}
+        </button>
+      </div>
+      <BotaoAvisos className="pn-so-computador" />
+    </div>
   );
+}
 
+function Heroi({ o }: { o: AdminOverview }): JSX.Element {
+  const soCompram = Math.max(0, o.storesTotal - o.storesApproved);
+  return (
+    <section className="ad-heroi" aria-label="Agora na Flashcar">
+      <span className="rd-escopo" aria-hidden="true">
+        <span className="rd-anel rd-anel-1" />
+        <span className="rd-anel rd-anel-2" />
+        <span className="rd-anel rd-anel-3" />
+        <span className="rd-cruz-v" />
+        <span className="rd-cruz-h" />
+        <span className="rd-varre" />
+        {PONTOS.map(([x, y]) => (
+          <span key={`${x}-${y}`} className="rd-ponto" style={{ left: `${x}%`, top: `${y}%` }} />
+        ))}
+        <span className="rd-centro" />
+      </span>
+      <div className="ad-num">
+        <span className="ad-num-linha">
+          <span className="ad-num-n">{num(o.vehiclesActive)}</span>
+          <span className="ad-num-rot">
+            carros
+            <br />
+            no ar
+          </span>
+        </span>
+        <span className="ad-semana">+{num(o.vehiclesNew7d)} na semana</span>
+      </div>
+      <div className="ad-tiles">
+        <Link href="/app/admin/lojistas?filtro=vendem" className="ad-tile">
+          <span className="ad-tile-n">{num(o.storesApproved)}</span>
+          <span className="ad-tile-rot">lojas vendendo</span>
+        </Link>
+        <Link href="/app/admin/lojistas?filtro=so-compram" className="ad-tile ad-tile-destaque">
+          <span className="ad-tile-n">{num(soCompram)}</span>
+          <span className="ad-tile-rot">só compram</span>
+        </Link>
+        <div className="ad-tile">
+          <span className="ad-tile-n">{num(o.leadsNew7d)}</span>
+          <span className="ad-tile-rot">leads na semana</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Barra({
+  rotulo,
+  valor,
+  total,
+  cor,
+}: {
+  rotulo: string;
+  valor: number;
+  total: number;
+  cor: string;
+}) {
+  return (
+    <div>
+      <span className="ad-barra-rot">
+        <span>{rotulo}</span>
+        <span>{num(valor)}</span>
+      </span>
+      <span className="ad-barra">
+        <span style={{ width: `${(valor / Math.max(1, total)) * 100}%`, background: cor }} />
+      </span>
+    </div>
+  );
+}
+
+function Numero({
+  valor,
+  rotulo,
+  extra,
+}: {
+  valor: string;
+  rotulo: string;
+  extra?: string;
+}): JSX.Element {
+  return (
+    <span className="ad-numero">
+      <strong>{valor}</strong>
+      <span>{rotulo}</span>
+      {extra && <em className="ad-numero-extra">{extra}</em>}
+    </span>
+  );
+}
+
+function Cartoes({ o }: { o: AdminOverview }): JSX.Element {
+  const funil = o.leadFunnel;
+  const totalFunil = funil.hot + funil.warm + funil.cold;
+  const maxLoja = Math.max(1, ...o.topStores.map((s) => s.activeVehicles));
+  const maxEstado = Math.max(1, ...o.byState.map((s) => s.vehicles));
+  const desconto =
+    o.avgDiscountPercent !== null
+      ? `${o.avgDiscountPercent.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+      : "—";
   return (
     <>
-      <svg viewBox={`0 0 ${W} ${H + 22}`} className="growth-chart" preserveAspectRatio="none">
-        {[0, 0.33, 0.66, 1].map((frac) => (
-          <line
-            key={frac}
-            x1={PAD}
-            x2={W - PAD}
-            y1={H - PAD - frac * (H - PAD * 2)}
-            y2={H - PAD - frac * (H - PAD * 2)}
-            className="growth-grid"
-          />
-        ))}
-        <path d={pathFor("leads")} className="growth-line line-leads" />
-        <path d={pathFor("vehicles")} className="growth-line line-vehicles" />
-        <path d={pathFor("stores")} className="growth-line line-stores" />
-        {labelIdx.map((i) => (
-          <text
-            key={i}
-            x={PAD + i * xStep}
-            y={H + 16}
-            fontSize="9"
-            fill="var(--muted, #94a3b8)"
-            textAnchor={i === 0 ? "start" : i === data.length - 1 ? "end" : "middle"}
-          >
-            {formatDayLabel(data[i]!.date)}
-          </text>
-        ))}
-      </svg>
-      <div className="growth-legend">
-        <span className="growth-legend-item">
-          <span className="growth-legend-dot" style={{ background: "var(--primary, #2563eb)" }} />
-          Lojas novas
-        </span>
-        <span className="growth-legend-item">
-          <span className="growth-legend-dot" style={{ background: "var(--success, #10b981)" }} />
-          Veículos novos
-        </span>
-        <span className="growth-legend-item">
-          <span className="growth-legend-dot" style={{ background: "#ff6b00" }} />
-          Leads gerados
-        </span>
+      <div className="ad-linha ad-linha-2">
+        <section className="ad-cartao">
+          <div className="ad-tit">
+            <h2>Crescimento</h2>
+            <LegendaCrescimento />
+          </div>
+          <GraficoCrescimento dados={o.growth} />
+        </section>
+        <section className="ad-cartao">
+          <div className="ad-tit">
+            <h2>Leads por temperatura</h2>
+          </div>
+          <div className="ad-barras">
+            <Barra rotulo="Quentes" valor={funil.hot} total={totalFunil} cor="#DC3B3B" />
+            <Barra rotulo="Mornos" valor={funil.warm} total={totalFunil} cor="#FCE61E" />
+            <Barra rotulo="Frios" valor={funil.cold} total={totalFunil} cor="#D9D5CC" />
+          </div>
+          <span className="ad-divisa" />
+          <div className="ad-numeros ad-numeros-2">
+            <Numero valor={num(o.leadsTotal)} rotulo="leads no total" />
+            <Numero
+              valor={num(o.buyersTotal)}
+              rotulo="compradores"
+              extra={`+${num(o.buyersNew7d)} na semana`}
+            />
+          </div>
+        </section>
+      </div>
+
+      <div className="ad-linha ad-linha-3">
+        <section className="ad-cartao">
+          <div className="ad-tit">
+            <h2>Lojas com mais carros</h2>
+          </div>
+          {o.topStores.length === 0 ? (
+            <p className="ad-vazio">Nenhuma loja com carros no ar ainda.</p>
+          ) : (
+            <ol className="ad-ranking">
+              {o.topStores.map((s, i) => (
+                <li key={s.id}>
+                  <span className="ad-ranking-pos">{i + 1}º</span>
+                  <span className="ad-ranking-meio">
+                    <span className="ad-ranking-nome">{s.name}</span>
+                    <span className="ad-barra">
+                      <span
+                        style={{
+                          width: `${(s.activeVehicles / maxLoja) * 100}%`,
+                          background: "#121212",
+                        }}
+                      />
+                    </span>
+                  </span>
+                  <span className="ad-ranking-n">{num(s.activeVehicles)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+        <section className="ad-cartao">
+          <div className="ad-tit">
+            <h2>Onde estão os carros</h2>
+          </div>
+          {o.byState.length === 0 ? (
+            <p className="ad-vazio">Nenhum carro no ar ainda.</p>
+          ) : (
+            <div className="ad-estados">
+              {o.byState.map((s) => (
+                <div key={s.state} className="ad-estado">
+                  <span className="ad-estado-uf">{s.state}</span>
+                  <span className="ad-barra">
+                    <span
+                      style={{ width: `${(s.vehicles / maxEstado) * 100}%`, background: "#DC3B3B" }}
+                    />
+                  </span>
+                  <span className="ad-estado-txt">
+                    <strong>{num(s.vehicles)}</strong> {s.vehicles === 1 ? "carro" : "carros"} ·{" "}
+                    {num(s.stores)} {s.stores === 1 ? "loja" : "lojas"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="ad-cartao">
+          <div className="ad-tit">
+            <h2>Vendas</h2>
+          </div>
+          <div className="ad-numeros ad-numeros-coluna">
+            <Numero valor={num(o.soldTotal)} rotulo="carros vendidos" />
+            <Numero valor={num(o.soldThisMonth)} rotulo="vendidos no mês" />
+            <Numero valor={desconto} rotulo="abaixo da FIPE, em média" />
+          </div>
+        </section>
       </div>
     </>
   );
@@ -141,225 +281,36 @@ export default function AdminDashboardPage(): JSX.Element {
   }, [user, router, load]);
 
   if (!user || user.role !== "admin") {
-    return <div className="page-wrap" />;
+    return <div className="ad" />;
   }
 
-  const projection = overview
-    ? estimateNextMonthMrr(overview.mrrEstimateCents, overview.mrrTrend)
-    : null;
-  const maxGeo = overview ? Math.max(1, ...overview.byState.map((s) => s.vehicles)) : 1;
-  const funnelTotal = overview
-    ? Math.max(1, overview.leadFunnel.hot + overview.leadFunnel.warm + overview.leadFunnel.cold)
-    : 1;
-
   return (
-    <div className="page-wrap overview-page">
-      {error && <p className="muted">{error}</p>}
+    <div className="ad">
+      <Cabecalho carregando={loading} onAtualizar={() => void load()} />
 
-      {loading && (
+      {error && (
+        <div className="ad-erro" role="alert">
+          <span>{error}</span>
+          <button type="button" className="ad-erro-botao" onClick={() => void load()}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
+
+      {!overview && loading && (
         <>
-          <Skeleton height="150px" />
-          <Skeleton height="220px" />
+          <span className="ad-esq ad-esq-heroi" aria-hidden="true" />
+          <div className="ad-linha ad-linha-2" aria-hidden="true">
+            <span className="ad-esq ad-esq-cartao" />
+            <span className="ad-esq ad-esq-cartao" />
+          </div>
         </>
       )}
 
-      {!loading && overview && (
+      {overview && (
         <>
-          {/* ---- Metricas-chave ---- */}
-          <div className="overview-panel">
-            <div
-              className="overview-section overview-section-clickable"
-              onClick={() => router.push("/app/admin/lojistas")}
-              role="button"
-              tabIndex={0}
-            >
-              <div className="overview-section-label">Lojas</div>
-              <div className="overview-stat-row">
-                <span className="overview-stat-num">{overview.storesTotal}</span>
-                <span className="overview-stat-label">cadastradas</span>
-              </div>
-              <div className="overview-stat-row">
-                <span className="overview-stat-num accent-green">{overview.storesApproved}</span>
-                <span className="overview-stat-label">aprovadas</span>
-              </div>
-              <div className="overview-stat-row">
-                <span className="overview-stat-num accent-amber">{overview.storesPending}</span>
-                <span className="overview-stat-label">pendentes</span>
-              </div>
-            </div>
-
-            <div className="overview-section">
-              <div className="overview-section-label">Veículos</div>
-              <div className="overview-stat-row">
-                <span className="overview-stat-num">{overview.vehiclesActive}</span>
-                <span className="overview-stat-label">ativos no catálogo</span>
-              </div>
-              <div className="overview-stat-row">
-                <span className="overview-stat-num accent-green">{overview.vehiclesNew7d}</span>
-                <span className="overview-stat-label">novos (7 dias)</span>
-              </div>
-            </div>
-
-            <div className="overview-section">
-              <div className="overview-section-label">Compradores</div>
-              <div className="overview-stat-row">
-                <span className="overview-stat-num">{overview.buyersTotal}</span>
-                <span className="overview-stat-label">cadastrados</span>
-              </div>
-              <div className="overview-stat-row">
-                <span className="overview-stat-num accent-green">{overview.buyersNew7d}</span>
-                <span className="overview-stat-label">novos (7 dias)</span>
-              </div>
-            </div>
-
-            <div className="overview-section">
-              <div className="overview-section-label">Leads</div>
-              <div className="overview-stat-row">
-                <span className="overview-stat-num">{overview.leadsTotal}</span>
-                <span className="overview-stat-label">gerados</span>
-              </div>
-              <div className="overview-stat-row">
-                <span className="overview-stat-num accent-green">{overview.leadsNew7d}</span>
-                <span className="overview-stat-label">novos (7 dias)</span>
-              </div>
-            </div>
-          </div>
-
-          {/* ---- Crescimento ---- */}
-          <div>
-            <div className="dash-section-title">Crescimento</div>
-            <div className="dash-section-sub">Últimos 30 dias</div>
-            <div className="dash-card">
-              <GrowthChart data={overview.growth} />
-            </div>
-          </div>
-
-          {/* ---- Receita + Vendas ---- */}
-          <div className="dash-row">
-            <div>
-              <div className="dash-section-title">Receita mensal</div>
-              <div className="dash-section-sub">
-                Estimativa — cobrança via Stripe ainda não integrada
-              </div>
-              <div className="dash-card">
-                <span className="revenue-badge">Estimativa</span>
-                <div className="revenue-main">
-                  <strong>R$ {brl(overview.mrrEstimateCents)}</strong>
-                  <span>/mês (MRR)</span>
-                </div>
-                <div className="revenue-sub">{overview.activeSubscribers} assinantes ativos</div>
-                <div className="revenue-projection">
-                  <span className="revenue-projection-label">Projeção próximo mês</span>
-                  <span className="revenue-projection-value">
-                    {projection !== null ? `R$ ${brl(projection)}` : "sem dados suficientes"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div className="dash-section-title">Vendas &amp; catálogo</div>
-              <div className="dash-section-sub">Veículos marcados como vendidos</div>
-              <div className="dash-card">
-                <div className="sales-grid">
-                  <div className="sales-stat">
-                    <strong>{overview.soldTotal}</strong>
-                    <span>vendidos (total)</span>
-                  </div>
-                  <div className="sales-stat">
-                    <strong>{overview.soldThisMonth}</strong>
-                    <span>vendidos (mês)</span>
-                  </div>
-                  <div className="sales-stat">
-                    <strong>
-                      {overview.avgDiscountPercent !== null
-                        ? `${overview.avgDiscountPercent.toFixed(1)}%`
-                        : "—"}
-                    </strong>
-                    <span>desconto médio vs FIPE</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ---- Ranking + Funil ---- */}
-          <div className="dash-row">
-            <div>
-              <div className="dash-section-title">Top lojas</div>
-              <div className="dash-section-sub">Por veículos ativos no catálogo</div>
-              <div className="dash-card">
-                {overview.topStores.length === 0 ? (
-                  <p className="dash-empty">Nenhuma loja com veículos ativos ainda.</p>
-                ) : (
-                  <div className="rank-list">
-                    {overview.topStores.map((s, i) => (
-                      <div key={s.id} className="rank-row">
-                        <span className="rank-pos">{i + 1}</span>
-                        <span className="rank-name">{s.name}</span>
-                        <span className="rank-value">{s.activeVehicles}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <div className="dash-section-title">Funil de leads</div>
-              <div className="dash-section-sub">Qualificação por temperatura</div>
-              <div className="dash-card">
-                <div className="funnel-list">
-                  {(
-                    [
-                      ["hot", "Quente", overview.leadFunnel.hot],
-                      ["warm", "Morno", overview.leadFunnel.warm],
-                      ["cold", "Frio", overview.leadFunnel.cold],
-                    ] as const
-                  ).map(([key, label, value]) => (
-                    <div key={key} className="funnel-row">
-                      <span className={`funnel-label ${key}`}>{label}</span>
-                      <div className="funnel-bar-wrap">
-                        <div
-                          className={`funnel-bar ${key}`}
-                          style={{ width: `${(value / funnelTotal) * 100}%` }}
-                        />
-                      </div>
-                      <span className="funnel-value">{value}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ---- Geografia ---- */}
-          <div>
-            <div className="dash-section-title">Distribuição geográfica</div>
-            <div className="dash-section-sub">Veículos ativos por estado</div>
-            <div className="dash-card">
-              {overview.byState.length === 0 ? (
-                <p className="dash-empty">Sem dados geográficos ainda.</p>
-              ) : (
-                <div className="geo-list">
-                  {overview.byState.map((s) => (
-                    <div key={s.state} className="geo-row">
-                      <span className="geo-state">{s.state}</span>
-                      <div className="geo-bar-wrap">
-                        <div
-                          className="geo-bar"
-                          style={{ width: `${(s.vehicles / maxGeo) * 100}%` }}
-                        />
-                      </div>
-                      <span className="geo-count">
-                        {s.vehicles} veíc. · {s.stores} {s.stores === 1 ? "loja" : "lojas"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+          <Heroi o={overview} />
+          <Cartoes o={overview} />
         </>
       )}
     </div>

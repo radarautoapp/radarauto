@@ -1,12 +1,12 @@
 /**
  * (authed) layout
  *
- * Shell de rotas autenticadas: Sidebar (esquerda) + Topbar (topo) + content.
+ * Shell de rotas autenticadas: a moldura do painel da Flashcar (PainelShell) — menu de ícones no
+ * computador; topo + barra de baixo no celular.
  * Bloqueia acesso se não houver sessão válida (Regra 10).
  *
- * O `pageTitle` e `pageSubtitle` são providos pelo cada page via context
- * mínimo (useState elevado). Mantém Topbar dinâmica sem prop drilling em
- * cada rota.
+ * O título de cada página vem do inferPageMeta (pelo menu e pelas sub-rotas). O Radar desenha o
+ * próprio topo (busca e sino), então ali a moldura não põe cabeçalho.
  */
 "use client";
 
@@ -15,7 +15,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import { LogOut } from "lucide-react";
 
-import { ConfirmModal, Sidebar, Topbar } from "@radar/ui";
+import { ConfirmModal } from "@radar/ui";
+
+import { PainelShell } from "@/features/flashcar/painel/PainelShell";
 
 import { authApi } from "@/lib/auth-api";
 import { storesApi } from "@/lib/stores-api";
@@ -23,6 +25,17 @@ import { initialsFromName, navForRole, ROLE_META, SUB_ROUTES } from "@/lib/nav-c
 import { useAuthGuard } from "@/lib/use-auth-guard";
 import { useAuthExpired } from "@/lib/use-auth-expired";
 import { useAuthStore } from "@/stores/auth.store";
+
+/** Páginas que desenham o próprio topo (título + botões), no desenho da Flashcar. */
+const PAGINAS_COM_TOPO_PROPRIO = [
+  "/app/catalogo",
+  "/app/meus-veiculos",
+  "/app/cadastrar-veiculo",
+  "/app/admin/dashboard",
+  "/app/admin/lojistas",
+];
+const temTopoProprio = (pathname: string): boolean =>
+  PAGINAS_COM_TOPO_PROPRIO.includes(pathname) || pathname.startsWith("/app/catalogo/");
 
 export default function AuthedLayout({
   children,
@@ -40,7 +53,6 @@ export default function AuthedLayout({
   useEffect(() => {
     setEditId(new URLSearchParams(window.location.search).get("id"));
   }, [pathname]);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [store, setStore] = useState<{
     name: string;
@@ -116,14 +128,6 @@ export default function AuthedLayout({
     imageUrl: store?.logoUrl ?? null,
   };
 
-  const onSelect = (id: string): void => {
-    const target = navItems.find((n) => n.id === id);
-    if (target) {
-      router.push(target.href);
-      setMobileOpen(false);
-    }
-  };
-
   const doLogout = async (): Promise<void> => {
     try {
       await authApi.logout();
@@ -151,35 +155,22 @@ export default function AuthedLayout({
         }}
         onCancel={() => setLogoutOpen(false)}
       />
-      <div
-        className={`sb-backdrop${mobileOpen ? " open" : ""}`}
-        onClick={() => setMobileOpen(false)}
-        aria-hidden="true"
-      />
-      <Sidebar
-        items={navItems}
-        activeId={activeId}
-        onSelect={onSelect}
-        user={sidebarUser}
-        onLogout={() => setLogoutOpen(true)}
-        open={mobileOpen}
-        onLogoClick={() => router.push("/app")}
-      />
-      <div className="main">
-        <Topbar
-          title={pageMeta.title}
-          subtitle={pageMeta.subtitle}
-          user={sidebarUser}
-          onLogout={() => setLogoutOpen(true)}
-          onOpenSidebar={() => setMobileOpen(true)}
-          onGoSettings={
-            navItems.some((n) => n.id === "settings")
-              ? () => router.push("/app/configuracao")
-              : undefined
-          }
-        />
-        <div className="content">{children}</div>
-      </div>
+      <PainelShell
+        itens={navItems}
+        ativo={activeId}
+        conta={{
+          nome: sidebarUser.name,
+          iniciais: sidebarUser.initials,
+          papel: sidebarUser.roleLabel,
+          imagem: sidebarUser.imageUrl,
+        }}
+        titulo={pageMeta.title}
+        semCabecalho={!!pathname && temTopoProprio(pathname)}
+        linkLoja={navItems.some((n) => n.id === "settings") ? "/app/configuracao" : undefined}
+        onSair={() => setLogoutOpen(true)}
+      >
+        {children}
+      </PainelShell>
     </>
   );
 }
@@ -188,9 +179,9 @@ function inferPageMeta(
   pathname: string | null,
   items: ReturnType<typeof navForRole>,
   editId?: string | null,
-): { title: string; subtitle?: string } {
-  if (!pathname) return { title: "RadarAuto" };
-  if (pathname === "/app") return { title: "Início", subtitle: "Visão geral da sua conta" };
+): { title: string } {
+  if (!pathname) return { title: "Flashcar" };
+  if (pathname === "/app") return { title: "Início" };
   // Cadastrar/editar veículo: a mesma rota muda o título conforme o ?id=.
   if (pathname.startsWith("/app/cadastrar-veiculo")) {
     return { title: editId ? "Editar veículo" : "Cadastrar veículo" };
@@ -204,5 +195,5 @@ function inferPageMeta(
   // 3. Fallback: item do menu por prefixo.
   const match = items.find((n) => pathname.startsWith(`${n.href}/`));
   if (match) return { title: match.label };
-  return { title: "RadarAuto" };
+  return { title: "Flashcar" };
 }

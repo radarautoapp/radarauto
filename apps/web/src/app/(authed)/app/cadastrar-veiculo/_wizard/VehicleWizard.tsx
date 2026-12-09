@@ -1,46 +1,39 @@
 /**
- * VehicleWizard — wizard de cadastro de veículo (9 steps).
+ * VehicleWizard — o cadastro de veículo no visual da Flashcar ("A · Passo a passo com prévia",
+ * escolhido no quadro em 08/12, com o velocímetro do preço).
  *
- * Mecânica: useWizard (@radar/ui). Visual: próprio (carrinho na trilha).
- * FIPE real (marcas do nosso banco; anos/modelos/versões/preço via FipeService).
+ * Tela: voltar pra Meus veículos, título, os passos em pílulas (os feitos voltam com um toque), o
+ * passo num cartão branco com a pergunta grande e, no computador, a prévia ao vivo do card do Radar
+ * do lado. Barra presa embaixo: Voltar · Rascunho salvo · Continuar / Publicar anúncio.
+ * Sem subtítulos (regra de 08/12).
  *
- * Ordem FIPE: marca → ANO-MODELO → modelo (motorização no mesmo step).
+ * Mecânica: useWizard (@radar/ui). Ordem: começa pelas FOTOS (a prévia já nasce com a capa),
+ * depois marca → ANO-MODELO → modelo → categoria → ficha → local → opcionais → preço.
+ * FIPE real (marcas do nosso banco; anos/modelos/versões/preço via FipeService):
  *  - Anos da marca: GET /fipe/marcas/:code/anos (fallback: WZ_YEARS estático)
  *  - Modelos do ano: GET /fipe/marcas/:code/anos/:year/modelos
  *    (fallback: lista completa da marca, se a rota do filtro falhar)
  *  - Motorização: resolvida sozinha (melhor variante FIPE do ano digitado;
  *    combustível corrigido nas especificações re-busca o preço da variante).
  *
- * Autosave em localStorage (draft v2 — formato antigo é descartado).
- * Preço recomendado via backend.
+ * Autosave do formulário em localStorage (draft v2); as fotos ficam só na memória.
+ * Preço recomendado via backend. Termos aceitos no último passo.
  */
 "use client";
 
-import {
-  ArrowLeft,
-  BarChart3,
-  Calendar,
-  Car,
-  Check,
-  ChevronRight,
-  ImagePlus,
-  MapPin,
-  Pencil,
-  Plus,
-  Sparkles,
-  Truck,
-  X,
-  Zap,
-} from "lucide-react";
+import { Check, ImagePlus, Plus, Truck, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Brand, CityItem, FipeBrandYear, StateItem } from "@radar/types";
-import { Badge, Button, useWizard, WizardTrack } from "@radar/ui";
+import { useWizard } from "@radar/ui";
 
+import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
+import { apelidoModelo } from "@/lib/apelido-modelo";
 import { brandsApi } from "@/lib/brands-api";
 import { fipeApi } from "@/lib/fipe-api";
 import { pricingApi } from "@/lib/pricing-api";
 import { locationsApi } from "@/lib/locations-api";
+import { useAuthStore } from "@/stores/auth.store";
 
 import { FipeCombobox, type FipeOption } from "./components/FipeCombobox";
 import { PhotoCropperModal } from "./PhotoCropperModal";
@@ -53,7 +46,6 @@ import {
   type VehicleFormState,
 } from "./form-state";
 import {
-  brl,
   CATEGORIES,
   COLORS,
   FIPE_ZERO_KM_YEAR,
@@ -66,17 +58,20 @@ import {
   TRANSMISSIONS,
   WZ_YEARS,
 } from "./helpers";
+import { PassoPreco, type Recomendado } from "./PassoPreco";
+import { PreviaAnuncio } from "./PreviaAnuncio";
 
-const STEP_META: Record<StepKey, [string, string]> = {
-  brand: ["Marca", "Qual a marca do veículo?"],
-  year: ["Ano-modelo", "Qual o ano-modelo?"],
-  model: ["Modelo", "Qual o modelo?"],
-  category: ["Categoria", "Qual a categoria?"],
-  specs: ["Especificações", "Ficha técnica"],
-  location: ["Localização", "Onde está o veículo?"],
-  optionals: ["Opcionais", "Opcionais e entrega"],
-  price: ["Preço", "Defina o preço"],
-  photos: ["Fotos", "Fotos e finalização"],
+/** Rótulo curto (as pílulas) e a pergunta grande de cada passo. Sem subtítulo. */
+const PASSOS: Record<StepKey, { rotulo: string; pergunta: string }> = {
+  photos: { rotulo: "Fotos", pergunta: "Fotos do carro" },
+  brand: { rotulo: "Marca", pergunta: "Qual a marca?" },
+  year: { rotulo: "Ano", pergunta: "Qual o ano-modelo?" },
+  model: { rotulo: "Modelo", pergunta: "Qual o modelo?" },
+  category: { rotulo: "Categoria", pergunta: "Qual a categoria?" },
+  specs: { rotulo: "Ficha", pergunta: "Ficha técnica" },
+  location: { rotulo: "Local", pergunta: "Onde o carro está?" },
+  optionals: { rotulo: "Opcionais", pergunta: "Opcionais e entrega" },
+  price: { rotulo: "Preço", pergunta: "Quanto você quer pelo carro?" },
 };
 
 type StepKey =
@@ -90,7 +85,9 @@ type StepKey =
   | "optionals"
   | "photos";
 
+// Começa pelas fotos: a prévia do card já nasce com a capa (tela A, 08/12).
 const STEP_KEYS: StepKey[] = [
+  "photos",
   "brand",
   "year",
   "model",
@@ -99,7 +96,6 @@ const STEP_KEYS: StepKey[] = [
   "location",
   "optionals",
   "price",
-  "photos",
 ];
 
 export interface VehicleWizardProps {
@@ -141,7 +137,12 @@ export function VehicleWizard({
 
   /** Ano usado pra filtrar os modelos na FIPE (0 = não escolhido; 32000 = 0 km). */
   const yearFilter = form.fipeYearFilter ?? 0;
-  const yearFilterLabel = yearFilter === FIPE_ZERO_KM_YEAR ? "0 km" : String(yearFilter);
+
+  // A loja chega depois (busca assíncrona na página): herda cidade/UF se o formulário ainda não tem.
+  useEffect(() => {
+    if (mode === "edit" || !storeState) return;
+    setForm((p) => (p.state || p.city ? p : { ...p, state: storeState, city: storeCity ?? "" }));
+  }, [storeCity, storeState, mode]);
 
   // Autosave a cada mudança (só no cadastro novo; edição não usa draft).
   useEffect(() => {
@@ -183,10 +184,7 @@ export function VehicleWizard({
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [recLoading, setRecLoading] = useState(false);
-  const [recommended, setRecommended] = useState<{
-    priceCents: number;
-    diffPercent: number;
-  } | null>(null);
+  const [recommended, setRecommended] = useState<Recomendado | null>(null);
 
   // Carrega marcas (1x)
   useEffect(() => {
@@ -570,7 +568,14 @@ export function VehicleWizard({
           year: form.year,
           optionals: form.optionals,
         })
-        .then((res) => setRecommended({ priceCents: res.priceCents, diffPercent: res.diffPercent }))
+        .then((res) =>
+          setRecommended({
+            priceCents: res.priceCents,
+            diffPercent: res.diffPercent,
+            source: res.source,
+            sampleSize: res.sampleSize,
+          }),
+        )
         .catch(() => setRecommended(null))
         .finally(() => setRecLoading(false));
     }
@@ -578,22 +583,30 @@ export function VehicleWizard({
   }, [wizard.currentStep, form.fipeCents]);
 
   const stepIndex = wizard.stepIndex;
-  const total = stepKeys.length;
   const isLast = wizard.isLastStep;
 
   const priceCents = typeof form.priceReais === "number" ? reaisToCents(form.priceReais) : 0;
-  const diff =
-    form.fipeCents > 0 && priceCents > 0
-      ? Math.round(((priceCents - form.fipeCents) / form.fipeCents) * 100)
-      : 0;
 
-  // Posição do ponteiro no gauge (0-100%). FIPE = centro (50%).
-  // Faixa: -30% (oportunidade, esquerda) a +30% (caro, direita).
-  const gaugePct = (() => {
-    if (form.fipeCents <= 0 || priceCents <= 0) return 50;
-    const clamped = Math.max(-30, Math.min(30, diff));
-    return 50 + (clamped / 30) * 50;
-  })();
+  // O botão do fim diz o que acontece: funcionário manda pro lojista aprovar (o anúncio fica
+  // "Aguardando"); lojista e admin publicam direto (regra do backend, vehicles.service).
+  const papel = useAuthStore((st) => st.user?.role);
+  const rotuloFinal =
+    mode === "edit"
+      ? "Salvar alterações"
+      : papel === "funcionario"
+        ? "Enviar pra aprovação"
+        : "Publicar anúncio";
+  const rotuloOcupado =
+    mode === "edit" ? "Salvando…" : papel === "funcionario" ? "Enviando…" : "Publicando…";
+
+  // As pílulas dos passos rolam de lado no celular: mantém a do passo atual à vista.
+  const trilhaRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const trilha = trilhaRef.current;
+    const atual = trilha?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!trilha || !atual) return;
+    trilha.scrollLeft = atual.offsetLeft - (trilha.clientWidth - atual.offsetWidth) / 2;
+  }, [stepIndex]);
 
   const toggleOpt = (o: string): void =>
     setForm((p) => ({
@@ -622,654 +635,550 @@ export function VehicleWizard({
 
   const filteredBrands = brands;
 
+  const pergunta =
+    wizard.currentStep === "price" && form.modelName
+      ? `Quanto você quer pelo ${apelidoModelo(form.modelName)}?`
+      : PASSOS[wizard.currentStep].pergunta;
+
   return (
-    <div className="vwz">
-      <div className="vwz-top">
-        <button className="btn btn-ghost btn-sm" onClick={onCancel} style={{ padding: "8px 12px" }}>
-          <X size={16} />
-          Cancelar
+    <div className="cad">
+      <div className="cad-topo">
+        <button type="button" className="cad-voltar" onClick={onCancel}>
+          <SetaEsquerda />
+          Meus veículos
         </button>
-        <span className="muted" style={{ fontSize: 12.5, fontWeight: 600 }}>
-          Cadastrar · Passo {stepIndex + 1} de {total}
-        </span>
+        <BotaoAvisos className="pn-so-computador" />
       </div>
 
-      <div className="vwz-title">
-        <div className="micro">{STEP_META[wizard.currentStep][0]}</div>
-        <h2>{STEP_META[wizard.currentStep][1]}</h2>
-      </div>
+      <h1 className="pn-h1">{mode === "edit" ? "Editar veículo" : "Cadastrar veículo"}</h1>
 
-      <WizardTrack
-        totalSteps={total}
-        activeIndex={stepIndex}
-        icon={mode === "edit" ? Pencil : Car}
-      />
-
-      <div className="vwz-anim" key={stepIndex}>
-        {/* STEP 0 — MARCA */}
-        {wizard.currentStep === "brand" && (
-          <div className="card card-p">
-            <div className="vwz-search">
-              <input
-                className="inp"
-                placeholder="Buscar marca..."
-                value={brandSearch}
-                onChange={(e) => setBrandSearch(e.target.value)}
-              />
-            </div>
-            {brandsLoading ? (
-              <div className="muted" style={{ textAlign: "center", padding: 30 }}>
-                Carregando marcas...
-              </div>
-            ) : (
-              <div className="vwz-choicegrid">
-                {filteredBrands.map((b) => (
-                  <button
-                    key={b.id}
-                    className={`vwz-choice vwz-brand${form.brandCode === b.fipeCode ? " on" : ""}`}
-                    onClick={() => {
-                      setForm((p) => ({
-                        ...p,
-                        brandCode: b.fipeCode,
-                        brandName: b.name,
-                        brandLogoUrl: b.logoUrl,
-                        // reset cascata
-                        fipeYearFilter: 0,
-                        year: 0,
-                        yearModel: 0,
-                        modelCode: "",
-                        modelName: "",
-                        yearCode: "",
-                        yearName: "",
-                        fipeCents: 0,
-                      }));
-                      setYearInput("");
-                    }}
-                  >
-                    {b.logoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img className="vwz-brand-logo" src={b.logoUrl} alt={b.name} />
-                    ) : (
-                      <span className="vwz-brand-initials">{b.name.slice(0, 2).toUpperCase()}</span>
-                    )}
-                    <span className="vwz-brand-name">{b.name}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* STEP 1 — ANO-MODELO (filtra os modelos na FIPE) */}
-        {wizard.currentStep === "year" && (
-          <>
-            <div className="vwz-year-display">
-              <span className={`vwz-year-slot${form.yearModel ? " filled" : ""}`}>
-                {form.yearModel || "____"}
-              </span>
-            </div>
-            <div className="card card-p">
-              <span className="micro" style={{ display: "block", marginBottom: 10 }}>
-                Ano-modelo
-              </span>
-              <input
-                className="inp"
-                inputMode="numeric"
-                maxLength={4}
-                autoFocus
-                placeholder={brandYearsLoading ? "Carregando..." : "Ex: 2020"}
-                disabled={brandYearsLoading}
-                value={yearInput}
-                onChange={(e) => onYearInput(e.target.value)}
-              />
-              {typedInvalid ? (
-                <div
-                  className="muted"
-                  style={{ fontSize: 11.5, marginTop: 8, color: "var(--danger)" }}
-                >
-                  A {form.brandName} não tem modelos de {yearInput} na FIPE
-                  {yearRange ? ` — disponível de ${yearRange.min} a ${yearRange.max}` : ""}.
-                </div>
-              ) : (
-                yearRange && (
-                  <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
-                    Anos disponíveis pra {form.brandName}: {yearRange.min} a {yearRange.max}.
-                  </div>
-                )
-              )}
-
-              <div
-                className="muted"
-                style={{
-                  fontSize: 11.5,
-                  marginTop: 14,
-                  display: "flex",
-                  gap: 6,
-                  alignItems: "flex-start",
-                }}
+      <ol className="cad-passos" ref={trilhaRef} aria-label="Passos do cadastro">
+        {stepKeys.map((k, i) => (
+          <li key={k}>
+            {i < stepIndex ? (
+              <button
+                type="button"
+                className="cad-chip feito"
+                onClick={() => wizard.goTo(i, "back")}
+                disabled={wizard.busy}
+                aria-label={`${PASSOS[k].rotulo}: feito. Voltar pra esse passo`}
               >
-                <Calendar size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-                Vamos usar o ano-modelo pra listar só os modelos que existiam nele.
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* STEP 2 — MODELO (filtrado pelo ano; preço FIPE resolve sozinho) */}
-        {wizard.currentStep === "model" && (
-          <div className="card card-p">
-            <label className="lbl">Modelo</label>
-            <FipeCombobox
-              options={models}
-              value={form.modelCode}
-              loading={modelsLoading}
-              onSelect={(o) =>
-                setForm((p) => ({
-                  ...p,
-                  modelCode: o?.code ?? "",
-                  modelName: o?.name ?? "",
-                  yearCode: "",
-                  yearName: "",
-                  fipeCents: 0,
-                }))
-              }
-              placeholder="Busque e selecione o modelo"
-              emptyText="Nenhum modelo encontrado"
-            />
-            <div className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>
-              {modelsFallback
-                ? `Não deu pra filtrar por ano agora — mostrando todos os modelos da ${form.brandName}.`
-                : `Modelos ${form.brandName} de ${yearFilterLabel} — direto da Tabela FIPE.`}
-            </div>
-            {form.modelCode && (yearsLoading || fipeLoading) && (
-              <div className="muted" style={{ fontSize: 12, marginTop: 12 }}>
-                Buscando preço FIPE...
-              </div>
+                <span className="cad-chip-bola">
+                  <Visto />
+                </span>
+                {PASSOS[k].rotulo}
+              </button>
+            ) : (
+              <span
+                className={`cad-chip${i === stepIndex ? " atual" : ""}`}
+                aria-current={i === stepIndex ? "step" : undefined}
+              >
+                <span className="cad-chip-bola">{i + 1}</span>
+                {PASSOS[k].rotulo}
+              </span>
             )}
-          </div>
-        )}
+          </li>
+        ))}
+      </ol>
 
-        {/* STEP 3 — CATEGORIA */}
-        {wizard.currentStep === "category" && (
-          <div className="card card-p">
-            <div className="vwz-choicegrid">
-              {CATEGORIES.map((c) => (
-                <button
-                  key={c}
-                  className={`vwz-choice${form.category === c ? " on" : ""}`}
-                  onClick={() => set("category", c)}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+      <div className="cad-corpo">
+        <section className="cad-passo" aria-labelledby="cad-pergunta">
+          <h2 id="cad-pergunta" className="cad-pergunta">
+            {pergunta}
+          </h2>
 
-        {/* STEP 4 — ESPECIFICAÇÕES */}
-        {wizard.currentStep === "specs" && (
-          <div className="card card-p">
-            <label className="lbl">Combustível</label>
-            <div className="vwz-choicegrid" style={{ marginBottom: 20 }}>
-              {FUELS.map((f) => (
-                <button
-                  key={f}
-                  className={`vwz-choice${form.fuel === f ? " on" : ""}`}
-                  onClick={() => set("fuel", f)}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
-
-            <label className="lbl">Câmbio</label>
-            <div className="vwz-choicegrid" style={{ marginBottom: 20 }}>
-              {TRANSMISSIONS.map((t) => (
-                <button
-                  key={t}
-                  className={`vwz-choice${form.transm === t ? " on" : ""}`}
-                  onClick={() => set("transm", t)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-
-            <label className="lbl">Cor</label>
-            <div className="vwz-colors" style={{ marginBottom: 20 }}>
-              {COLORS.map((c) => (
-                <button
-                  key={c.name}
-                  title={c.name}
-                  className={`vwz-color${form.color === c.name ? " on" : ""}`}
-                  style={{ background: c.hex }}
-                  onClick={() => {
-                    set("color", c.name);
-                    set("colorHex", c.hex);
-                  }}
-                />
-              ))}
-            </div>
-            {form.color && (
-              <div className="muted" style={{ fontSize: 12.5, marginTop: -12, marginBottom: 18 }}>
-                Cor selecionada: <strong style={{ color: "var(--text)" }}>{form.color}</strong>
-              </div>
-            )}
-
-            <div className="vwz-fgrid">
-              <div>
-                <label className="lbl">Quilometragem</label>
-                <KmInput value={form.km} onChange={(v) => set("km", v)} placeholder="48.000" />
-              </div>
-              <div>
-                <label className="lbl">Final da placa (opcional)</label>
-                <input
-                  className="inp"
-                  placeholder="Ex: 7"
-                  inputMode="numeric"
-                  maxLength={1}
-                  value={form.plate}
-                  onChange={(e) => set("plate", e.target.value.replace(/\D/g, "").slice(0, 1))}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 5 — LOCALIZAÇÃO */}
-        {wizard.currentStep === "location" && (
-          <div className="card card-p">
-            <div className="vwz-fgrid">
-              <div>
-                <label className="lbl">Estado</label>
-                <select
-                  className="inp"
-                  value={form.state}
-                  onChange={(e) => {
-                    setForm((p) => ({ ...p, state: e.target.value, city: "" }));
-                  }}
-                >
-                  <option value="">Selecione</option>
-                  {states.map((st) => (
-                    <option key={st.uf} value={st.uf}>
-                      {st.uf} — {st.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="lbl">Cidade</label>
-                <FipeCombobox
-                  options={cities.map((c) => ({ code: c.name, name: c.name }))}
-                  value={form.city}
-                  loading={citiesLoading}
-                  disabled={!form.state}
-                  onSelect={(o) => set("city", o?.name ?? "")}
-                  placeholder={form.state ? "Busque a cidade" : "Escolha um estado primeiro"}
-                  emptyText="Nenhuma cidade encontrada"
-                />
-              </div>
-            </div>
-            <div
-              className="muted"
-              style={{
-                fontSize: 11.5,
-                marginTop: 14,
-                display: "flex",
-                gap: 6,
-                alignItems: "flex-start",
-              }}
-            >
-              <MapPin size={13} style={{ flexShrink: 0, marginTop: 1 }} />
-              Herdada da sua loja. Ajuste se o veículo está em outro lugar.
-            </div>
-          </div>
-        )}
-
-        {/* STEP 6 — PREÇO */}
-        {wizard.currentStep === "price" && (
-          <div className="vwz-price">
-            {/* Input hero */}
-            <div className="vwz-price-hero">
-              <span className="vwz-price-label">Seu preço de venda</span>
-              <div className="vwz-price-input">
-                <span className="vwz-price-currency">R$</span>
-                <input
-                  className="vwz-price-field"
-                  inputMode="numeric"
-                  placeholder="0"
-                  autoFocus
-                  value={
-                    form.priceReais === "" || form.priceReais == null
-                      ? ""
-                      : (form.priceReais as number).toLocaleString("pt-BR")
-                  }
-                  onChange={(e) => {
-                    const d = e.target.value.replace(/\D/g, "");
-                    set("priceReais", d ? parseInt(d, 10) : "");
-                  }}
-                />
-              </div>
-              {priceCents > 0 && form.fipeCents > 0 && (
-                <div
-                  className="vwz-price-diff"
-                  style={{
-                    color: diff <= 0 ? "var(--success)" : "var(--danger)",
-                    background: diff <= 0 ? "var(--success-t)" : "var(--danger-t)",
-                  }}
-                >
-                  {diff > 0 ? "+" : ""}
-                  {diff}% vs FIPE
-                  <span className="vwz-price-diff-sub">
-                    {priceCents < form.fipeCents
-                      ? `R$ ${brl(form.fipeCents - priceCents)} abaixo`
-                      : priceCents > form.fipeCents
-                        ? `R$ ${brl(priceCents - form.fipeCents)} acima`
-                        : "no valor da tabela"}
-                  </span>
+          <div className="cad-anim" key={stepIndex}>
+            {/* STEP 0 — MARCA */}
+            {wizard.currentStep === "brand" && (
+              <div className="card card-p">
+                <div className="vwz-search">
+                  <input
+                    className="inp"
+                    placeholder="Buscar marca..."
+                    value={brandSearch}
+                    onChange={(e) => setBrandSearch(e.target.value)}
+                  />
                 </div>
-              )}
-            </div>
-
-            {/* Gauge: posicao do preco vs FIPE */}
-            {form.fipeCents > 0 && (
-              <div className="vwz-gauge">
-                <div className="vwz-gauge-track">
-                  <div className="vwz-gauge-zone vwz-gauge-good" />
-                  <div className="vwz-gauge-zone vwz-gauge-bad" />
-                  <div className="vwz-gauge-fipe-mark" />
-                  {priceCents > 0 && (
-                    <div className="vwz-gauge-pointer" style={{ left: `${gaugePct}%` }}>
-                      <div className="vwz-gauge-dot" />
-                    </div>
-                  )}
-                </div>
-                <div className="vwz-gauge-labels">
-                  <span className="vwz-gauge-good-label">Oportunidade</span>
-                  <span className="vwz-gauge-fipe-label">FIPE R$ {brl(form.fipeCents)}</span>
-                  <span className="vwz-gauge-bad-label">Acima</span>
-                </div>
-              </div>
-            )}
-
-            {/* Cards de referencia */}
-            <div className="vwz-price-refs">
-              <div className="vwz-ref vwz-ref-fipe">
-                <div className="vwz-ref-head">
-                  <div className="vwz-ref-icon" style={{ background: "var(--primary)" }}>
-                    <BarChart3 size={15} />
+                {brandsLoading ? (
+                  <div className="muted" style={{ textAlign: "center", padding: 30 }}>
+                    Carregando marcas...
                   </div>
-                  <span>Tabela FIPE</span>
-                </div>
-                <div className="vwz-ref-value" style={{ color: "var(--primary)" }}>
-                  R$ {form.fipeCents > 0 ? brl(form.fipeCents) : "—"}
-                </div>
-                <div className="vwz-ref-foot">Referência oficial do mercado</div>
-              </div>
-
-              <div className="vwz-ref vwz-ref-rec">
-                <div className="vwz-ref-head">
-                  <div className="vwz-ref-icon" style={{ background: "var(--trending, #ff6b00)" }}>
-                    <Sparkles size={14} />
-                  </div>
-                  <span>Recomendado</span>
-                  <Badge tone="trending" icon={Zap}>
-                    RadarAuto
-                  </Badge>
-                </div>
-                {recLoading ? (
-                  <div className="vwz-ref-value muted" style={{ fontSize: 16 }}>
-                    Calculando...
-                  </div>
-                ) : recommended ? (
-                  <>
-                    <div className="vwz-ref-value" style={{ color: "var(--trending, #ff6b00)" }}>
-                      R$ {brl(recommended.priceCents)}
-                    </div>
-                    <button
-                      type="button"
-                      className="vwz-ref-apply"
-                      onClick={() => set("priceReais", recommended.priceCents / 100)}
-                    >
-                      <Check size={14} />
-                      Aplicar este preço
-                    </button>
-                  </>
                 ) : (
-                  <div className="vwz-ref-value muted" style={{ fontSize: 16 }}>
-                    —
+                  <div className="vwz-choicegrid">
+                    {filteredBrands.map((b) => (
+                      <button
+                        key={b.id}
+                        className={`vwz-choice vwz-brand${form.brandCode === b.fipeCode ? " on" : ""}`}
+                        onClick={() => {
+                          setForm((p) => ({
+                            ...p,
+                            brandCode: b.fipeCode,
+                            brandName: b.name,
+                            brandLogoUrl: b.logoUrl,
+                            // reset cascata
+                            fipeYearFilter: 0,
+                            year: 0,
+                            yearModel: 0,
+                            modelCode: "",
+                            modelName: "",
+                            yearCode: "",
+                            yearName: "",
+                            fipeCents: 0,
+                          }));
+                          setYearInput("");
+                        }}
+                      >
+                        {b.logoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img className="vwz-brand-logo" src={b.logoUrl} alt={b.name} />
+                        ) : (
+                          <span className="vwz-brand-initials">
+                            {b.name.slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <span className="vwz-brand-name">{b.name}</span>
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-        )}
+            )}
 
-        {/* STEP 7 — OPCIONAIS + ENTREGA */}
-        {wizard.currentStep === "optionals" && (
-          <>
-            <div
-              className="card card-p"
-              style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}
-            >
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: form.delivery ? "var(--success-t)" : "var(--muted-t, #eef2f7)",
-                  color: form.delivery ? "var(--success)" : "var(--muted)",
-                  display: "grid",
-                  placeItems: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <Truck size={22} />
+            {/* STEP 1 — ANO-MODELO (filtra os modelos na FIPE) */}
+            {wizard.currentStep === "year" && (
+              <>
+                <div className="vwz-year-display">
+                  <span className={`vwz-year-slot${form.yearModel ? " filled" : ""}`}>
+                    {form.yearModel || "____"}
+                  </span>
+                </div>
+                <div className="card card-p">
+                  <span className="micro" style={{ display: "block", marginBottom: 10 }}>
+                    Ano-modelo
+                  </span>
+                  <input
+                    className="inp"
+                    inputMode="numeric"
+                    maxLength={4}
+                    autoFocus
+                    placeholder={brandYearsLoading ? "Carregando..." : "Ex: 2020"}
+                    disabled={brandYearsLoading}
+                    value={yearInput}
+                    onChange={(e) => onYearInput(e.target.value)}
+                  />
+                  {typedInvalid ? (
+                    <div
+                      className="muted"
+                      style={{ fontSize: 11.5, marginTop: 8, color: "var(--danger)" }}
+                    >
+                      A {form.brandName} não tem modelos de {yearInput} na FIPE
+                      {yearRange ? ` — disponível de ${yearRange.min} a ${yearRange.max}` : ""}.
+                    </div>
+                  ) : (
+                    yearRange && (
+                      <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
+                        Anos disponíveis pra {form.brandName}: {yearRange.min} a {yearRange.max}.
+                      </div>
+                    )
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* STEP 2 — MODELO (filtrado pelo ano; preço FIPE resolve sozinho) */}
+            {wizard.currentStep === "model" && (
+              <div className="card card-p">
+                <label className="lbl">Modelo</label>
+                <FipeCombobox
+                  options={models}
+                  value={form.modelCode}
+                  loading={modelsLoading}
+                  onSelect={(o) =>
+                    setForm((p) => ({
+                      ...p,
+                      modelCode: o?.code ?? "",
+                      modelName: o?.name ?? "",
+                      yearCode: "",
+                      yearName: "",
+                      fipeCents: 0,
+                    }))
+                  }
+                  placeholder="Busque e selecione o modelo"
+                  emptyText="Nenhum modelo encontrado"
+                />
+                {modelsFallback && (
+                  <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+                    Não deu pra filtrar por ano agora: mostrando todos os modelos da{" "}
+                    {form.brandName}.
+                  </div>
+                )}
+                {form.modelCode && (yearsLoading || fipeLoading) && (
+                  <div className="muted" style={{ fontSize: 12, marginTop: 12 }}>
+                    Buscando preço FIPE...
+                  </div>
+                )}
               </div>
-              <div style={{ flex: 1, minWidth: 180 }}>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>Oferecer entrega (Car Delivery)</div>
-                <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>
-                  O anúncio ganha o selo "Entrega" e aparece no filtro de quem busca entrega.
+            )}
+
+            {/* STEP 3 — CATEGORIA */}
+            {wizard.currentStep === "category" && (
+              <div className="card card-p">
+                <div className="vwz-choicegrid">
+                  {CATEGORIES.map((c) => (
+                    <button
+                      key={c}
+                      className={`vwz-choice${form.category === c ? " on" : ""}`}
+                      onClick={() => set("category", c)}
+                    >
+                      {c}
+                    </button>
+                  ))}
                 </div>
               </div>
-              <button
-                onClick={() => set("delivery", !form.delivery)}
-                className={`toggle${form.delivery ? " on" : ""}`}
-                style={{
-                  width: 46,
-                  height: 27,
-                  borderRadius: 999,
-                  border: "none",
-                  cursor: "pointer",
-                  background: form.delivery ? "var(--success)" : "#cbd5e1",
-                  position: "relative",
-                  flexShrink: 0,
-                  transition: "background .2s",
-                }}
-              >
-                <span
-                  style={{
-                    position: "absolute",
-                    top: 3,
-                    left: form.delivery ? 22 : 3,
-                    width: 21,
-                    height: 21,
-                    borderRadius: "50%",
-                    background: "#fff",
-                    transition: "left .2s",
-                  }}
-                />
-              </button>
-            </div>
-            <div className="card card-p" style={{ marginTop: 16 }}>
-              <span className="micro">Opcionais</span>
-              <div className="vwz-optsel" style={{ marginTop: 14 }}>
-                {OPTIONALS_ALL.map((o) => (
-                  <button
-                    key={o}
-                    className={form.optionals.includes(o) ? "on" : ""}
-                    onClick={() => toggleOpt(o)}
-                  >
-                    {form.optionals.includes(o) ? <Check size={14} /> : <Plus size={14} />}
-                    {o}
-                  </button>
-                ))}
-              </div>
-            </div>
+            )}
 
-            <div className="card card-p" style={{ marginTop: 16 }}>
-              <span className="micro">Observações (opcional)</span>
-              <div className="muted" style={{ fontSize: 12.5, margin: "4px 0 12px" }}>
-                Conte os diferenciais do veículo. Aparece na página do anúncio.
+            {/* STEP 4 — ESPECIFICAÇÕES */}
+            {wizard.currentStep === "specs" && (
+              <div className="card card-p">
+                <label className="lbl">Combustível</label>
+                <div className="vwz-choicegrid" style={{ marginBottom: 20 }}>
+                  {FUELS.map((f) => (
+                    <button
+                      key={f}
+                      className={`vwz-choice${form.fuel === f ? " on" : ""}`}
+                      onClick={() => set("fuel", f)}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="lbl">Câmbio</label>
+                <div className="vwz-choicegrid" style={{ marginBottom: 20 }}>
+                  {TRANSMISSIONS.map((t) => (
+                    <button
+                      key={t}
+                      className={`vwz-choice${form.transm === t ? " on" : ""}`}
+                      onClick={() => set("transm", t)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="lbl">Cor</label>
+                <div className="vwz-colors" style={{ marginBottom: 20 }}>
+                  {COLORS.map((c) => (
+                    <button
+                      key={c.name}
+                      title={c.name}
+                      className={`vwz-color${form.color === c.name ? " on" : ""}`}
+                      style={{ background: c.hex }}
+                      onClick={() => {
+                        set("color", c.name);
+                        set("colorHex", c.hex);
+                      }}
+                    />
+                  ))}
+                </div>
+                {form.color && (
+                  <div
+                    className="muted"
+                    style={{ fontSize: 12.5, marginTop: -12, marginBottom: 18 }}
+                  >
+                    Cor selecionada: <strong style={{ color: "var(--text)" }}>{form.color}</strong>
+                  </div>
+                )}
+
+                <div className="vwz-fgrid">
+                  <div>
+                    <label className="lbl">Quilometragem</label>
+                    <KmInput value={form.km} onChange={(v) => set("km", v)} placeholder="48.000" />
+                  </div>
+                  <div>
+                    <label className="lbl">Final da placa (opcional)</label>
+                    <input
+                      className="inp"
+                      placeholder="Ex: 7"
+                      inputMode="numeric"
+                      maxLength={1}
+                      value={form.plate}
+                      onChange={(e) => set("plate", e.target.value.replace(/\D/g, "").slice(0, 1))}
+                    />
+                  </div>
+                </div>
               </div>
-              <textarea
-                className="inp"
-                value={form.obs}
-                onChange={(e) => set("obs", e.target.value)}
-                maxLength={1000}
-                rows={5}
-                placeholder="Ex: Único dono, todas as revisões na concessionária, IPVA 2025 pago, pneus novos, aceito troca..."
-                style={{
-                  resize: "vertical",
-                  minHeight: 110,
-                  fontFamily: "inherit",
-                  lineHeight: 1.5,
-                }}
+            )}
+
+            {/* STEP 5 — LOCALIZAÇÃO */}
+            {wizard.currentStep === "location" && (
+              <div className="card card-p">
+                <div className="vwz-fgrid">
+                  <div>
+                    <label className="lbl">Estado</label>
+                    <select
+                      className="inp"
+                      value={form.state}
+                      onChange={(e) => {
+                        setForm((p) => ({ ...p, state: e.target.value, city: "" }));
+                      }}
+                    >
+                      <option value="">Selecione</option>
+                      {states.map((st) => (
+                        <option key={st.uf} value={st.uf}>
+                          {st.uf} — {st.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="lbl">Cidade</label>
+                    <FipeCombobox
+                      options={cities.map((c) => ({ code: c.name, name: c.name }))}
+                      value={form.city}
+                      loading={citiesLoading}
+                      disabled={!form.state}
+                      onSelect={(o) => set("city", o?.name ?? "")}
+                      placeholder={form.state ? "Busque a cidade" : "Escolha um estado primeiro"}
+                      emptyText="Nenhuma cidade encontrada"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PREÇO — caixa grande, velocímetro (termômetro 1 do quadro) e as referências */}
+            {wizard.currentStep === "price" && (
+              <PassoPreco
+                precoReais={form.priceReais}
+                onPreco={(v) => set("priceReais", v)}
+                fipeCents={form.fipeCents}
+                recomendado={recommended}
+                recCarregando={recLoading}
               />
-              <div className="muted" style={{ fontSize: 12, textAlign: "right", marginTop: 6 }}>
-                {form.obs.length}/1000
-              </div>
-            </div>
-          </>
-        )}
+            )}
 
-        {/* STEP 8 — FOTOS */}
-        {wizard.currentStep === "photos" && (
-          <div className="card card-p">
-            <div className="ra-flex ra-between ra-center" style={{ marginBottom: 6 }}>
-              <span className="micro">Fotos do veículo</span>
-              <span className="muted" style={{ fontSize: 12 }}>
-                {photoFiles.length}/8
-              </span>
-            </div>
-            <div className="muted" style={{ fontSize: 12.5, marginBottom: 14 }}>
-              A primeira foto é a capa do anúncio. Arraste para reordenar.
-            </div>
-
-            <div className="vwz-photo-grid">
-              {photoPreviews.map((src, i) => (
+            {/* STEP 7 — OPCIONAIS + ENTREGA */}
+            {wizard.currentStep === "optionals" && (
+              <>
                 <div
-                  key={src}
-                  className={`vwz-photo-tile${dragIndex === i ? " dragging" : ""}`}
-                  draggable
-                  onDragStart={() => setDragIndex(i)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => {
-                    if (dragIndex !== null) reorderPhotos(dragIndex, i);
-                    setDragIndex(null);
-                  }}
-                  onDragEnd={() => setDragIndex(null)}
+                  className="card card-p"
+                  style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}
                 >
-                  <img src={src} alt={`Foto ${i + 1}`} />
-                  {i === 0 && <span className="vwz-photo-cover">Capa</span>}
-                  <button
-                    type="button"
-                    className="vwz-photo-remove"
-                    onClick={() => removePhoto(i)}
-                    aria-label="Remover foto"
+                  <div
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 12,
+                      background: form.delivery ? "var(--success-t)" : "var(--muted-t, #eef2f7)",
+                      color: form.delivery ? "var(--success)" : "var(--muted)",
+                      display: "grid",
+                      placeItems: "center",
+                      flexShrink: 0,
+                    }}
                   >
-                    <X size={14} />
+                    <Truck size={22} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 180 }}>
+                    <div style={{ fontWeight: 700, fontSize: 15 }}>
+                      Oferecer entrega (Car Delivery)
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => set("delivery", !form.delivery)}
+                    className={`toggle${form.delivery ? " on" : ""}`}
+                    style={{
+                      width: 46,
+                      height: 27,
+                      borderRadius: 999,
+                      border: "none",
+                      cursor: "pointer",
+                      background: form.delivery ? "var(--success)" : "#cbd5e1",
+                      position: "relative",
+                      flexShrink: 0,
+                      transition: "background .2s",
+                    }}
+                  >
+                    <span
+                      style={{
+                        position: "absolute",
+                        top: 3,
+                        left: form.delivery ? 22 : 3,
+                        width: 21,
+                        height: 21,
+                        borderRadius: "50%",
+                        background: "#fff",
+                        transition: "left .2s",
+                      }}
+                    />
                   </button>
                 </div>
-              ))}
+                <div className="card card-p" style={{ marginTop: 16 }}>
+                  <span className="micro">Opcionais</span>
+                  <div className="vwz-optsel" style={{ marginTop: 14 }}>
+                    {OPTIONALS_ALL.map((o) => (
+                      <button
+                        key={o}
+                        className={form.optionals.includes(o) ? "on" : ""}
+                        onClick={() => toggleOpt(o)}
+                      >
+                        {form.optionals.includes(o) ? <Check size={14} /> : <Plus size={14} />}
+                        {o}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-              {photoFiles.length < 8 && (
-                <button
-                  type="button"
-                  className="vwz-photo-add"
-                  onClick={() => photoInputRef.current?.click()}
-                >
-                  <ImagePlus size={24} />
-                  <span>Adicionar</span>
-                </button>
-              )}
-            </div>
+                <div className="card card-p" style={{ marginTop: 16 }}>
+                  <label className="micro" htmlFor="cad-obs">
+                    Observações (opcional)
+                  </label>
+                  <textarea
+                    id="cad-obs"
+                    className="inp"
+                    value={form.obs}
+                    onChange={(e) => set("obs", e.target.value)}
+                    maxLength={1000}
+                    rows={5}
+                    placeholder="Ex: Único dono, todas as revisões na concessionária, IPVA 2025 pago, pneus novos, aceito troca..."
+                    style={{
+                      resize: "vertical",
+                      minHeight: 110,
+                      fontFamily: "inherit",
+                      lineHeight: 1.5,
+                    }}
+                  />
+                  <div className="muted" style={{ fontSize: 12, textAlign: "right", marginTop: 6 }}>
+                    {form.obs.length}/1000
+                  </div>
+                </div>
+              </>
+            )}
 
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={onPhotoPicked}
-              style={{ display: "none" }}
-            />
+            {/* STEP 8 — FOTOS */}
+            {wizard.currentStep === "photos" && (
+              <div className="card card-p">
+                <div className="vwz-photo-grid">
+                  {photoPreviews.map((src, i) => (
+                    <div
+                      key={src}
+                      className={`vwz-photo-tile${dragIndex === i ? " dragging" : ""}`}
+                      draggable
+                      onDragStart={() => setDragIndex(i)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (dragIndex !== null) reorderPhotos(dragIndex, i);
+                        setDragIndex(null);
+                      }}
+                      onDragEnd={() => setDragIndex(null)}
+                    >
+                      <img src={src} alt={`Foto ${i + 1}`} />
+                      {i === 0 && <span className="vwz-photo-cover">Capa</span>}
+                      <button
+                        type="button"
+                        className="vwz-photo-remove"
+                        onClick={() => removePhoto(i)}
+                        aria-label="Remover foto"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
 
-            <label className="vwz-terms">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={termsAccepted}
-                onClick={() => setTermsAccepted((v) => !v)}
-                className={`toggle${termsAccepted ? " on" : ""}`}
-                style={{
-                  width: 46,
-                  height: 27,
-                  borderRadius: 999,
-                  border: "none",
-                  cursor: "pointer",
-                  background: termsAccepted ? "var(--success)" : "#cbd5e1",
-                  position: "relative",
-                  flexShrink: 0,
-                  transition: "background .2s",
-                }}
-              >
-                <span
-                  style={{
-                    position: "absolute",
-                    top: 3,
-                    left: termsAccepted ? 22 : 3,
-                    width: 21,
-                    height: 21,
-                    borderRadius: "50%",
-                    background: "#fff",
-                    transition: "left .2s",
-                  }}
+                  {photoFiles.length < 8 && (
+                    <button
+                      type="button"
+                      className="vwz-photo-add"
+                      onClick={() => photoInputRef.current?.click()}
+                    >
+                      <ImagePlus size={24} />
+                      <span>{photoFiles.length === 0 ? "Adicionar fotos" : "Adicionar"}</span>
+                      <span className="cad-fotos-conta">{photoFiles.length} de 8</span>
+                    </button>
+                  )}
+                </div>
+
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={onPhotoPicked}
+                  style={{ display: "none" }}
                 />
-              </button>
-              <span className="vwz-terms-text">
-                Li e aceito os termos de uso e a política de privacidade.
-              </span>
-            </label>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      <div className="vwz-foot">
-        <div className="vwz-foot-inner">
-          <Button
-            variant="secondary"
-            icon={ArrowLeft}
-            onClick={() => (wizard.isFirstStep ? onCancel() : wizard.goBack())}
-            disabled={wizard.busy}
-          >
-            {wizard.isFirstStep ? "Cancelar" : "Voltar"}
-          </Button>
-          <Button
-            variant="primary"
-            iconRight={isLast ? Check : ChevronRight}
-            onClick={() => void wizard.goNext()}
-            disabled={!wizard.canAdvance || wizard.busy || (isLast && !termsAccepted)}
-            loading={wizard.busy}
-          >
-            {isLast ? "Cadastrar veículo" : "Continuar"}
-          </Button>
-        </div>
+          {isLast && (
+            <label className="cad-termos">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+              />
+              <span className="cad-termos-caixa" aria-hidden="true">
+                <Visto />
+              </span>
+              Li e aceito os termos de uso e a política de privacidade.
+            </label>
+          )}
+        </section>
+
+        <aside className="cad-previa" aria-label="Prévia do anúncio">
+          <span className="cad-previa-rot">
+            <span className="cad-vivo" aria-hidden="true" />
+            Como vai aparecer no Radar
+          </span>
+          <PreviaAnuncio
+            foto={photoPreviews[0]}
+            totalFotos={photoPreviews.length}
+            marca={form.brandName}
+            modelo={form.modelName}
+            versao={form.yearName || form.modelName}
+            ano={form.yearModel || form.year}
+            km={form.km}
+            cidade={form.city}
+            uf={form.state}
+            precoCents={priceCents}
+            fipeCents={form.fipeCents}
+            entrega={form.delivery}
+          />
+        </aside>
       </div>
 
       {wizard.error && (
-        <div className="auth-error" role="alert" style={{ marginTop: 16 }}>
-          <span>{wizard.error}</span>
-        </div>
+        <p className="cad-erro" role="alert">
+          {wizard.error}
+        </p>
       )}
+
+      <div className="cad-rodape">
+        <button
+          type="button"
+          className="cad-btn-voltar"
+          onClick={() => (wizard.isFirstStep ? onCancel() : wizard.goBack())}
+          disabled={wizard.busy}
+        >
+          <SetaEsquerda />
+          {wizard.isFirstStep ? "Cancelar" : "Voltar"}
+        </button>
+        {mode !== "edit" && stepIndex > 0 && (
+          <span className="cad-salvo">
+            <Visto />
+            Rascunho salvo
+          </span>
+        )}
+        <button
+          type="button"
+          className="cad-btn-seguir"
+          onClick={() => void wizard.goNext()}
+          disabled={!wizard.canAdvance || wizard.busy || (isLast && !termsAccepted)}
+          aria-busy={wizard.busy}
+        >
+          {isLast ? (wizard.busy ? rotuloOcupado : rotuloFinal) : "Continuar"}
+          {!wizard.busy && <SetaDireita />}
+        </button>
+      </div>
 
       {cropperSrc && (
         <PhotoCropperModal
@@ -1281,3 +1190,40 @@ export function VehicleWizard({
     </div>
   );
 }
+
+const SetaEsquerda = (): JSX.Element => (
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M19 12H5M11 6l-6 6 6 6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+const SetaDireita = (): JSX.Element => (
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M5 12h14M13 6l6 6-6 6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+const Visto = (): JSX.Element => (
+  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M5 12.5l4.5 4.5L19 7.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);

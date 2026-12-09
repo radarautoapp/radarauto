@@ -1,0 +1,377 @@
+/*
+ * Loja (/app/configuracao) — "A · Vitrine ao vivo" (quadro, 08/12).
+ * Tudo dentro de .fc-painel .lj (o painel novo). Cores da marca: var(--fc-*) do flashcar.css.
+ * Blocos à esquerda; a prévia do cartão do anúncio à direita (em cima no celular). Sem subtítulos.
+ */
+
+.fc-painel .lj {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.fc-painel .lj.com-previa {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+.fc-painel .lj-blocos {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fc-painel .lj-secao {
+  box-sizing: border-box;
+  padding: 20px 24px 12px;
+  border-radius: 28px;
+  background: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+}
+.fc-painel .lj-secao-titulo {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.02em;
+}
+
+/* ── a linha de um dado ── */
+.fc-painel .lj-linha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid #edebe6;
+}
+.fc-painel .lj-linha-logo {
+  border-top: 0;
+}
+.fc-painel .lj-linha-icone {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--fc-areia);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-painel .lj-linha-txt {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fc-painel .lj-rotulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b6b6b;
+}
+.fc-painel .lj-valor {
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fc-painel .lj-vazio {
+  font-size: 16px;
+  font-weight: 600;
+  color: #c9c9ce;
+}
+.fc-painel .lj-adicionar {
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+.fc-painel .lj-adicionar:hover {
+  filter: brightness(0.96);
+}
+.fc-painel .lj-acoes {
+  display: flex;
+  gap: 6px;
+}
+.fc-painel .lj-redondo {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.fc-painel .lj-redondo:hover {
+  border-color: var(--fc-tinta);
+  background: var(--fc-areia);
+}
+.fc-painel .lj-trava {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-painel .lj-logo {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.fc-painel .lj-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── aparelhos ── */
+.fc-painel .lj-este {
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #e8f5e0;
+  color: var(--fc-verde-texto);
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.fc-painel .lj-sair {
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.fc-painel .lj-sair:hover:not(:disabled) {
+  border-color: var(--fc-tinta);
+}
+.fc-painel .lj-sair-todos {
+  align-self: flex-start;
+  margin: 8px 0 6px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-areia);
+  color: var(--fc-tinta);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.fc-painel .lj-sair:disabled,
+.fc-painel .lj-sair-todos:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── carregando / erro ── */
+.fc-painel .lj-esqueleto {
+  display: block;
+  height: 180px;
+  margin: 8px 0 12px;
+  border-radius: 20px;
+  background: var(--fc-areia);
+}
+.fc-painel .lj-erro {
+  margin: 4px 0 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fce9e8;
+  color: #b32424;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ── a prévia do cartão do anúncio ── */
+.fc-painel .lj-previa {
+  position: sticky;
+  top: 24px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fc-painel .lj-previa-rot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.fc-painel .lj-vivo {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fc-verde);
+}
+.fc-painel .lj-previa-cartao {
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fc-painel .lj-previa-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fc-painel .lj-previa-cartao .lj-logo {
+  width: 52px;
+  height: 52px;
+  font-size: 18px;
+}
+.fc-painel .lj-previa-nome {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fc-painel .lj-previa-nome strong {
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fc-painel .lj-verificada {
+  align-self: flex-start;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #2a2a2e;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.fc-painel .lj-previa-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fc-painel .lj-previa-tile {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #2a2a2e;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fc-painel .lj-previa-tile span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #c9c9ce;
+}
+.fc-painel .lj-previa-tile b {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+.fc-painel .lj-previa-zap {
+  height: 52px;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fc-painel .lj-vivo {
+    animation: lj-vivo 1.6s ease-in-out infinite;
+  }
+}
+@keyframes lj-vivo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(127, 217, 87, 0.55);
+  }
+  60% {
+    box-shadow: 0 0 0 7px rgba(127, 217, 87, 0);
+  }
+}
+
+/* ── até 1180: uma coluna, a prévia em cima ── */
+@media (max-width: 1180px) {
+  .fc-painel .lj.com-previa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fc-painel .lj-previa {
+    position: static;
+    order: -1;
+  }
+}
+@media (max-width: 900px) {
+  .fc-painel .lj {
+    gap: 12px;
+  }
+  .fc-painel .lj-blocos {
+    gap: 12px;
+  }
+  .fc-painel .lj-secao {
+    padding: 16px 16px 8px;
+    border-radius: 24px;
+  }
+  .fc-painel .lj-previa-tile {
+    padding: 10px;
+  }
+  .fc-painel .lj-previa-tile b {
+    font-size: 13px;
+  }
+}

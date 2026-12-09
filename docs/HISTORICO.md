@@ -9,11 +9,84 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - O depoimento do desenho era inventado e saiu antes de ir pro ar; o "CNPJ [preencher]" do rodapé também.
 - Créditos das fotos do Wikimedia Commons em `/creditos`.
 
+## 08/12/2026 — painel novo (área logada)
+
+- O Matheus aprovou no canvas o "Painel · A refinado · com o menu do C" e pediu pra começar pelo menu e pela tela do Radar.
+- Menu de ícones no lugar do Sidebar/Topbar do `@radar/ui`.
+- O catálogo virou o Radar: mesma busca, filtros e paginação; visual novo (radar vermelho com as oportunidades, card A).
+- Favoritos e Compras ganharam telas "em breve" (o backend ainda não tem esses dados).
+- Primeira versão tirou Meus veículos, Visualizações e Planos do menu de todo mundo. O Matheus corrigiu ("alguns usuários conseguem cadastrar carros ali"): o menu voltou a seguir a aprovação de venda da loja (Meus veículos e Visualizações pra quem vende) e o funcionário voltou a entrar por Meus veículos. Planos continua fora (07/12: "não vai existir"). Na mesma passada: barra "Mais" no celular, telas antigas na largura certa e a barra do cadastro de carro alinhada ao menu novo.
+
+## 08/12/2026 — Meus veículos no visual novo
+
+- Pedido do Matheus: adaptar Meus veículos ao design system novo.
+- Primeira tentativa (portar o quadro antigo "App · Meus veículos", lista em linhas) foi recusada: "geralmente tu faz 3 versoes para apresentar... essa ta horrivel e parece que foge do nosso design".
+- 3 caminhos no quadro (A Vitrine da loja, B Esteiras, C Ficha do carro); ele escolheu a A, que foi pro código.
+- Na mesma passada: o botão vermelho das confirmações (sair, excluir) não tinha estilo no `@radar/ui` e aparecia transparente; ganhou o `.btn-danger`.
+
+## 08/12/2026 — Página do carro no visual novo
+
+- O Matheus mapeou as telas que faltam (lista no CLAUDE.md) e mandou começar pela página do carro.
+- 3 caminhos no quadro (A Vitrine, B Raio-X da FIPE, C Falar com a loja); ele pediu "A + C refinadas em 1", aprovou e mandou pro código.
+- A galeria e o estilo antigos (`VehicleGallery`, `vehicle-detail.css`) saíram. O "Ver todos os anúncios desta loja" antigo não filtrava nada (o catálogo não tem filtro por loja); virou "Carros da loja", que avisa que abre em breve.
+
+## 08/12/2026 — Cadastrar veículo no visual novo
+
+- 3 caminhos no quadro (A Passo a passo com prévia, B Uma página em blocos, C Foco total); o Matheus escolheu a A, mas não gostou do termômetro do preço (a régua em gradiente) e pediu 3 opções dele: Velocímetro, Degraus e Entre os parecidos. Escolheu o Velocímetro.
+- O termômetro antigo chamava −14% de "Oportunidade"; no Radar a Oportunidade é a partir de −20% (e −15% já entra no radar do topo). As faixas novas seguem o backend.
+- Ele pediu pra tirar todos os subtítulos das páginas ("não faz sentido"): saíram do cadastro, de Meus veículos ("N anúncios · M no ar") e da moldura do painel (o Início tinha "Visão geral da sua conta").
+- A ordem do cadastro mudou: começa pelas fotos. Os termos foram pro último passo. A cidade/UF da loja não chegava no formulário (a loja carrega depois que o assistente abre); agora chega.
+- O "12 anúncios parecidos" do desenho virou 8: o recomendado usa no máximo 10 anúncios parecidos.
+
+## 08/12/2026 — Visualizações no visual novo
+
+- 3 caminhos no quadro (A Radar de interessados, B Quentes primeiro, C Por carro); o Matheus escolheu a B, que foi pro código.
+- A tela antiga era um acordeão por carro; a nova separa as pessoas por temperatura (quem ligar primeiro fica na esquerda) e filtra por carro. Mesma chamada e mesmos dados (pontos, visitas, tempo, favorito, WhatsApp, telefone só de quem chamou).
+- Saíram os textos de explicação (o "hero" com 3 números e as frases dos estados vazios), pela regra de sem subtítulos. O trancado sem Premium continua levando pra Planos, como os cards do Radar; falta decidir o que fazer com isso sem Planos.
+
+## 08/12/2026 — Equipe no visual novo
+
+- 3 caminhos no quadro (A Crachás, B Lista + convite do lado, C Quem cadastra o quê); o Matheus escolheu a A, que foi pro código.
+- O convite saiu da janela (modal) e virou o último crachá, com o e-mail direto na tela. Convidar e reenviar mostram um aviso embaixo ("Convite enviado pra …").
+- O crachá do convite mostra quantos dias faltam pra vencer (o convite vale 7 dias); vencido, diz "Convite vencido" e dá pra reenviar.
+
+## 08/12/2026 — Loja no visual novo
+
+- 3 caminhos no quadro (A Vitrine ao vivo, B Pílulas + cartões, C Loja completa); o Matheus escolheu a A, que foi pro código.
+- As abas (Perfil, Loja, Sessões) viraram uma página só em blocos, com a prévia de como a loja aparece no anúncio do lado. Dados que não mudam (Receita, e-mail e CPF) ganharam um cadeado no lugar da frase "Não editável".
+- "Sessões/Revogar" virou "Aparelhos conectados/Sair". As janelas de edição continuam as mesmas.
+
+## 08/12/2026 — Convite de funcionário no visual novo
+
+- 3 caminhos no quadro (A Vitrine, B Crachá ao vivo, C Ingresso); o Matheus escolheu a A, que foi pro código.
+- A página saiu da logo RadarAuto e entrou na moldura do login/cadastro da Flashcar. O e-mail do convite, que era um texto solto, virou um campo travado com cadeado.
+- "Confirme a senha" virou "Repita a senha"; "As senhas não coincidem." virou "As senhas não são iguais.", com o campo em vermelho. Mesma lógica de antes (convite vale 7 dias; vencido mostra o motivo do backend).
+
+## 08/12/2026 — Página de erro no visual novo
+
+- Antes não havia página de erro própria: o endereço que não existe e a tela que quebrava mostravam a página do Next, em inglês.
+- 3 caminhos no quadro (A Fora do radar, B Placa, C Rua sem saída); o Matheus escolheu a A, que foi pro código.
+- O 404 diz "Essa página saiu do radar" (com "404" no meio do radar). A tela que quebra usa o mesmo desenho com "Algo deu errado", "Ops!" no radar e o botão "Tentar de novo".
+
+## 08/12/2026 — Link compartilhado do carro no visual novo
+
+- Antes: o link mandava todo mundo pro anúncio na hora; quem não tinha entrado caía no login sem ver o carro e, depois de entrar, ia pro início (perdia o carro). A tela de passagem ainda dizia "RadarAuto", e o cartão do WhatsApp também.
+- 3 caminhos no quadro (A Abrindo o anúncio, B Prévia do carro, C Login com o carro); o Matheus escolheu a C, que foi pro código.
+- Quem não entrou vê o login com o carro do link na vitrine. Depois de entrar (ou de criar a conta), volta pro carro. Na mesma passada, o login passou a aceitar a volta (`?next=`) pra qualquer página do painel, e o cartão do WhatsApp passou a dizer Flashcar.
+
+## 08/12/2026 — Admin no visual novo
+
+- 3 caminhos no quadro (A Torre de controle, B Lojas primeiro, C Relatório), cada um com o Painel e Lojistas; o Matheus escolheu a A, que foi pro código.
+- "Pendentes" saiu do Painel: ninguém usa mais (o admin liga a venda direto); no lugar entrou "só compram". A projeção da receita do mês seguinte saiu (não estava no desenho); a Receita das assinaturas ficou, porque o backend ainda calcula.
+- Lojistas ganhou as pílulas Vendem/Só compram e o selo "Nova"; a chave virou a do desenho. O login do admin foi pra moldura do login da loja.
+- Com isso todas as telas do site estão no visual da Flashcar.
+
 ## 09/12/2026 — Cobrança desligada: tudo liberado
 
 - O Matheus decidiu: "por enquanto ninguém vai precisar pagar, vai ser liberado".
-- Em vez de apagar o paywall, entrou uma chave só no backend (`common/paywall.ts`, `PAYWALL.ligado = false`): o catálogo, a página do carro e as Visualizações tratam todo mundo como Premium. Pra voltar a cobrar é só ligar a chave.
+- Em vez de apagar o paywall, entrou uma chave só no backend (`common/paywall.ts`, `PAYWALL.ligado = false`): o Radar, a página do carro e as Visualizações tratam todo mundo como Premium. Pra voltar a cobrar é só ligar a chave.
 - Os testes da trava continuam (ligam a chave) e ganharam os do "liberado". As telas de trancado ficaram no código, mas não aparecem mais.
+- Na mesma conversa o Matheus mandou tirar o cartão de Receita do Painel do admin (com ninguém pagando, ia mostrar zero). Os números de Vendas ficaram um embaixo do outro no lugar.
 
 ## 09/12/2026 — API sai do Railway e vai pra Vercel
 
@@ -29,3 +102,12 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - Ele aprovou consertar os urgentes que são só código: limite de tentativas por IP (a API via todo mundo como 127.0.0.1), segredo fora do log (a chave das tarefas aparecia aberta), Planos fora do menu (checkout de mentira), loja revogada some da vitrine, renovação que estende a sessão (todo mundo caía no 7º dia) e dependências com falha conhecida (Next, sharp, express/multer). De brinde: foto só JPEG/PNG/WebP pela assinatura e o teste antigo do cadastro de lojista (faltava o CNAE automotivo no dado de mentira).
 - Testado: 177 testes da API passando, tipos ok, API e site montando, menu sem Planos conferido na tela. Falta trocar a chave das tarefas (ficou no log da Vercel).
 - Publicado na `main` em 09/12 (ele liberou). A chave das tarefas continua a antiga: trocar com `apps/api/scripts/trocar-chave-das-tarefas.sh` e publicar de novo pra Vercel pegar a nova.
+- Testado no ar (13h14–13h20): login dá 401 dez vezes e 429 na 11ª; IP falso no cabeçalho não dribla o limite; a tarefa das 13h20 voltou 200 com a chave como `[REDACTED]` no registro (as de antes da publicação mostravam a chave). Achado novo: o contador do limite fica na memória de cada cópia da função (I20 da auditoria).
+- Ele pediu a conta de admin `franquia@flashcar.store`: comando `apps/api/scripts/criar-admin.sh` (senha escondida no terminal dele, só o hash vai pro SQL colado no Supabase). Testado num banco local com as migrações: cria, recusa senhas que não batem, e na 2ª vez troca a senha sem duplicar a conta.
+- Ele não quer limite de tamanho na senha ("quero digitar quantos caracteres eu quiser"): o comando aceita qualquer tamanho, só não vazia e até 128 (o limite do login). Espaços no começo e no fim são mantidos.
+
+## 09/12/2026 — Painel e admin novos no ar
+
+- Ele entrou no admin (`franquia@flashcar.store`) e viu a área logada e o admin no azul antigo: o painel novo (as telas aprovadas em 08/12) estava só no Mac, no `~/radarauto`.
+- Juntei com a `main` numa cópia separada (`~/radarauto-painel-no-ar`). Conflitos: `app-setup.ts` (ficou o da main, com as proteções), `nav-config.ts` (menu do painel, sem Planos), o teste do catálogo e este histórico. Só o site mudou; a API ficou igual.
+- Testado: 177 testes da API, tipos, site montando (25 rotas) e a prévia do Radar, do Painel do admin e dos Lojistas. Publicado na `main` (ele: "Pode publicar").

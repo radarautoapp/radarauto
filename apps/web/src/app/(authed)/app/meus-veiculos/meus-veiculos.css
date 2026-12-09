@@ -1,335 +1,545 @@
-/* ===== Meus Veículos (lista + cards) ===== */
+/**
+ * meus-veiculos.css
+ *
+ * Propósito: Meus veículos no visual da Flashcar — desenho aprovado "Meus veículos · A · Vitrine da
+ *   loja": topo com o resumo e o "Cadastrar veículo", a vitrine (o topo do Radar virado pra loja),
+ *   os filtros por situação, a busca e a grade de cards (o card A com a situação e as ações).
+ * Contexto: importado pelo globals.css; tudo preso em .fc-painel. Reaproveita as classes do Radar
+ *   (rd-*, pv-*, em painel.css); onde muda alguma delas, o seletor é mais específico, porque o
+ *   painel.css entra depois e ganharia no empate.
+ */
 
-.vlist-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 22px;
-}
-
-/* Filtros */
-.vlist-filters {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
-.vlist-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--card, #fff);
-  color: var(--muted);
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.vlist-filter:hover {
-  border-color: var(--trending, #ff6b00);
-  color: var(--trending, #ff6b00);
-}
-.vlist-filter.on {
-  background: var(--trending, #ff6b00);
-  border-color: var(--trending, #ff6b00);
-  color: #fff;
-}
-.vlist-filter-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--warning, #f59e0b);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
-}
-.vlist-filter.on .vlist-filter-badge {
-  background: #fff;
-  color: var(--trending, #ff6b00);
-}
-
-/* Grid de cards */
-.vlist-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 340px));
-  justify-content: start;
-  gap: 18px;
-}
-.vlist-empty-filter {
-  padding: 40px 0;
-  text-align: center;
-  font-size: 14px;
-}
-
-/* Card */
-.vcard {
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--card, #fff);
-  box-shadow: var(--sh-sm);
+.fc-painel .mv {
   display: flex;
   flex-direction: column;
-  transition: box-shadow 0.15s, transform 0.15s;
+  gap: 24px;
 }
-.vcard:hover {
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.1);
-  transform: translateY(-2px);
+.fc-painel .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
-.vcard-photo {
+
+/* ── topo ── */
+.fc-painel .mv-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.fc-painel .mv-cab-txt {
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fc-painel .mv-novo {
+  height: 52px;
+  box-sizing: border-box;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--fc-vermelho);
+  color: var(--fc-branco);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 19px;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.fc-painel .mv-novo:hover {
+  background: #c93434;
+  color: var(--fc-branco);
+}
+
+/* ── vitrine: o topo do Radar virado pra loja ── */
+.fc-painel .mv-vivo {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #7fd957;
+}
+.fc-painel .rd-opp.mv-ao-vivo {
+  gap: 8px;
+  white-space: nowrap;
+}
+.fc-painel .rd-blip.mv-urgente .rd-blip-foto {
+  border: 3px solid var(--fc-branco);
+}
+.fc-painel .rd-chip.mv-atalho {
+  border: 0;
+  font-family: var(--fc-fonte);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.fc-painel .rd-chip.mv-atalho:hover {
+  background: #9e1f1f;
+}
+.fc-painel .rd-chip.mv-atalho.amarelo {
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+}
+.fc-painel .rd-chip.mv-atalho.amarelo:hover {
+  background: #f2dc0c;
+}
+.fc-painel .mv-sai {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 16px 0 6px;
+  border-radius: 999px;
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.fc-painel .mv-sai-foto {
   position: relative;
-  aspect-ratio: 4 / 3;
-  background: var(--bg-2, #f1f5f9);
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 2px solid #edebe6;
+  overflow: hidden;
+  background: #efede8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.vcard-photo img {
+.fc-painel .mv-sai.perto .mv-sai-foto {
+  border-color: var(--fc-vermelho);
+}
+.fc-painel .mv-sai-foto img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
-}
-.vcard-photo-empty {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-}
-.vcard-photo-count {
-  position: absolute;
-  bottom: 8px;
-  right: 8px;
-  background: rgba(15, 23, 42, 0.7);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 6px;
 }
 
-.vcard-body {
-  padding: 14px 16px 16px;
+/* o cartão preto: visualizações e favoritos dos carros da loja */
+.fc-painel .rd-eco.mv-eco {
+  justify-content: space-between;
+  gap: 16px;
+}
+.fc-painel .mv-eco-txt {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  flex: 1;
-}
-.vcard-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-.vcard-title {
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1.2;
-}
-.vcard-version {
-  font-size: 12.5px;
-  color: var(--muted);
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.vcard-specs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--text);
-  flex-wrap: wrap;
-}
-.vcard-loc {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.vcard-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 6px;
-}
-.vcard-price {
-  font-family: var(--display, inherit);
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-.vcard-stats {
-  display: flex;
-  gap: 12px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.vcard-stats span {
-  display: inline-flex;
-  align-items: center;
   gap: 4px;
 }
-
-.vcard-approve {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--border);
+.fc-painel .rd-eco-num.mv-eco-num {
+  font-size: 56px;
+}
+.fc-painel .mv-eco-fim {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 12px;
 }
-.vcard-approve-info {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-
-/* ===== Mobile: cards em lista (horizontal) ===== */
-@media (max-width: 900px) {
-  .vlist-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .vcard {
-    flex-direction: row;
-  }
-  .vcard-photo {
-    width: 160px;
-    flex-shrink: 0;
-    aspect-ratio: 4 / 3;
-  }
-  .vcard-body {
-    padding: 12px 14px;
-    min-width: 0;
-  }
-  .vcard-title {
-    font-size: 15px;
-  }
-  .vcard-price {
-    font-size: 18px;
-  }
-  /* aprovacao quebra pra baixo no mobile */
-  .vcard-approve {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .vcard-approve .btn {
-    width: 100%;
-  }
-}
-
-/* Telas bem pequenas: foto ainda menor */
-@media (max-width: 480px) {
-  .vcard-photo {
-    width: 130px;
-  }
-  .vcard-version {
-    display: none;
-  }
-}
-
-/* ===== Barra de ações (ícones) ===== */
-.vcard-actions {
+.fc-painel .mv-bolas {
   display: flex;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border, #e2e8f0);
 }
-.vcard-act {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  border: 1px solid var(--border, #e2e8f0);
-  background: var(--card, #fff);
-  color: var(--muted, #64748b);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: all 0.15s ease;
+.fc-painel .mv-bola {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 3px solid var(--fc-tinta);
+  overflow: hidden;
+  background: #efede8;
 }
-.vcard-act:hover:not(:disabled) {
-  background: var(--bg-2, #f1f5f9);
-  color: var(--text, #0f172a);
-  border-color: var(--primary, #2563eb);
+.fc-painel .mv-bola + .mv-bola {
+  margin-left: -12px;
 }
-.vcard-act:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.fc-painel .mv-bola img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.vcard-act-danger:hover:not(:disabled) {
-  background: var(--danger-t, rgba(239, 68, 68, 0.1));
-  color: var(--danger, #ef4444);
-  border-color: var(--danger, #ef4444);
+.fc-painel .mv-eco-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--fc-amarelo);
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-/* Botão aprovar (substitui o Button grande, mantém destaque) */
-.vcard-approve-btn {
+/* ── filtros e busca ── */
+.fc-painel .mv-secao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  scroll-margin-top: 24px;
+}
+.fc-painel .mv-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fc-painel .mv-filtro {
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 16px;
-  border-radius: 10px;
-  border: none;
-  background: var(--primary, #2563eb);
-  color: #fff;
-  font-family: var(--font, inherit);
-  font-weight: 600;
-  font-size: 13.5px;
+  gap: 8px;
+  font: 700 15px var(--fc-fonte);
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.2s;
 }
-.vcard-approve-btn:hover:not(:disabled) {
-  filter: brightness(1.05);
+.fc-painel .mv-filtro:hover {
+  border-color: var(--fc-tinta);
 }
-.vcard-approve-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.fc-painel .mv-filtro.on {
+  border-color: var(--fc-tinta);
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
 }
-
-/* Botão "marcar como vendido" — empurrado para a direita, verde */
-.vcard-act-sold {
+.fc-painel .mv-conta {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--fc-areia);
+  color: var(--fc-tinta);
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.fc-painel .mv-filtro.on .mv-conta {
+  background: var(--fc-amarelo);
+}
+.fc-painel .rd-busca.mv-busca {
+  width: 320px;
   margin-left: auto;
 }
-.vcard-act-sold:hover:not(:disabled) {
-  background: var(--success-t, rgba(16, 185, 129, 0.12));
-  color: var(--success, #10b981);
-  border-color: var(--success, #10b981);
-}
-/* Quando já vendido, fica verde preenchido (estado ativo) */
-.vcard-act-sold.on {
-  background: var(--success, #10b981);
-  color: #fff;
-  border-color: var(--success, #10b981);
-}
-.vcard-act-sold.on:hover:not(:disabled) {
-  filter: brightness(1.05);
-  background: var(--success, #10b981);
-  color: #fff;
-}
 
-/* Indicador de expiração da janela de 24h (Meus Veículos) */
-.vcard-expiry {
+/* ── grade de cards ── */
+.fc-painel .mv-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+/* o card do vendedor não é um link: sem o "carimbo" do passar o mouse; o "⋯" pode sair do card */
+.fc-painel .pv-card.mv-card {
+  overflow: visible;
+  cursor: default;
+}
+.fc-painel .pv-card.mv-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+.fc-painel .pv-card.mv-card:has(.mv-pop) {
+  z-index: 5;
+}
+.fc-painel .mv-card .pv-foto {
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
+}
+.fc-painel .pv-card.mv-card.ocupada {
+  opacity: 0.55;
+}
+.fc-painel .mv-card.vendido .pv-foto img {
+  filter: grayscale(1);
+}
+.fc-painel .mv-carimbo {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  translate: -50% -50%;
+  rotate: -10deg;
+  padding: 4px 12px;
+  border: 3px solid var(--fc-branco);
+  border-radius: 10px;
+  background: rgba(18, 18, 18, 0.35);
+  color: var(--fc-branco);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.fc-painel .mv-situacao {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  margin-top: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted, #64748b);
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
 }
-.vcard-expiry.soon {
-  color: var(--warning, #f59e0b);
+.fc-painel .mv-situacao.ar {
+  background: var(--fc-branco);
+  color: var(--fc-verde-texto);
+}
+.fc-painel .mv-situacao.urgente {
+  background: #b32424;
+  color: var(--fc-branco);
+}
+.fc-painel .mv-situacao.espera {
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+}
+.fc-painel .mv-situacao.pausado {
+  background: var(--fc-branco);
+  color: #6b6b6b;
+}
+.fc-painel .mv-situacao.vendido {
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+}
+.fc-painel .mv-situacao.alerta {
+  background: #fce9e8;
+  color: #b32424;
+}
+.fc-painel .mv-card-pe {
+  min-height: 40px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #edebe6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fc-painel .mv-numeros {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b6b6b;
+  white-space: nowrap;
+}
+.fc-painel .mv-numeros > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fc-painel .mv-acoes {
+  display: flex;
+  gap: 8px;
+}
+.fc-painel .mv-redondo {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.fc-painel .mv-redondo:hover {
+  border-color: var(--fc-tinta);
+  background: var(--fc-areia);
+}
+.fc-painel .mv-redondo:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.fc-painel .mv-quem {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #6b6b6b;
+}
+.fc-painel .mv-quem strong {
+  color: var(--fc-tinta);
+}
+.fc-painel .mv-aprovar {
+  height: 40px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 15px var(--fc-fonte);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fc-painel .mv-aprovar:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.fc-painel .pn-pop.mv-pop {
+  width: 236px;
+  top: calc(100% + 8px);
+  padding: 8px;
+  gap: 2px;
+}
+.fc-painel .pn-pop-item.mv-pop-excluir {
+  color: #b32424;
+}
+.fc-painel .mv-vazio {
+  margin: 0;
+  padding: 32px 20px;
+  border-radius: 24px;
+  background: var(--fc-branco);
+  text-align: center;
+  color: #6b6b6b;
+  font-size: 15px;
+}
+
+/* carregando: o topo e os cards em cinza */
+.fc-painel .mv-esq-bloco {
+  min-height: 256px;
+  border-radius: 28px;
+  background: linear-gradient(90deg, #ece9e3 25%, #f5f3ef 50%, #ece9e3 75%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fc-painel .rd-blip.mv-urgente .rd-blip-foto,
+  .fc-painel .mv-sai.perto .mv-sai-foto {
+    animation: mv-pulso 1.6s ease-in-out infinite;
+  }
+  .fc-painel .mv-vivo {
+    animation: pn-vivo 1.6s ease-in-out infinite;
+  }
+  .fc-painel .mv-esq-bloco {
+    animation: pn-brilho 1.4s ease-in-out infinite;
+  }
+  /* entra subindo; "backwards" pra não deixar transform depois (o "⋯" tem que ficar por cima) */
+  .fc-painel .mv-grade > .pv-card {
+    animation: pn-sobe 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+}
+@keyframes mv-pulso {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 59, 59, 0.6);
+  }
+  60% {
+    box-shadow: 0 0 0 8px rgba(220, 59, 59, 0);
+  }
+}
+
+/* ── notebook menor: a busca desce pra linha dela ── */
+@media (max-width: 1300px) {
+  .fc-painel .rd-busca.mv-busca {
+    flex: 1 1 100%;
+    width: auto;
+    margin-left: 0;
+  }
+}
+/* ── tablet: a vitrine empilha (regra do Radar) e o cartão preto deita ── */
+@media (max-width: 1180px) {
+  .fc-painel .rd-eco.mv-eco {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* ── celular ── */
+@media (max-width: 900px) {
+  .fc-painel .mv {
+    gap: 16px;
+  }
+  .fc-painel .mv-novo {
+    flex-basis: 100%;
+    height: 48px;
+    font-size: 17px;
+  }
+  .fc-painel .rd-opp.mv-ao-vivo {
+    display: none;
+  }
+  .fc-painel .mv-radar .rd-chips {
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px;
+  }
+  .fc-painel .mv-sai {
+    position: static;
+    grid-area: aj;
+  }
+  .fc-painel .rd-eco.mv-eco {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .fc-painel .mv-eco-txt {
+    min-width: 0;
+  }
+  .fc-painel .rd-eco-num.mv-eco-num {
+    font-size: 34px;
+  }
+  .fc-painel .mv-eco-link {
+    display: none;
+  }
+  .fc-painel .mv-filtros {
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .fc-painel .mv-filtros::-webkit-scrollbar {
+    display: none;
+  }
+  .fc-painel .mv-grade {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .fc-painel .mv-redondo {
+    width: 44px;
+    height: 44px;
+  }
+  .fc-painel .mv-aprovar {
+    height: 44px;
+  }
+  .fc-painel .mv-esq-bloco {
+    min-height: 180px;
+    border-radius: 24px;
+  }
 }

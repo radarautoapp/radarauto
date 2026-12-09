@@ -1,187 +1,44 @@
 /**
- * /app/leads — Engine de Leads (visão do lojista).
+ * /app/leads — Visualizações: quem se interessou pelos carros da loja.
  *
- * Acordeon por veículo: cada anúncio expande mostrando seus interessados,
- * qualificados em HOT/WARM/COLD por comportamento (visitas, tempo de tela,
- * favoritos, tentativas de contato). Cada lead tem um termômetro de pontos.
+ * Visual: "Visualizações · B · Quentes primeiro" (quadro, 08/12). Três colunas — Quentes, Mornos,
+ * Frios — com um cartão por interessado (CartaoInteressado), do mais quente pro mais frio; em cima,
+ * as pílulas dos carros filtram as colunas. No celular as colunas viram abas. Sem subtítulos.
+ *
+ * Lógica: a mesma de antes — GET /leads (leadsApi.list) traz, por carro, os interessados já
+ * qualificados pelo backend (lead-score.ts). Loja sem Premium recebe PREMIUM_REQUIRED: a tela mostra
+ * o "Desbloquear", que leva pra /app/planos (como o dos cards trancados do Radar).
  */
 "use client";
 
 export const dynamic = "force-dynamic";
 
-import {
-  ChevronDown,
-  Clock,
-  Crown,
-  Eye,
-  Flame,
-  Heart,
-  Phone,
-  Send,
-  TrendingUp,
-  Users,
-} from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { LeadItem, LeadsResponse, LeadVehicleGroup } from "@radar/types";
-import { Avatar, Button, EmptyState, Skeleton, WhatsAppIcon } from "@radar/ui";
 
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { ApiClientError } from "@/lib/api";
+import { apelidoModelo } from "@/lib/apelido-modelo";
 import { toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";
 
-const brl = (cents: number): string =>
-  (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+import { CartaoInteressado } from "./_components/CartaoInteressado";
+import { TEMP_ROTULO, TEMPS, tempOf, type Temp } from "./_components/formato";
 
-type Temp = "hot" | "warm" | "cold";
-const tempOf = (score: string): Temp =>
-  score === "HOT" ? "hot" : score === "WARM" ? "warm" : "cold";
-const TEMP_LABEL: Record<Temp, string> = { hot: "Quente", warm: "Morno", cold: "Frio" };
-
-function timeFmt(seconds: number): string {
-  if (seconds < 60) return `${seconds}s`;
-  const min = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  return rest > 0 ? `${min}m${rest}s` : `${min}min`;
-}
-
-function lastSeenFmt(iso: string): string {
-  const d = new Date(iso);
-  const diffH = (Date.now() - d.getTime()) / (1000 * 60 * 60);
-  if (diffH < 1) return "há pouco";
-  if (diffH < 24) return `há ${Math.floor(diffH)}h`;
-  const days = Math.floor(diffH / 24);
-  return days === 1 ? "ontem" : `há ${days} dias`;
-}
-
-function LeadRow({ lead, index }: { lead: LeadItem; index: number }): JSX.Element {
-  const temp = tempOf(lead.score);
-  return (
-    <div
-      className={`lead-row temp-${temp}`}
-      style={{ animationDelay: `${Math.min(index * 45, 270)}ms` }}
-    >
-      <Avatar initials={lead.name.slice(0, 2).toUpperCase()} size={42} />
-
-      <div className="lead-row-body">
-        <div className="lead-row-line">
-          <span className="lead-name">{lead.name}</span>
-          <span className={`lead-temp-pill temp-${temp}`}>
-            {temp === "hot" && <Flame size={11} fill="currentColor" />}
-            {TEMP_LABEL[temp]}
-          </span>
-          <span className="lead-lastseen">{lastSeenFmt(lead.lastSeen)}</span>
-        </div>
-
-        {/* Termômetro de pontos */}
-        <div className="lead-meter" title={`${lead.points} pontos de engajamento`}>
-          <div className={`lead-meter-fill temp-${temp}`} style={{ width: `${lead.points}%` }} />
-        </div>
-
-        <div className="lead-signals">
-          <span className="lead-signal" title="Visitas ao anúncio">
-            <Eye size={13} /> {lead.clicks} {lead.clicks === 1 ? "visita" : "visitas"}
-          </span>
-          <span className="lead-signal" title="Tempo na tela">
-            <Clock size={13} /> {timeFmt(lead.timeSeconds)}
-          </span>
-          {lead.favorited && (
-            <span className="lead-signal sig-fav" title="Favoritou">
-              <Heart size={13} fill="currentColor" /> Favoritou
-            </span>
-          )}
-          {lead.whatsappClicked && (
-            <span className="lead-signal sig-wa" title="Chamou no WhatsApp">
-              <WhatsAppIcon size={13} /> WhatsApp
-            </span>
-          )}
-          {lead.telegramClicked && (
-            <span className="lead-signal sig-tg" title="Chamou no Telegram">
-              <Send size={13} /> Telegram
-            </span>
-          )}
-        </div>
-      </div>
-
-      {lead.phone && (
-        <a className="lead-call" href={`tel:${lead.phone.replace(/\D/g, "")}`} title="Ligar">
-          <Phone size={15} />
-          <span>{lead.phone}</span>
-        </a>
-      )}
-    </div>
-  );
-}
-
-function VehicleAccordion({
-  group,
-  defaultOpen,
-}: {
-  group: LeadVehicleGroup;
-  defaultOpen: boolean;
-}): JSX.Element {
-  const [open, setOpen] = useState(defaultOpen);
-  const hasLeads = group.totalLeads > 0;
-  const heat: Temp = group.hotCount > 0 ? "hot" : hasLeads ? "warm" : "cold";
-
-  return (
-    <div className={`lead-card heat-${heat}${open ? " open" : ""}${hasLeads ? "" : " empty"}`}>
-      <button
-        type="button"
-        className="lead-card-head"
-        onClick={() => hasLeads && setOpen((v) => !v)}
-        disabled={!hasLeads}
-      >
-        <div className="lead-card-photo">
-          {group.coverPhoto ? (
-            <img src={group.coverPhoto} alt={`${group.brand} ${group.model}`} />
-          ) : (
-            <div className="lead-card-photo-empty" />
-          )}
-        </div>
-
-        <div className="lead-card-info">
-          <div className="lead-card-title">
-            {group.brand} {group.model}
-          </div>
-          <div className="lead-card-sub">
-            {group.version} · {group.year} · R$ {brl(group.price)}
-          </div>
-        </div>
-
-        <div className="lead-card-stats">
-          {group.hotCount > 0 && (
-            <span className="lead-hot-chip">
-              <Flame size={13} fill="currentColor" />
-              {group.hotCount} {group.hotCount === 1 ? "quente" : "quentes"}
-            </span>
-          )}
-          <span className="lead-count-chip">
-            <Users size={13} />
-            {group.totalLeads}
-          </span>
-          {hasLeads && <ChevronDown size={18} className="lead-card-chev" />}
-        </div>
-      </button>
-
-      {open && hasLeads && (
-        <div className="lead-card-body">
-          {group.leads.map((lead, i) => (
-            <LeadRow key={lead.id} lead={lead} index={i} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
+interface Cartao {
+  lead: LeadItem;
+  carro: LeadVehicleGroup;
 }
 
 export default function LeadsPage(): JSX.Element {
   const [data, setData] = useState<LeadsResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [premiumLocked, setPremiumLocked] = useState(false);
+  const [carroId, setCarroId] = useState<string | null>(null);
+  const [aba, setAba] = useState<Temp>("hot");
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -204,97 +61,165 @@ export default function LeadsPage(): JSX.Element {
     void load();
   }, [load]);
 
-  const withLeads = data?.items.filter((it) => it.totalLeads > 0) ?? [];
+  const comInteresse = useMemo(() => data?.items.filter((it) => it.totalLeads > 0) ?? [], [data]);
 
-  return (
-    <div className="page-wrap leads-page">
-      {!loading && data && data.totalLeads > 0 && (
-        <div className="leads-hero">
-          <div className="leads-hero-stat">
-            <div className="leads-hero-ico ico-blue">
-              <Users size={20} />
-            </div>
-            <div className="leads-hero-num">
-              <strong>{data.totalLeads}</strong>
-              <span>interessados</span>
-            </div>
-          </div>
-          <div className="leads-hero-divider" />
-          <div className="leads-hero-stat">
-            <div className="leads-hero-ico ico-hot">
-              <Flame size={20} fill="currentColor" />
-            </div>
-            <div className="leads-hero-num">
-              <strong>{data.totalHot}</strong>
-              <span>leads quentes</span>
-            </div>
-          </div>
-          <div className="leads-hero-divider" />
-          <div className="leads-hero-stat">
-            <div className="leads-hero-ico ico-green">
-              <TrendingUp size={20} />
-            </div>
-            <div className="leads-hero-num">
-              <strong>{withLeads.length}</strong>
-              <span>anúncios com interesse</span>
-            </div>
-          </div>
-        </div>
-      )}
+  // Um cartão por interessado em cada carro, já separado por temperatura (mais pontos primeiro).
+  const colunas = useMemo(() => {
+    const porTemp: Record<Temp, Cartao[]> = { hot: [], warm: [], cold: [] };
+    for (const carro of comInteresse) {
+      if (carroId && carro.vehicleId !== carroId) continue;
+      for (const lead of carro.leads) porTemp[tempOf(lead.score)].push({ lead, carro });
+    }
+    for (const t of TEMPS) porTemp[t].sort((a, b) => b.lead.points - a.lead.points);
+    return porTemp;
+  }, [comInteresse, carroId]);
 
-      {loading && (
-        <div className="lead-list">
-          <Skeleton height="88px" />
-          <Skeleton height="88px" />
-          <Skeleton height="88px" />
-        </div>
-      )}
-
-      {!loading && premiumLocked && (
-        <div className="leads-upsell">
-          <div className="leads-upsell-icon">
-            <Crown size={30} />
-          </div>
-          <h2 className="leads-upsell-title">O Engine de Leads é Premium</h2>
-          <p className="leads-upsell-text">
-            Descubra quem se interessou pelos seus veículos, qualificado em Quente, Morno e Frio por
-            comportamento — e fale direto com cada interessado pelo WhatsApp.
-          </p>
-          <Button variant="primary" onClick={() => router.push("/app/planos")}>
-            Conhecer o Premium
-          </Button>
-        </div>
-      )}
-
-      {!loading && error && (
-        <div className="auth-error" role="alert">
-          {error}
-        </div>
-      )}
-
-      {!loading && !error && data && data.items.length === 0 && (
-        <EmptyState
-          icon={Users}
-          title="Nenhum veículo cadastrado"
-          description="Cadastre veículos para começar a capturar interessados. O RadarAuto qualifica cada lead por comportamento real."
-        />
-      )}
-
-      {!loading && !error && data && withLeads.length > 0 && (
-        <div className="lead-list">
-          {withLeads.map((group, i) => (
-            <VehicleAccordion key={group.vehicleId} group={group} defaultOpen={i === 0} />
+  if (loading) {
+    return (
+      <div className="vs" aria-busy="true">
+        <div className="vs-colunas">
+          {TEMPS.map((t) => (
+            <div key={t} className="vs-col vs-esqueleto" aria-hidden="true">
+              <span />
+              <span />
+            </div>
           ))}
         </div>
-      )}
+      </div>
+    );
+  }
 
-      {!loading && !error && data && data.items.length > 0 && withLeads.length === 0 && (
-        <EmptyState
-          icon={Users}
-          title="Ainda sem interessados"
-          description="Seus veículos estão publicados, mas ainda não receberam interesse. Assim que alguém visitar, favoritar ou chamar no WhatsApp, o lead aparece aqui qualificado."
-        />
-      )}
+  if (premiumLocked) {
+    return (
+      <div className="vs">
+        <section className="vs-trancado">
+          <span className="vs-trancado-icone">
+            <IconeDuo nome="cadeado" tamanho={34} tom="preto" />
+          </span>
+          <h2 className="pn-h2">Veja quem quer os seus carros</h2>
+          <Link href="/app/planos" className="vs-trancado-botao">
+            Desbloquear
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="vs">
+        <p className="vs-erro" role="alert">
+          {error}
+        </p>
+        <button type="button" className="vs-de-novo" onClick={() => void load()}>
+          Tentar de novo
+        </button>
+      </div>
+    );
+  }
+
+  if (!data || data.items.length === 0 || comInteresse.length === 0) {
+    const semCarro = !data || data.items.length === 0;
+    return (
+      <div className="vs">
+        <section className="vs-vazio">
+          <IconeDuo nome={semCarro ? "car" : "eye"} tamanho={44} tom="cinza" />
+          <h2 className="pn-h2">
+            {semCarro ? "Nenhum carro cadastrado" : "Ainda ninguém se interessou"}
+          </h2>
+          {semCarro && (
+            <Link href="/app/cadastrar-veiculo" className="vs-vazio-botao">
+              <IconeDuo nome="plus" tamanho={20} tom="fav" />
+              Cadastrar veículo
+            </Link>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="vs">
+      <div className="vs-carros" role="group" aria-label="Filtrar por carro">
+        <button
+          type="button"
+          className="vs-pilula"
+          aria-pressed={carroId === null}
+          onClick={() => setCarroId(null)}
+        >
+          Todos os carros
+          <span className="vs-conta">{data.totalLeads}</span>
+        </button>
+        {comInteresse.map((c) => (
+          <button
+            key={c.vehicleId}
+            type="button"
+            className="vs-pilula com-foto"
+            aria-pressed={carroId === c.vehicleId}
+            aria-label={`${c.brand} ${c.model}: ${c.totalLeads} interessados`}
+            onClick={() => setCarroId(carroId === c.vehicleId ? null : c.vehicleId)}
+          >
+            <span className="vs-pilula-foto" aria-hidden="true">
+              {c.coverPhoto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.coverPhoto} alt="" />
+              ) : (
+                <IconeDuo nome="car" tamanho={18} tom="cinza" />
+              )}
+            </span>
+            {apelidoModelo(c.model)}
+            <span className="vs-conta">{c.totalLeads}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* no celular as colunas viram abas */}
+      <div className="vs-abas" role="tablist" aria-label="Temperatura">
+        {TEMPS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            aria-selected={aba === t}
+            aria-controls={`vs-col-${t}`}
+            className="vs-aba"
+            onClick={() => setAba(t)}
+          >
+            {TEMP_ROTULO[t].varios}
+            <span className="vs-conta">{colunas[t].length}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="vs-colunas">
+        {TEMPS.map((t) => (
+          <section
+            key={t}
+            id={`vs-col-${t}`}
+            className={`vs-col vs-col-${t}${aba === t ? " ativa" : ""}`}
+            aria-labelledby={`vs-col-${t}-titulo`}
+          >
+            <div className="vs-col-cab">
+              <span className="vs-col-bola" aria-hidden="true" />
+              <h2 id={`vs-col-${t}-titulo`} className="vs-col-titulo">
+                {TEMP_ROTULO[t].varios}
+              </h2>
+              <span className="vs-conta">{colunas[t].length}</span>
+            </div>
+            {colunas[t].length > 0 ? (
+              colunas[t].map(({ lead, carro }) => (
+                <CartaoInteressado
+                  key={`${carro.vehicleId}-${lead.id}`}
+                  lead={lead}
+                  carro={carro}
+                />
+              ))
+            ) : (
+              <p className="vs-col-vazia">Ninguém aqui ainda</p>
+            )}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

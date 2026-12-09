@@ -1,0 +1,828 @@
+/*
+ * Cadastrar veículo — tela "A · Passo a passo com prévia" + velocímetro do preço (quadro, 08/12).
+ * Tudo dentro de .fc-painel .cad (o painel novo). Substitui o vehicle-wizard.css e o vehicle-price.css.
+ * Cores da marca: var(--fc-*) do flashcar.css. Sem subtítulos (regra de 08/12).
+ */
+
+.fc-painel .cad {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  /* respiro pra barra presa embaixo */
+  padding-bottom: 96px;
+}
+
+/* ── topo: voltar + sino ── */
+.fc-painel .cad-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fc-painel .cad-voltar {
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 20px 0 14px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.fc-painel .cad-voltar:hover {
+  border-color: var(--fc-tinta);
+  background: var(--fc-areia);
+}
+
+/* ── os passos em pílulas ── */
+.fc-painel .cad-passos {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fc-painel .cad-chip {
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 14px 0 8px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: #6b6b6b;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.fc-painel .cad-chip.feito {
+  border-color: var(--fc-tinta);
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  padding-right: 12px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.fc-painel .cad-chip.feito:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.fc-painel .cad-chip.atual {
+  border-color: var(--fc-amarelo);
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  font-weight: 800;
+}
+.fc-painel .cad-chip-bola {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--fc-areia);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+}
+.fc-painel .cad-chip.feito .cad-chip-bola {
+  background: var(--fc-verde);
+  color: var(--fc-branco);
+}
+.fc-painel .cad-chip.atual .cad-chip-bola {
+  background: var(--fc-tinta);
+  color: var(--fc-amarelo);
+}
+
+/* ── corpo: o passo (branco) + a prévia ao vivo ── */
+.fc-painel .cad-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.fc-painel .cad-passo {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 28px;
+  border-radius: 28px;
+  background: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.fc-painel .cad-pergunta {
+  margin: 0;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.fc-painel .cad-previa {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fc-painel .cad-previa-rot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.fc-painel .cad-vivo {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fc-verde);
+}
+.fc-painel .cad-previa .pv-card {
+  cursor: default;
+}
+.fc-painel .cad-previa .pv-card:hover {
+  transform: none;
+}
+.fc-painel .cad-previa .pv-foto {
+  height: 280px;
+}
+
+/* ── o que vai dentro dos passos (mesmas classes de antes, no visual novo) ── */
+.fc-painel .cad .card,
+.fc-painel .cad .card.card-p {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.fc-painel .cad .micro,
+.fc-painel .cad .lbl {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fc-tinta);
+}
+.fc-painel .cad .inp {
+  width: 100%;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border: 2px solid #edebe6;
+  border-radius: 16px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: inherit;
+  font-size: 16px;
+  transition: border-color 0.2s;
+}
+.fc-painel .cad .inp:focus {
+  outline: none;
+  border-color: var(--fc-tinta);
+}
+.fc-painel .cad textarea.inp {
+  line-height: 1.5;
+}
+.fc-painel .cad .muted {
+  color: #6b6b6b;
+}
+.fc-painel .vwz-search {
+  margin-bottom: 16px;
+}
+.fc-painel .vwz-choicegrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 10px;
+}
+.fc-painel .vwz-choice {
+  box-sizing: border-box;
+  padding: 16px 12px;
+  border: 2px solid #edebe6;
+  border-radius: 16px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+.fc-painel .vwz-choice:hover {
+  border-color: var(--fc-tinta);
+  transform: translateY(-2px);
+}
+.fc-painel .vwz-choice.on {
+  border-color: var(--fc-tinta);
+  background: var(--fc-amarelo);
+}
+.fc-painel .vwz-brand {
+  min-height: 96px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.fc-painel .vwz-brand-logo {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.fc-painel .vwz-brand-initials {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--fc-areia);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 800;
+}
+.fc-painel .vwz-brand-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.fc-painel .vwz-fgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.fc-painel .vwz-optsel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fc-painel .vwz-optsel button {
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 14px 0 10px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.fc-painel .vwz-optsel button:hover {
+  border-color: var(--fc-tinta);
+}
+.fc-painel .vwz-optsel button.on {
+  border-color: var(--fc-tinta);
+  background: var(--fc-amarelo);
+}
+.fc-painel .vwz-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fc-painel .vwz-color {
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 3px solid var(--fc-branco);
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px #edebe6;
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.fc-painel .vwz-color.on {
+  box-shadow: 0 0 0 3px var(--fc-tinta);
+  transform: scale(1.06);
+}
+.fc-painel .vwz-year-display {
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: center;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 44px;
+  letter-spacing: -0.03em;
+}
+.fc-painel .vwz-year-slot {
+  min-width: 120px;
+  padding: 2px 14px;
+  border-bottom: 4px solid #edebe6;
+  text-align: center;
+  color: #c9c9ce;
+}
+.fc-painel .vwz-year-slot.filled {
+  border-bottom-color: var(--fc-amarelo);
+  color: var(--fc-tinta);
+}
+
+/* fotos (o 1º passo): sem foto, o botão de adicionar é grande */
+.fc-painel .cad .vwz-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.fc-painel .cad .vwz-photo-tile {
+  border-radius: 16px;
+}
+.fc-painel .cad .vwz-photo-cover {
+  border-radius: 0;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%);
+  padding-left: 14px;
+  font-weight: 800;
+}
+.fc-painel .cad .vwz-photo-add {
+  min-height: 112px;
+  border: 2px dashed #c9c9ce;
+  border-radius: 16px;
+  background: var(--fc-areia);
+  color: var(--fc-tinta);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  gap: 4px;
+}
+.fc-painel .cad .vwz-photo-add:hover {
+  border-color: var(--fc-tinta);
+  background: var(--fc-areia);
+  color: var(--fc-tinta);
+}
+.fc-painel .cad .vwz-photo-add:only-child {
+  grid-column: 1 / -1;
+  aspect-ratio: auto;
+  min-height: 240px;
+  font-size: 17px;
+}
+.fc-painel .cad-fotos-conta {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b6b6b;
+}
+
+/* termos (último passo) */
+.fc-painel .cad-termos {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fc-painel .cad-termos input {
+  position: absolute;
+  opacity: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.fc-painel .cad-termos-caixa {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 2px solid #c9c9ce;
+  border-radius: 8px;
+  background: var(--fc-branco);
+  color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.fc-painel .cad-termos input:checked + .cad-termos-caixa {
+  border-color: var(--fc-tinta);
+  background: var(--fc-tinta);
+  color: var(--fc-amarelo);
+}
+.fc-painel .cad-termos input:focus-visible + .cad-termos-caixa {
+  outline: 3px solid var(--fc-amarelo);
+  outline-offset: 2px;
+}
+
+/* ── o passo Preço: caixa grande, velocímetro, dica e as referências ── */
+.fc-painel .cad-preco {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.fc-painel .cad-preco-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-areas:
+    "caixa velo"
+    "dica velo";
+  gap: 14px 24px;
+  align-items: center;
+}
+.fc-painel .cad-preco-linha.sem-fipe {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "caixa";
+}
+.fc-painel .cad-preco-caixa {
+  grid-area: caixa;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 18px 22px;
+  border: 3px solid var(--fc-tinta);
+  border-radius: 22px;
+  background: var(--fc-branco);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  cursor: text;
+}
+.fc-painel .cad-preco-caixa:focus-within {
+  box-shadow: 0 0 0 4px rgba(252, 230, 30, 0.75);
+}
+.fc-painel .cad-preco-rs {
+  font-size: 29px;
+  font-weight: 800;
+  color: #6b6b6b;
+}
+.fc-painel .cad-preco-campo {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--fc-tinta);
+  font: inherit;
+  font-size: 64px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+/* o foco aparece na caixa inteira (:focus-within), não no campo de dentro */
+.fc-painel .cad-preco-campo:focus-visible {
+  outline: none;
+}
+.fc-painel .cad-preco-campo::placeholder {
+  color: #c9c9ce;
+}
+.fc-painel .cad-velo {
+  grid-area: velo;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fc-painel .cad-velo svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.fc-painel .cad-velo-marca {
+  font-size: 15px;
+  font-weight: 800;
+  fill: #6b6b6b;
+}
+.fc-painel .cad-velo-agulha {
+  stroke: var(--fc-tinta);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 150px 150px;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fc-painel .cad-velo-num {
+  margin-top: 2px;
+  font-size: 36px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.fc-painel .cad-velo-leg {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b6b6b;
+}
+.fc-painel .cad-dica {
+  grid-area: dica;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--fc-areia);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.fc-painel .cad-dica svg {
+  flex-shrink: 0;
+}
+.fc-painel .cad-dica b {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--fc-amarelo);
+  font-weight: 800;
+}
+.fc-painel .cad-refs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.fc-painel .cad-ref {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fc-painel .cad-ref-fipe {
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+}
+.fc-painel .cad-ref-rec {
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+}
+.fc-painel .cad-ref-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fc-painel .cad-ref-rot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.fc-painel .cad-ref-fipe .cad-ref-rot,
+.fc-painel .cad-ref-fipe .cad-ref-pe {
+  color: #c9c9ce;
+}
+.fc-painel .cad-ref-valor {
+  font-size: 28px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1.05;
+}
+.fc-painel .cad-ref-fipe .cad-ref-valor {
+  color: var(--fc-amarelo);
+}
+.fc-painel .cad-ref-pe {
+  font-size: 12px;
+  font-weight: 600;
+}
+.fc-painel .cad-ref-usar {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* ── carregando a edição ── */
+.fc-painel .cad-carregando {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #6b6b6b;
+}
+
+/* ── erro do envio ── */
+.fc-painel .cad-erro {
+  margin: 0;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: #fce9e8;
+  color: #b32424;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ── a barra presa embaixo ── */
+.fc-painel .cad-rodape {
+  position: fixed;
+  left: 96px;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  box-sizing: border-box;
+  padding: 16px 36px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #edebe6;
+  background: var(--fc-branco);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fc-painel .cad-btn-voltar,
+.fc-painel .cad-btn-seguir {
+  height: 52px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fc-painel .cad-btn-voltar {
+  padding: 0 22px 0 16px;
+  border: 2px solid #edebe6;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font-size: 16px;
+  font-weight: 700;
+  transition: border-color 0.2s;
+}
+.fc-painel .cad-btn-voltar:hover:not(:disabled) {
+  border-color: var(--fc-tinta);
+}
+.fc-painel .cad-btn-seguir {
+  padding: 0 26px;
+  border: 0;
+  background: var(--fc-vermelho);
+  color: var(--fc-branco);
+  font-size: 17px;
+  font-weight: 800;
+  transition: filter 0.2s;
+}
+.fc-painel .cad-btn-seguir:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+.fc-painel .cad-btn-voltar:disabled,
+.fc-painel .cad-btn-seguir:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.fc-painel .cad-salvo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b6b6b;
+}
+.fc-painel .cad-salvo svg {
+  color: var(--fc-verde-texto);
+}
+
+/* ── troca de passo e o pulso do "ao vivo" ── */
+@media (prefers-reduced-motion: no-preference) {
+  .fc-painel .cad-anim {
+    animation: cad-entra 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .fc-painel .cad-vivo {
+    animation: cad-vivo 1.6s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-painel .cad-velo-agulha {
+    transition: none;
+  }
+}
+@keyframes cad-entra {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cad-vivo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(127, 217, 87, 0.55);
+  }
+  60% {
+    box-shadow: 0 0 0 7px rgba(127, 217, 87, 0);
+  }
+}
+
+/* ── até 1180: a prévia desce e some (o passo ocupa a largura) ── */
+@media (max-width: 1180px) {
+  .fc-painel .cad-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fc-painel .cad-previa {
+    display: none;
+  }
+}
+
+/* ── celular ── */
+@media (max-width: 900px) {
+  .fc-painel .cad {
+    gap: 16px;
+  }
+  .fc-painel .cad-voltar {
+    height: 44px;
+  }
+  .fc-painel .cad .pn-h1 {
+    font-size: 28px;
+  }
+  .fc-painel .cad-passos {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .fc-painel .cad-passos::-webkit-scrollbar {
+    display: none;
+  }
+  .fc-painel .cad-passo {
+    padding: 18px;
+    border-radius: 24px;
+    gap: 16px;
+  }
+  .fc-painel .cad-pergunta {
+    font-size: 22px;
+  }
+  .fc-painel .vwz-fgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fc-painel .cad-preco-linha {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "caixa"
+      "velo"
+      "dica";
+    gap: 12px;
+  }
+  .fc-painel .cad-velo {
+    width: 250px;
+    justify-self: center;
+  }
+  .fc-painel .cad-preco-caixa {
+    padding: 14px 16px;
+  }
+  .fc-painel .cad-preco-campo {
+    font-size: 44px;
+  }
+  .fc-painel .cad-refs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .fc-painel .cad-rodape {
+    left: 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .fc-painel .cad-btn-voltar,
+  .fc-painel .cad-btn-seguir {
+    height: 48px;
+    font-size: 15px;
+  }
+  .fc-painel .cad-salvo {
+    display: none;
+  }
+  /* a barra do assistente fica no lugar da barra de baixo do painel */
+  .fc-painel:has(.cad-rodape) .pn-barra {
+    display: none;
+  }
+  .fc-painel:has(.cad-rodape) .pn-main {
+    padding-bottom: 24px;
+  }
+}

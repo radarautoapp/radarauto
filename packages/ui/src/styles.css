@@ -129,6 +129,9 @@
 .btn-secondary:hover{border-color:#cbd5e1;background:var(--bg-2);}
 .btn-ghost{background:transparent;color:var(--muted);}
 .btn-ghost:hover{background:var(--bg-2);color:var(--text);}
+/* Perigo (sair, excluir): o Button já tinha a variante "danger", mas faltava o estilo — o botão ficava transparente. */
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-danger:hover{filter:brightness(.92);}
 .btn-trending{background:var(--trending);color:#fff;box-shadow:0 4px 14px rgba(255,107,0,.3);}
 .btn-trending:hover{filter:brightness(1.05);}
 .btn-wa{background:#25D366;color:#fff;box-shadow:0 4px 14px rgba(37,211,102,.3);}

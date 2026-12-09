@@ -1,202 +1,133 @@
 /**
- * CatalogCard — card de veículo na vitrine pública.
+ * CatalogCard — card de carro no Radar (catálogo do mercado).
  *
- * Mostra foto capa, badge de oportunidade, preço, diff FIPE, specs, Radar
- * Score e views. Clicável → leva ao detalhe do veículo (4.6).
- * Difere do VehicleCard de "meus veículos" (que tem gestão/aprovação).
+ * Propósito: o card A do design system da Flashcar — a foto é o card e a ficha branca flutua
+ *   embaixo: etiqueta amarela "-X% FIPE", nome, versão, ano/km/cidade, preço e a FIPE riscada.
+ * Contexto: /app/catalogo (CatalogPage). Clicável → leva ao detalhe do veículo (4.6).
+ * Regras importantes: o card bloqueado (sem plano) já vem mascarado do backend — o front só
+ *   desenha o borrão e manda pra /app/planos. O coração só aparece se a página passar onFavoritar.
+ * A11y: role="link" com Enter; o coração é um botão próprio (não abre o carro).
  */
 "use client";
 
-import {
-  Calendar,
-  Car,
-  Crown,
-  Eye,
-  Fuel,
-  Gauge,
-  Image as ImageIcon,
-  Lock,
-  MapPin,
-  Truck,
-  Zap,
-} from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import type { CatalogItem } from "@radar/types";
+
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
+import { FAIXAS_FIPE } from "@/lib/faixas-fipe";
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 
 interface CatalogCardProps {
   v: CatalogItem;
   list?: boolean;
+  onFavoritar?: (v: CatalogItem) => void;
 }
 
-export function CatalogCard({ v, list }: CatalogCardProps) {
+export function CatalogCard({ v, list, onFavoritar }: CatalogCardProps) {
   const router = useRouter();
-  const isOpportunity = v.diff <= -20;
+  const isOpportunity = v.diff <= FAIXAS_FIPE.oportunidade;
   const savings = v.fipe > v.price ? v.fipe - v.price : 0;
+  const classe = `pv-card${list ? " lista" : ""}`;
 
-  // Card bloqueado (free): anúncio realista borrado + overlay Premium.
+  // Card bloqueado (free): anúncio realista borrado + chamada pro plano.
   // Conteúdo é genérico (mascarado) — dados reais e id NÃO vêm do backend.
   if (v.locked) {
+    const irPlanos = () => router.push("/app/planos");
     return (
       <div
-        className={`ccard ccard-locked${list ? " ccard-list" : ""}`}
-        onClick={() => router.push("/app/planos")}
+        className={`${classe} pv-card-trancado`}
+        onClick={irPlanos}
         role="link"
         tabIndex={0}
+        aria-label="Veículo Premium: assine para ver todos os anúncios"
         onKeyDown={(e) => {
-          if (e.key === "Enter") router.push("/app/planos");
+          if (e.key === "Enter") irPlanos();
         }}
       >
-        <div className="ccard-locked-content">
-          <div className="ccard-img">
-            {v.coverPhoto ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={v.coverPhoto} alt="Veículo" />
-            ) : (
-              <Car size={44} strokeWidth={1.4} />
-            )}
-          </div>
-          <div className="ccard-body">
-            <div className="ccard-head">
-              <div className="ccard-title">Volkswagen Nivus</div>
-            </div>
-            <div className="ccard-version">Highline 1.0 TSI Automático</div>
-            <div className="ccard-price">R$ •••.•••</div>
-            <div className="ccard-fipe">FIPE R$ •••.•••</div>
-            <div className="ccard-specs">
-              <span className="ccard-spec">
-                <Calendar size={14} />
-                ••••
-              </span>
-              <span className="ccard-spec">
-                <Gauge size={14} />
-                •• mil km
-              </span>
-              <span className="ccard-spec">
-                <Fuel size={14} />
-                Flex
-              </span>
-              <span className="ccard-spec">
-                <MapPin size={14} />
-                ••••••
-              </span>
-            </div>
-            <div className="ccard-foot">
-              <span className="ccard-foot-tag">
-                <Truck size={13} />
-                Entrega
-              </span>
-              <span className="ccard-spec">
-                <Eye size={14} />
-                •••
-              </span>
-            </div>
+        <div className="pv-foto">
+          {v.coverPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={v.coverPhoto} alt="" />
+          ) : (
+            <IconeDuo nome="car" tamanho={44} tom="cinza" />
+          )}
+        </div>
+        <div className="pv-ficha" aria-hidden="true">
+          <h3>Volkswagen Nivus</h3>
+          <span className="pv-versao">Highline 1.0 TSI Automático</span>
+          <span className="pv-meta">•••• · •• mil km · ••••••</span>
+          <div className="pv-preco">
+            <strong>R$ •••.•••</strong>
+            <s>FIPE R$ •••.•••</s>
           </div>
         </div>
-        <div className="ccard-locked-over">
-          <div className="ccard-locked-icon">
-            <Lock size={20} />
-          </div>
-          <div className="ccard-locked-title">Veículo Premium</div>
-          <div className="ccard-locked-sub">Assine para ver todos os anúncios</div>
-          <span className="ccard-locked-cta">
-            <Crown size={14} />
-            Desbloquear
+        <div className="pv-trancado">
+          <span className="pv-cadeado">
+            <IconeDuo nome="cadeado" tamanho={26} tom="preto" />
           </span>
+          <strong>Veículo Premium</strong>
+          <span>Assine para ver todos os anúncios</span>
+          <span className="pv-desbloquear">Desbloquear</span>
         </div>
       </div>
     );
   }
 
+  const abrir = () => router.push(`/app/catalogo/${v.id}`);
   return (
     <div
-      className={`ccard${list ? " ccard-list" : ""}`}
-      onClick={() => router.push(`/app/catalogo/${v.id}`)}
+      className={classe}
+      onClick={abrir}
       role="link"
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.key === "Enter") router.push(`/app/catalogo/${v.id}`);
+        if (e.key === "Enter") abrir();
       }}
     >
-      <div className="ccard-img">
-        <div className="ccard-img-inner">
-          {v.coverPhoto ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={v.coverPhoto} alt={`${v.brand} ${v.model}`} />
-          ) : (
-            <Car size={44} strokeWidth={1.4} />
-          )}
-        </div>
-        {v.diff < 0 && (
-          <div className="ccard-ov-tl">
-            <span className={`bdg ${isOpportunity ? "ccard-opp" : "ccard-disc"}`}>
-              <Zap size={12} />
-              {v.diff}% FIPE
-            </span>
-          </div>
+      <div className="pv-foto">
+        {v.coverPhoto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={v.coverPhoto} alt={`${v.brand} ${v.model} ${v.year}`} />
+        ) : (
+          <IconeDuo nome="car" tamanho={44} tom="cinza" />
         )}
-
-        <div className="ccard-ov-br">
-          <span className="ccard-imgcount">
-            <ImageIcon size={11} />
-            {v.photoCount}
-          </span>
-        </div>
+        {v.diff < 0 && <span className="pv-etiqueta">{v.diff}% FIPE</span>}
+        {v.photoCount > 1 && <span className="pv-fotos">{v.photoCount} fotos</span>}
+        {onFavoritar && (
+          <button
+            type="button"
+            className="pv-fav"
+            aria-label={`Favoritar ${v.brand} ${v.model}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onFavoritar(v);
+            }}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <IconeDuo nome="heart" tamanho={22} />
+          </button>
+        )}
       </div>
-
-      <div className="ccard-body">
-        <div className="ccard-head">
-          <div className="ccard-title">
+      <div className="pv-ficha">
+        <div className="pv-ficha-topo">
+          <h3>
             {v.brand} {v.model}
-          </div>
+          </h3>
+          {v.delivery && <span className="pv-pilula">Entrega</span>}
         </div>
-        <div className="ccard-version">{v.version}</div>
-
-        <div className="ccard-price">R$ {brl(v.price)}</div>
-        {v.fipe > 0 && (
-          <div className="ccard-fipe">
-            FIPE <b>R$ {brl(v.fipe)}</b>
-          </div>
-        )}
+        <span className="pv-versao">{v.version}</span>
+        <span className="pv-meta">
+          {v.year} · {v.km.toLocaleString("pt-BR")} km · {v.city} - {v.state}
+        </span>
+        <div className="pv-preco">
+          <strong>R$ {brl(v.price)}</strong>
+          {v.fipe > 0 && <s>FIPE R$ {brl(v.fipe)}</s>}
+        </div>
         {isOpportunity && savings > 0 && (
-          <div className="ccard-savings">R$ {brl(savings)} abaixo da FIPE</div>
+          <span className="pv-economia">R$ {brl(savings)} abaixo da FIPE</span>
         )}
-
-        <div className="ccard-specs">
-          <span className="ccard-spec">
-            <Calendar size={14} />
-            {v.year}
-          </span>
-          <span className="ccard-spec">
-            <Gauge size={14} />
-            {v.km.toLocaleString("pt-BR")} km
-          </span>
-          <span className="ccard-spec">
-            <Fuel size={14} />
-            {v.fuel}
-          </span>
-          <span className="ccard-spec">
-            <MapPin size={14} />
-            {v.city} - {v.state}
-          </span>
-        </div>
-
-        <div className="ccard-foot">
-          {v.delivery ? (
-            <span className="ccard-foot-tag">
-              <Truck size={13} />
-              Entrega
-            </span>
-          ) : (
-            <span />
-          )}
-          <span className="ccard-spec">
-            <Eye size={14} />
-            {v.views.toLocaleString("pt-BR")}
-          </span>
-        </div>
       </div>
     </div>
   );

@@ -1,0 +1,837 @@
+/**
+ * carro.css
+ *
+ * Propósito: a página do carro (/app/catalogo/[id]) no desenho aprovado "Página do carro · A + C
+ *   refinado": foto grande com a ficha branca por cima + miniaturas, o cartão preto ao lado,
+ *   ficha técnica, opcionais + números, observações e outras oportunidades; no celular, a barra
+ *   presa embaixo com preço e contato.
+ * Contexto: importado pela página; tudo preso em .fc-painel (tokens --fc-* do flashcar.css).
+ *   Reaproveita o card A e a grade do Radar (pv-*, rd-grade) e o aviso (rd-toast).
+ */
+
+.fc-painel .cv {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ── barra de cima ── */
+.fc-painel .cv-barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fc-painel .cv-barra-fim {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fc-painel .cv-voltar {
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 20px 0 14px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.fc-painel .cv-redondo {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.fc-painel .cv-voltar,
+.fc-painel .cv-redondo {
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.fc-painel .cv-voltar:hover,
+.fc-painel .cv-redondo:hover {
+  border-color: var(--fc-tinta);
+  background: var(--fc-areia);
+}
+
+/* ── topo: galeria + cartão preto ── */
+.fc-painel .cv-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.fc-painel .cv-galeria {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fc-painel .cv-foto {
+  position: relative;
+  height: 480px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #efede8;
+}
+.fc-painel .cv-palco {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.fc-painel .cv-trilho {
+  display: flex;
+  height: 100%;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fc-painel .cv-slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-painel .cv-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fc-painel .cv-tranca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 80px;
+  color: #3d3d3d;
+  font-size: 14px;
+}
+.fc-painel .cv-tranca strong {
+  color: var(--fc-tinta);
+  font-size: 18px;
+  font-weight: 800;
+}
+.fc-painel .cv-cadeado {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-painel .pv-etiqueta.cv-etiqueta {
+  top: 20px;
+  left: 20px;
+  font-size: 16px;
+}
+.fc-painel .cv-conta {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(18, 18, 18, 0.72);
+  color: var(--fc-branco);
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.fc-painel .cv-seta {
+  position: absolute;
+  top: 36%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  box-shadow: 0 6px 14px rgba(18, 18, 18, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.fc-painel .cv-seta.esq {
+  left: 16px;
+}
+.fc-painel .cv-seta.dir {
+  right: 16px;
+}
+.fc-painel .cv-foto:hover .cv-seta,
+.fc-painel .cv-seta:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .fc-painel .cv-seta {
+    opacity: 1;
+  }
+}
+.fc-painel .cv-ficha-foto {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  box-sizing: border-box;
+  padding: 18px 22px;
+  border-radius: 22px;
+  background: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fc-painel .cv-ficha-foto .pn-h1 {
+  font-size: 34px;
+}
+.fc-painel .cv-ficha-foto span {
+  font-size: 15px;
+  color: #6b6b6b;
+}
+.fc-painel .cv-miniaturas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.fc-painel .cv-mini {
+  position: relative;
+  height: 84px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #efede8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.fc-painel .cv-mini.on {
+  border-color: var(--fc-tinta);
+}
+.fc-painel .cv-mini img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fc-painel .cv-mini-mais {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 18, 18, 0.55);
+  color: var(--fc-branco);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* tela cheia das fotos */
+.fc-painel .cv-tela {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(18, 18, 18, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-painel .cv-tela img {
+  max-width: 92vw;
+  max-height: 84vh;
+  border-radius: 16px;
+}
+.fc-painel .cv-tela .cv-seta {
+  top: 50%;
+  opacity: 1;
+}
+.fc-painel .cv-tela .cv-conta {
+  top: auto;
+  right: auto;
+  bottom: 24px;
+  left: 50%;
+  translate: -50% 0;
+}
+.fc-painel .cv-tela-fechar {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* o cartão preto: preço + contato · a loja · carros da loja */
+.fc-painel .cv-fechar {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+/* sem o contato (sem plano) não há loja pra preencher: o cartão fica da altura do conteúdo */
+.fc-painel .cv-fechar.trancado {
+  align-self: start;
+  justify-content: flex-start;
+}
+.fc-painel .cv-g1 {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fc-painel .cv-preco {
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.fc-painel .cv-fipe-linha {
+  margin-top: -8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.fc-painel .cv-fipe {
+  font-size: 14px;
+  color: #c9c9ce;
+  white-space: nowrap;
+}
+.fc-painel .cv-economia {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(127, 217, 87, 0.16);
+  color: #7fd957;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.fc-painel .cv-cta {
+  height: 58px;
+  box-sizing: border-box;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font: 800 18px var(--fc-fonte);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+.fc-painel .cv-cta:hover {
+  filter: brightness(1.05);
+  color: var(--fc-tinta);
+}
+.fc-painel .cv-loja {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 20px;
+  border-top: 1px solid #2a2a2e;
+}
+.fc-painel .cv-loja-topo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fc-painel .cv-loja-logo {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  font-style: italic;
+}
+.fc-painel .cv-loja-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fc-painel .cv-loja-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fc-painel .cv-loja-txt strong {
+  font-size: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fc-painel .cv-loja-txt span {
+  font-size: 13px;
+  color: #c9c9ce;
+}
+.fc-painel .cv-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fc-painel .cv-selo {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #1e1e22;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.fc-painel .cv-selo.verde {
+  background: rgba(127, 217, 87, 0.14);
+  color: #7fd957;
+}
+.fc-painel .cv-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fc-painel .cv-stat {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #1e1e22;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fc-painel .cv-stat span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #c9c9ce;
+}
+.fc-painel .cv-stat strong {
+  font-size: 24px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1.1;
+  color: var(--fc-amarelo);
+  white-space: nowrap;
+}
+.fc-painel .cv-loja-tranca {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c9c9ce;
+}
+.fc-painel .cv-g3 {
+  padding-top: 20px;
+  border-top: 1px solid #2a2a2e;
+}
+.fc-painel .cv-carros {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fc-amarelo);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 800 15px var(--fc-fonte);
+  cursor: pointer;
+}
+.fc-painel .cv-carros span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── blocos de baixo ── */
+.fc-painel .cv-bloco {
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fc-painel .cv-bloco .pn-h2,
+.fc-painel .cv-secao .pn-h2 {
+  font-size: 22px;
+}
+.fc-painel .cv-ficha {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.fc-painel .cv-tile {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--fc-areia);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fc-painel .cv-tile-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.fc-painel .cv-tile-txt span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b6b6b;
+}
+.fc-painel .cv-tile-txt strong {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.fc-painel .cv-cor {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.6),
+    0 0 0 1px #e3e0da;
+}
+.fc-painel .cv-meio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.fc-painel .cv-meio.so-numeros {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fc-painel .cv-opcionais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fc-painel .cv-opcional {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fc-areia);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.fc-painel .cv-numeros {
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--fc-vermelho);
+  color: var(--fc-branco);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 16px;
+}
+.fc-painel .cv-numero {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fc-painel .cv-numero span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffe3e1;
+}
+.fc-painel .cv-numero strong {
+  font-size: 44px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--fc-amarelo);
+}
+.fc-painel .cv-numeros-tranca {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+.fc-painel .cv-numeros-tranca > span {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  color: #ffe3e1;
+}
+.fc-painel .cv-numeros-tranca strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--fc-branco);
+}
+.fc-painel .cv-numeros-tranca button {
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  font: 700 15px var(--fc-fonte);
+  cursor: pointer;
+}
+.fc-painel .cv-obs {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #3d3d3d;
+  white-space: pre-line;
+}
+.fc-painel .cv-secao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fc-painel .cv-chip {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+/* os parecidos ocupam a linha toda (a grade do Radar deixaria uma coluna vazia com 3 carros) */
+.fc-painel .rd-grade.cv-parecidos {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+.fc-painel .cv-barra-fixa {
+  display: none;
+}
+
+/* carregando */
+.fc-painel .cv-esq {
+  display: block;
+  background: linear-gradient(90deg, #ece9e3 25%, #f5f3ef 50%, #ece9e3 75%);
+  background-size: 200% 100%;
+}
+.fc-painel .cv-esq-voltar {
+  width: 120px;
+  height: 48px;
+  border-radius: 999px;
+}
+.fc-painel .cv-esq-foto,
+.fc-painel .cv-esq-cartao {
+  min-height: 574px;
+  border-radius: 28px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fc-painel .cv-esq {
+    animation: pn-brilho 1.4s ease-in-out infinite;
+  }
+}
+
+/* ── tablet / notebook pequeno: o cartão preto desce pra baixo da foto ── */
+@media (max-width: 1180px) {
+  .fc-painel .cv-topo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fc-painel .cv-esq-cartao {
+    min-height: 260px;
+  }
+}
+
+/* ── celular ── */
+@media (max-width: 900px) {
+  .fc-painel .cv {
+    gap: 16px;
+    padding-bottom: 72px;
+  }
+  .fc-painel .cv-voltar,
+  .fc-painel .cv-redondo {
+    height: 44px;
+  }
+  .fc-painel .cv-redondo {
+    width: 44px;
+  }
+  .fc-painel .cv-topo {
+    gap: 16px;
+  }
+  .fc-painel .cv-foto {
+    height: 300px;
+    border-radius: 24px;
+  }
+  .fc-painel .cv-ficha-foto {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 14px 16px;
+    border-radius: 18px;
+  }
+  .fc-painel .cv-ficha-foto .pn-h1 {
+    font-size: 24px;
+  }
+  .fc-painel .cv-ficha-foto span {
+    font-size: 13px;
+  }
+  .fc-painel .cv-seta {
+    top: 34%;
+    width: 36px;
+    height: 36px;
+    margin-top: -18px;
+  }
+  .fc-painel .cv-miniaturas {
+    gap: 6px;
+  }
+  .fc-painel .cv-mini {
+    height: 56px;
+    border-radius: 12px;
+  }
+  /* o preço e o contato vão pra barra de baixo; o cartão mostra só a loja */
+  .fc-painel .cv-fechar {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .fc-painel .cv-g1 {
+    display: none;
+  }
+  .fc-painel .cv-loja {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .fc-painel .cv-bloco,
+  .fc-painel .cv-numeros {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .fc-painel .cv-ficha {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fc-painel .cv-meio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .fc-painel .cv-numero strong {
+    font-size: 34px;
+  }
+  .fc-painel .rd-grade.cv-parecidos {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 82%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .fc-painel .rd-grade.cv-parecidos > * {
+    scroll-snap-align: start;
+  }
+  .fc-painel .cv-barra-fixa {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    z-index: 25;
+    box-sizing: border-box;
+    padding: 10px 16px;
+    background: var(--fc-branco);
+    border-top: 1px solid #edebe6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .fc-painel .cv-barra-fixa-preco {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .fc-painel .cv-barra-fixa-preco strong {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .fc-painel .cv-barra-fixa-preco span {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fc-verde-texto);
+    white-space: nowrap;
+  }
+  .fc-painel .cv-barra-fixa .cv-cta {
+    height: 48px;
+    flex-shrink: 0;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  .fc-painel .rd-toast.cv-aviso {
+    bottom: calc(76px + 72px + 16px + env(safe-area-inset-bottom));
+  }
+  .fc-painel .cv-esq-foto {
+    min-height: 362px;
+    border-radius: 24px;
+  }
+}
