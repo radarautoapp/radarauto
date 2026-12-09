@@ -390,6 +390,15 @@
   opacity: 0.5;
   cursor: default;
 }
+/* o WhatsApp do card (09/12/2026): é link (<a>), com o ícone na cor de texto verde do painel */
+.fc-painel .mv-redondo.mv-whats {
+  color: var(--fc-verde-texto);
+  text-decoration: none;
+}
+.fc-painel .mv-redondo.mv-whats:hover {
+  border-color: var(--fc-verde-texto);
+  background: #eef7e8;
+}
 .fc-painel .mv-quem {
   min-width: 0;
   overflow: hidden;

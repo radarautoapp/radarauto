@@ -1,12 +1,14 @@
 /**
- * compartilharCarro — o lojista manda o anúncio dele pro WhatsApp (contatos ou grupos).
+ * linkDoWhatsApp — o lojista manda o anúncio dele direto pro WhatsApp (contatos ou grupos).
  *
- * Propósito: o mesmo jeito da página do carro: no celular abre o menu de compartilhar do aparelho
- *   (o WhatsApp aparece lá, com contatos e grupos); onde não tem esse menu (computador), copia a
- *   mensagem pra colar no WhatsApp Web.
+ * Propósito: o botão com o ícone do WhatsApp no card do carro no ar (Meus veículos) abre o WhatsApp
+ *   já com a mensagem pronta; lá a pessoa escolhe os contatos ou grupos. Sem o menu de compartilhar
+ *   do aparelho (pedido de 09/12/2026: "deve mandar diretamente pro WhatsApp").
  * Regras importantes: a mensagem segue o formato da página do carro (sem o "Tenho interesse") e
  *   termina com o link público do anúncio (/v/<id>, que abre a prévia com foto no WhatsApp).
- *   Emojis vão como texto normal (sem passar pelo wa.me, que os quebrava).
+ *   O endereço é api.whatsapp.com/send, nunca wa.me: o wa.me redireciona e troca todo emoji por
+ *   losango com "?"; o api.whatsapp.com mantém os emojis no aplicativo do celular, no WhatsApp Web
+ *   e no WhatsApp do computador (conferido em 09/12/2026).
  */
 
 export interface CarroPraCompartilhar {
@@ -47,29 +49,13 @@ export function mensagemDoCarro(c: CarroPraCompartilhar, loja?: string | null): 
   } else {
     linhas.push(L, `✅ *R$ ${brl(c.price)}*`);
   }
-  linhas.push(L, `🔗 ${window.location.origin}/v/${c.id}`);
+  // no navegador é o endereço do site; fora dele (servidor) fica só o caminho
+  const origem = typeof window === "undefined" ? "" : window.location.origin;
+  linhas.push(L, `🔗 ${origem}/v/${c.id}`);
   return linhas.join("\n");
 }
 
-/** "compartilhado" (menu do aparelho), "copiado" (computador) ou "falhou". */
-export async function compartilharCarro(
-  c: CarroPraCompartilhar,
-  loja?: string | null,
-): Promise<"compartilhado" | "copiado" | "falhou"> {
-  const texto = mensagemDoCarro(c, loja);
-  if (typeof navigator !== "undefined" && navigator.share) {
-    try {
-      await navigator.share({ text: texto });
-      return "compartilhado";
-    } catch (err) {
-      // cancelou no menu do aparelho: não é erro, não copia
-      if (err instanceof DOMException && err.name === "AbortError") return "compartilhado";
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(texto);
-    return "copiado";
-  } catch {
-    return "falhou";
-  }
+/** Link que abre o WhatsApp com a mensagem do carro pronta; lá a pessoa escolhe os contatos ou grupos. */
+export function linkDoWhatsApp(c: CarroPraCompartilhar, loja?: string | null): string {
+  return `https://api.whatsapp.com/send?text=${encodeURIComponent(mensagemDoCarro(c, loja))}`;
 }

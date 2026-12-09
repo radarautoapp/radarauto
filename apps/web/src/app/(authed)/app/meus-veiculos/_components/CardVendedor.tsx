@@ -3,19 +3,22 @@
  *
  * Propósito: o card A do design system virado pro vendedor — a foto é o card, com a etiqueta da
  *   FIPE e a situação do anúncio no lugar do coração; a ficha branca traz nome, ano/km, preço, os
- *   números (visualizações e favoritos) e as ações (compartilhar no WhatsApp quando está no ar,
- *   editar, pausar/reativar e o "⋯").
+ *   números (visualizações e favoritos) e as ações: o WhatsApp (manda o anúncio direto pros
+ *   contatos ou grupos quando está no ar), editar, pausar/reativar, vender/reverter e excluir.
+ *   Vender e excluir ficam à mostra quando cabem na linha; só quando falta espaço (celular) eles
+ *   vão pro "⋯" (pedido de 09/12/2026: "o ⋯ só faz sentido se não tiver espaço no card").
  * Contexto: grade de /app/meus-veiculos. Desenho aprovado: "Meus veículos · A · Vitrine da loja".
  *   Classes do card do Radar (pv-*) + as do vendedor (mv-*, em meus-veiculos.css).
  * Regras importantes: só mostra e chama os callbacks da página, com as regras de antes: aprovar só
  *   quem pode (canApprove) e com o carro pendente; pausar/reativar só ativo ou pausado; vender a
  *   partir de ativo/pausado e reverter quando vendido. O backend valida tudo de novo.
  * A11y: cada botão diz o nome do carro; o "⋯" tem aria-expanded e fecha com Esc ou clique fora.
- *   No celular o "⋯" abre de baixo (FolhaOuBalao); no computador, balão.
+ *   O "⋯" abre de baixo no celular e numa janela no meio da tela no computador (FolhaOuBalao).
+ * Performance: um ResizeObserver por card mede se tudo cabe (useCabeNoRodape).
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import type { VehicleListItem } from "@radar/types";
 
@@ -24,7 +27,7 @@ import { usePopAberto } from "@/features/flashcar/painel/usePopAberto";
 
 import { faltaPraSair } from "./VitrineLoja";
 import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
-import { compartilharCarro } from "@/lib/compartilhar-carro";
+import { linkDoWhatsApp } from "@/lib/compartilhar-carro";
 
 const brl = (cents: number): string =>
   (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
@@ -87,6 +90,13 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
   const podePausar = ativo || v.status === "INACTIVE";
   const aprovarAqui = canApprove && v.pendingApproval;
   const diff = v.fipe > 0 ? Math.round(((v.price - v.fipe) / v.fipe) * 100) : 0;
+  // vender/reverter e excluir ficam à mostra quando cabem; senão vão pro "⋯" (com 1 só, nunca há "⋯")
+  const pe = useRef<HTMLDivElement>(null);
+  const venda = podePausar || vendido;
+  const fixas = (ativo ? 1 : 0) + 1 + (podePausar ? 1 : 0);
+  const extras = (venda ? 1 : 0) + 1;
+  const cabeTudo = useCabeNoRodape(pe, fixas + extras, `${v.views}-${v.favorites}`);
+  const comMais = extras > 1 && !cabeTudo;
 
   return (
     <article className={`pv-card mv-card${busy ? " ocupada" : ""}${vendido ? " vendido" : ""}`}>
@@ -119,7 +129,7 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
           {v.fipe > 0 && <s>FIPE R$ {brl(v.fipe)}</s>}
         </div>
 
-        <div className="mv-card-pe">
+        <div className="mv-card-pe" ref={pe}>
           {aprovarAqui ? (
             <>
               <span className="mv-quem">
@@ -145,7 +155,7 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
                 </span>
               </span>
               <span className="mv-acoes">
-                {ativo && <BotaoCompartilhar carro={v} loja={props.loja} nome={nome} />}
+                {ativo && <BotaoWhatsApp carro={v} loja={props.loja} nome={nome} />}
                 <button
                   type="button"
                   className="mv-redondo"
@@ -168,7 +178,36 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
                     <IconeDuo nome={ativo ? "pause" : "bolt"} tamanho={20} />
                   </button>
                 )}
-                <MaisAcoes {...props} nome={nome} />
+                {comMais ? (
+                  <MaisAcoes {...props} nome={nome} />
+                ) : (
+                  <>
+                    {venda && (
+                      <button
+                        type="button"
+                        className="mv-redondo"
+                        aria-label={
+                          vendido ? `Reverter venda de ${nome}` : `Marcar ${nome} como vendido`
+                        }
+                        title={vendido ? "Reverter venda" : "Marcar como vendido"}
+                        onClick={props.onToggleSold}
+                        disabled={busy}
+                      >
+                        <IconeDuo nome="money" tamanho={20} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="mv-redondo"
+                      aria-label={`Excluir ${nome}`}
+                      title="Excluir"
+                      onClick={props.onDelete}
+                      disabled={busy}
+                    >
+                      <IconeDuo nome="trash" tamanho={20} />
+                    </button>
+                  </>
+                )}
               </span>
             </>
           )}
@@ -178,12 +217,61 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
   );
 }
 
+// no servidor não há layout pra medir (o card só aparece no navegador, mas sem aviso do React)
+const useMedida = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 /**
- * Compartilhar o anúncio no WhatsApp (contatos ou grupos), igual ao da página do carro: no celular
- * abre o menu do aparelho; no computador copia a mensagem e o botão vira um ✓ por 2 s.
- * Só pra carro no ar (o link público /v/<id> só abre anúncio na vitrine).
+ * true quando todos os botões de ação cabem numa linha no rodapé do card, ao lado dos números.
+ * Mede de verdade (largura do rodapé, dos números e do botão redondo, e os vãos do CSS) e mede de
+ * novo quando o card ou os números mudam de tamanho. Começa em false (com o "⋯") e troca antes de
+ * a tela pintar.
  */
-function BotaoCompartilhar({
+function useCabeNoRodape(
+  pe: RefObject<HTMLDivElement | null>,
+  botoes: number,
+  conteudo: string,
+): boolean {
+  const [cabe, setCabe] = useState(false);
+  useMedida(() => {
+    const el = pe.current;
+    const numeros = el?.querySelector<HTMLElement>(".mv-numeros");
+    if (!el || !numeros) return;
+    const medir = (): void => {
+      const acoes = el.querySelector<HTMLElement>(".mv-acoes");
+      const botao = acoes?.querySelector<HTMLElement>(".mv-redondo");
+      if (!acoes || !botao) return;
+      const vaoAcoes = parseFloat(getComputedStyle(acoes).columnGap) || 0;
+      const vaoPe = parseFloat(getComputedStyle(el).columnGap) || 0;
+      const precisa =
+        numeros.scrollWidth + vaoPe + botoes * botao.offsetWidth + (botoes - 1) * vaoAcoes;
+      setCabe(precisa <= el.clientWidth);
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    ro.observe(numeros);
+    return () => ro.disconnect();
+  }, [pe, botoes, conteudo]);
+  return cabe;
+}
+
+/** O ícone do WhatsApp: o mesmo desenho do botão de WhatsApp da página do carro (CartaoFechar). */
+const ICONE_WHATSAPP = (
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="currentColor"
+      d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7c-1.5 0-2.9-.4-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.7 2.6 4.1 3.6 1.5.7 2.1.7 2.9.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.2-.2-.2-.5-.3z"
+    />
+  </svg>
+);
+
+/**
+ * Manda o anúncio direto no WhatsApp: abre o WhatsApp com a mensagem pronta (no celular, o
+ * aplicativo; no computador, o WhatsApp Web ou o do computador) e lá o lojista escolhe os contatos
+ * ou grupos. É link de verdade (abre em nova aba). Só pra carro no ar (o link público /v/<id> só
+ * abre anúncio na vitrine).
+ */
+function BotaoWhatsApp({
   carro,
   loja,
   nome,
@@ -192,33 +280,21 @@ function BotaoCompartilhar({
   loja?: string | null;
   nome: string;
 }): JSX.Element {
-  const [copiado, setCopiado] = useState(false);
-  useEffect(() => {
-    if (!copiado) return;
-    const t = setTimeout(() => setCopiado(false), 2200);
-    return () => clearTimeout(t);
-  }, [copiado]);
   return (
-    <button
-      type="button"
-      className={`mv-redondo${copiado ? " ok" : ""}`}
-      aria-label={copiado ? `Anúncio de ${nome} copiado` : `Compartilhar ${nome}`}
-      title={copiado ? "Copiado! É só colar no WhatsApp." : "Compartilhar no WhatsApp"}
-      onClick={() =>
-        void compartilharCarro(carro, loja).then((r) => {
-          if (r === "copiado") setCopiado(true);
-        })
-      }
+    <a
+      className="mv-redondo mv-whats"
+      href={linkDoWhatsApp(carro, loja)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Enviar ${nome} no WhatsApp`}
+      title="Enviar no WhatsApp"
     >
-      <IconeDuo nome={copiado ? "check" : "share"} tamanho={20} tom={copiado ? "verde" : "claro"} />
-      <span className="sr-only" aria-live="polite">
-        {copiado ? "Copiado. É só colar no WhatsApp." : ""}
-      </span>
-    </button>
+      {ICONE_WHATSAPP}
+    </a>
   );
 }
 
-/** O "⋯" de cada carro: vender/reverter e excluir. */
+/** O "⋯" de cada carro (só quando vender/reverter e excluir não cabem à mostra). */
 function MaisAcoes({
   vehicle: v,
   busy,
@@ -251,6 +327,7 @@ function MaisAcoes({
         onFechar={() => setAberto(false)}
         titulo={nome}
         classeBalao="pn-pop mv-pop"
+        noComputador="janela"
         raiz={raiz}
       >
         <>

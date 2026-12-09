@@ -303,7 +303,8 @@
   color: #4a4a4a;
 }
 .fc-painel .pn-folha .pn-pop-item,
-.fc-painel .pn-folha .rd-ordem-item {
+.fc-painel .pn-folha .rd-ordem-item,
+.fc-painel .pn-janela .pn-pop-item {
   width: 100%;
   min-height: 52px;
   height: auto;
@@ -342,6 +343,66 @@
 @keyframes pn-folha-sobe {
   from {
     transform: translateY(100%);
+  }
+}
+
+/* ── janela no meio da tela (modal) no computador: o "⋯" do carro — FolhaOuBalao noComputador="janela"
+   (09/12/2026; o balão saía da tela embaixo). Título e itens iguais aos da folha. ── */
+.fc-painel .pn-folha-fundo.pn-janela-fundo {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.fc-painel .pn-janela {
+  position: relative;
+  width: min(400px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 20px 16px 16px;
+  border-radius: 24px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 64px rgba(18, 18, 18, 0.28);
+}
+.fc-painel .pn-janela .pn-folha-titulo {
+  margin: 6px 52px 12px 6px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fc-painel .pn-janela-fechar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.fc-painel .pn-janela-fechar:hover {
+  background: var(--fc-areia);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fc-painel .pn-janela {
+    animation: pn-janela-entra 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes pn-janela-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
   }
 }
 

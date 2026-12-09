@@ -45,7 +45,7 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
 export default function MeusVeiculosPage(): JSX.Element {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  // nome da loja pra mensagem de compartilhar o anúncio (CardVendedor → compartilharCarro)
+  // nome da loja pra mensagem do anúncio no WhatsApp (CardVendedor → linkDoWhatsApp)
   const [nomeDaLoja, setNomeDaLoja] = useState<string | null>(null);
   useEffect(() => {
     if (!user?.storeId) return;
