@@ -3,6 +3,9 @@
 Desde 09/12/2026 a API roda na **Vercel** (uma função só, em São Paulo), o **banco e as fotos** continuam no
 **Supabase** e as **tarefas automáticas** rodam pela agenda do **Supabase**. O Railway saiu.
 
+O banco da produção é o projeto **radarautoapp-project** do Supabase (São Paulo, `voujuheykavxprpaqxyn`). O
+**radarauto-project** (EUA) fica pausado: só tinha dados de teste de julho.
+
 O código já está pronto no repositório:
 
 - `apps/api/vercel.json` — como a Vercel instala, monta e roda a API (região `gru1`, São Paulo).
@@ -17,52 +20,58 @@ O código já está pronto no repositório:
 3. **Framework Preset**: `Other`. Não mexa nos comandos de instalar e montar (vêm do `vercel.json`).
 4. **Node.js Version** (em Settings → General): `22.x`.
 
-## 2. Pôr as variáveis (Settings → Environment Variables, ambiente Production)
+## 2. Pôr as variáveis (Settings → Environment Variables)
 
-Cole os valores direto no painel da Vercel — nunca no chat nem no código.
+Já estão na Vercel (09/12/2026): `NODE_ENV`, `CORS_ORIGINS`, `WEB_BASE_URL`, `STORAGE_PROVIDER`, `SUPABASE_URL`,
+`SUPABASE_STORAGE_BUCKET`, `EMAIL_PROVIDER` e `EMAIL_FROM`.
 
-| Nome                      | Valor / de onde tirar                                                                                           |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                | `production`                                                                                                    |
-| `DATABASE_URL`            | Supabase → **Connect** → _Transaction pooler_ (porta **6543**), com `?pgbouncer=true&connection_limit=1` no fim |
-| `DIRECT_URL`              | Supabase → **Connect** → _Session pooler_ (porta **5432**) — só pra migração do banco                           |
-| `JWT_SECRET`              | uma chave nova de 64 letras: no Terminal, `openssl rand -hex 32` (todo mundo vai entrar de novo)                |
-| `CORS_ORIGINS`            | `https://www.radarauto.app,https://radarauto.app`                                                               |
-| `WEB_BASE_URL`            | `https://www.radarauto.app`                                                                                     |
-| `STORAGE_PROVIDER`        | `supabase`                                                                                                      |
-| `SUPABASE_URL`            | Supabase → Project Settings → **API** → Project URL                                                             |
-| `SUPABASE_SECRET_KEY`     | Supabase → Project Settings → **API Keys** → a chave secreta (service role / secret)                            |
-| `SUPABASE_STORAGE_BUCKET` | `logos`                                                                                                         |
-| `EMAIL_PROVIDER`          | `resend`                                                                                                        |
-| `EMAIL_FROM`              | o remetente verificado no Resend (ex.: `RadarAuto <nao-responda@radarauto.app>`)                                |
-| `RESEND_API_KEY`          | Resend → **API Keys**                                                                                           |
-| `CRON_SECRET`             | outra chave nova: `openssl rand -hex 32` — guarde, ela vai também no Supabase (passo 4)                         |
+As que são senha saem de um comando só (na pasta do repositório):
+
+```bash
+bash apps/api/scripts/configurar-producao.sh
+```
+
+Ele pede a senha do banco, a chave secreta do Supabase e a do Resend (nada aparece na tela), atualiza o banco
+(`prisma migrate deploy`), gera `JWT_SECRET` e `CRON_SECRET`, guarda o `CRON_SECRET` no cofre do Supabase e copia as
+variáveis. Na Vercel: **Add Environment Variable** → clique no campo **Key** → **Cmd+V** → **Save** (Secret,
+Production). Nunca cole no chat nem no código. Rodar de novo troca as duas chaves (todo mundo entra de novo).
+
+| Nome                      | Valor / de onde vem                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`                | `production`                                                                                     |
+| `DATABASE_URL`            | o comando (Supabase, _Transaction pooler_, porta **6543**, `?pgbouncer=true&connection_limit=1`) |
+| `DIRECT_URL`              | o comando (Supabase, _Session pooler_, porta **5432**) — só pra migração do banco                |
+| `JWT_SECRET`              | o comando (chave nova de 64 letras)                                                              |
+| `CORS_ORIGINS`            | `https://www.radarauto.app,https://radarauto.app`                                                |
+| `WEB_BASE_URL`            | `https://www.radarauto.app`                                                                      |
+| `STORAGE_PROVIDER`        | `supabase`                                                                                       |
+| `SUPABASE_URL`            | `https://voujuheykavxprpaqxyn.supabase.co`                                                       |
+| `SUPABASE_SECRET_KEY`     | o comando pede: Supabase → Project Settings → **API Keys** → Secret key                          |
+| `SUPABASE_STORAGE_BUCKET` | `logos`                                                                                          |
+| `EMAIL_PROVIDER`          | `resend`                                                                                         |
+| `EMAIL_FROM`              | o remetente verificado no Resend (`RadarAuto <nao-responda@radarauto.app>`)                      |
+| `RESEND_API_KEY`          | o comando pede: Resend da Flashcar → **API Keys**                                                |
+| `CRON_SECRET`             | o comando (chave nova; a mesma vai pro cofre do Supabase, nome `flashcar_cron_secret`)           |
 
 Sem `DATABASE_URL`, `JWT_SECRET` (32+ letras) ou `NODE_ENV` a API não liga (avisa no log). Sem `CRON_SECRET` as
-tarefas recusam (503).
+tarefas recusam (503). O cadastro manda código por e-mail: sem `RESEND_API_KEY` ninguém consegue se cadastrar.
 
-Depois de pôr as variáveis: **Deployments → Redeploy** do último (ou faça um push novo).
+A API sobe sozinha no próximo push na `main` (nunca use **Redeploy**: ele refaz o commit antigo).
 
 ## 3. Apontar `api.radarauto.app` pra Vercel
 
-1. No projeto da API na Vercel: **Settings → Domains → Add** → `api.radarauto.app`.
-2. A Vercel mostra o registro que falta. No **GoDaddy** (DNS do `radarauto.app`), troque o registro `api` (hoje
-   apontando pro Railway) por um **CNAME** com o valor que a Vercel mostrar (normalmente `cname.vercel-dns.com`).
+1. O domínio já está no projeto `radarauto-api` (Settings → Domains), esperando o DNS.
+2. No **GoDaddy** — na conta dona do `radarauto.app` —, troque o registro `api` (hoje CNAME pro Railway,
+   `btm6o6ii.up.railway.app`) por um **CNAME** com o valor `750d86546610d4dc.vercel-dns-017.com`.
 3. Espere a Vercel marcar o domínio como válido (minutos; às vezes até 1 hora).
 
 O site (`www.radarauto.app`) continua chamando `https://api.radarauto.app` — não precisa mudar nada nele.
 
 ## 4. Ligar a agenda das tarefas no Supabase
 
-No Supabase → **SQL Editor**:
-
-1. Guarde a chave das tarefas no cofre (o **mesmo** valor do `CRON_SECRET` da Vercel), rodando só esta linha com a
-   chave no lugar do texto:
-   ```sql
-   select vault.create_secret('COLE-AQUI-O-CRON_SECRET', 'flashcar_cron_secret');
-   ```
-2. Rode o arquivo `apps/api/prisma/supabase-agenda.sql` inteiro (cria a agenda: a cada 10 min pausa anúncio
-   vencido; a cada hora encerra teste grátis vencido).
+A chave da agenda já foi pro cofre pelo comando do passo 2. Com a API respondendo em `api.radarauto.app`, rode no
+Supabase → **SQL Editor** o arquivo `apps/api/prisma/supabase-agenda.sql` (cria a agenda: a cada 10 min pausa anúncio
+vencido; a cada hora encerra teste grátis vencido).
 
 ## 5. Conferir
 
