@@ -161,3 +161,14 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - Achado no caminho: a lista de interessados mandava o preço de venda pro funcionário — passou a mandar o do cliente.
 - Conferido com a API de verdade num banco de teste local (migrações + semente do projeto + 3 carros): publicar com preço grava os dois; o dono abrindo o anúncio não conta visita nem interessado; o comprador conta; nenhuma resposta do comprador tem `clientPrice`; o funcionário recebe `price: null`. Testes: 25 suítes / 233 na API (novos: `vehicles.precos.spec`, casos do dono em `catalog.service.spec`, preço em `leads.service.spec`).
 - Próximos pedidos dele (10/12): foto por último no cadastro; cidade/estado no filtro e filtros guardados; freteiro da loja com WhatsApp na "Entrega disponível" e entrega automática (sem a chave no cadastro); página "Carros da loja".
+
+## 10/12/2026 (tarde) — Foto por último, filtro de estado, filtros guardados, freteiro e entrega automática
+
+- Ele pediu (mais 5 pontos): foto por último no cadastro; cidade e estado no filtro com os filtros guardados ao sair e voltar; o lojista
+  cadastrar um serviço (freteiro) e o comprador, ao clicar em "Entrega disponível", ver o WhatsApp dele numa janela/folha; entrega
+  automática, sem a chave "Car Delivery" no cadastro; e a página "Carros da loja", que estava "em breve".
+- Feitos os 4 primeiros (o quinto é tela nova: 3 versões no quadro antes). Depois ele pediu o preço "o quanto antes" no cadastro: foi pra logo depois do modelo (é quando a FIPE é conhecida; o Recomendado não usa a categoria) e, na edição, virou o primeiro passo. O primeiro lote do dia (dois preços etc.) foi publicado antes:
+  fa67a22, com a migração `20261210120000_preco_do_cliente` aplicada no Supabase.
+- Conferido com a API de verdade no banco de teste local: freteiro cadastrado na Loja, os carros da loja com entrega, a janela da entrega
+  com o WhatsApp e a mensagem, o filtro SC/Blumenau guardado depois de sair e voltar, e os passos do cadastro terminando nas fotos.
+  Testes: 26 suítes / 241 (novos: `stores.fretes.spec`, entrega em `catalog.service.spec`).

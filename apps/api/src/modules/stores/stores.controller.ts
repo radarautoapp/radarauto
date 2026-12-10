@@ -37,7 +37,8 @@ import { SafeUser } from "../auth/auth.service";
 import { LojistasAdminQueryDto } from "./dto/lojistas-admin-query.dto";
 import { UpdateStoreDto } from "./dto/update-store.dto";
 import { SetSellingStatusDto } from "./dto/set-selling-status.dto";
-import { StoresService } from "./stores.service";
+import { StoresService, type FreteDaLojaDto } from "./stores.service";
+import { AdicionarFreteDto } from "./dto/adicionar-frete.dto";
 
 @Controller("stores")
 @UseGuards(JwtAuthGuard)
@@ -58,6 +59,30 @@ export class StoresController {
   ): Promise<{ store: Store }> {
     const store = await this.stores.updateMine(user, dto);
     return { store };
+  }
+
+  /** Freteiros parceiros da loja (10/12/2026): lista (quem é da loja), adiciona e tira (lojista). */
+  @Get("me/fretes")
+  async listarFretes(@CurrentUser() user: SafeUser): Promise<{ fretes: FreteDaLojaDto[] }> {
+    return { fretes: await this.stores.listarFretes(user) };
+  }
+
+  @Post("me/fretes")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async adicionarFrete(
+    @CurrentUser() user: SafeUser,
+    @Body() dto: AdicionarFreteDto,
+  ): Promise<{ fretes: FreteDaLojaDto[] }> {
+    return { fretes: await this.stores.adicionarFrete(user, dto) };
+  }
+
+  @Delete("me/fretes/:id")
+  async removerFrete(
+    @CurrentUser() user: SafeUser,
+    @Param("id") id: string,
+  ): Promise<{ fretes: FreteDaLojaDto[] }> {
+    return { fretes: await this.stores.removerFrete(user, id) };
   }
 
   @Post("me/logo")

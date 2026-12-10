@@ -855,3 +855,63 @@
   color: var(--fc-tinta);
   text-underline-offset: 3px;
 }
+
+/* ── Entrega disponível: os freteiros da loja (10/12/2026) ── */
+.fc-painel .cv-selo.cv-selo-botao {
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fc-painel .cv-fretes {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fc-painel .cv-frete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--fc-areia);
+}
+.fc-painel .cv-frete-txt {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fc-painel .cv-frete-txt strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 800;
+}
+.fc-painel .cv-frete-txt span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #6b6b6b;
+}
+.fc-painel .cv-frete-whats {
+  flex-shrink: 0;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--fc-verde-texto);
+  color: var(--fc-branco);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+}

@@ -20,6 +20,7 @@ import { EmptyState } from "@radar/ui";
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { toFriendlyError } from "@/lib/error-messages";
+import { useAuthStore } from "@/stores/auth.store";
 
 import { catalogApi } from "./_lib/catalog-api";
 import { CatalogCard } from "./_components/CatalogCard";
@@ -51,6 +52,36 @@ export default function CatalogPage() {
   const [data, setData] = useState<CatalogResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Filtros guardados (10/12/2026): o comprador sai do Radar e, quando volta, os filtros, a busca e a
+  // ordem continuam como ele deixou. Ficam no aparelho (localStorage), um por conta.
+  const userId = useAuthStore((s) => s.user?.id);
+  const chaveFiltros = userId ? `flashcar:radar:${userId}` : null;
+  const [restaurado, setRestaurado] = useState(false);
+  useEffect(() => {
+    if (!chaveFiltros || restaurado) return;
+    try {
+      const salvo = JSON.parse(localStorage.getItem(chaveFiltros) ?? "null") as {
+        filters?: Partial<FilterFormState>;
+        query?: string;
+        sort?: CatalogSort;
+      } | null;
+      if (salvo?.filters) setFilters({ ...EMPTY_FILTERS, ...salvo.filters });
+      if (typeof salvo?.query === "string") setQuery(salvo.query);
+      if (salvo?.sort && SORTS.some((o) => o.id === salvo.sort)) setSort(salvo.sort);
+    } catch {
+      // guardado estragado: começa limpo
+    }
+    setRestaurado(true);
+  }, [chaveFiltros, restaurado]);
+  useEffect(() => {
+    if (!chaveFiltros || !restaurado) return;
+    try {
+      localStorage.setItem(chaveFiltros, JSON.stringify({ filters, query, sort }));
+    } catch {
+      // navegador sem espaço ou em modo privado: segue sem guardar
+    }
+  }, [chaveFiltros, restaurado, filters, query, sort]);
 
   const [drawer, setDrawer] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -121,6 +152,7 @@ export default function CatalogPage() {
       chips.push({ key, label, clear });
     if (filters.brand) add("brand", filters.brand, () => setFilter("brand", ""));
     if (filters.category) add("category", filters.category, () => setFilter("category", ""));
+    if (filters.state) add("state", filters.state, () => setFilter("state", ""));
     if (filters.city) add("city", filters.city, () => setFilter("city", ""));
     if (filters.fuel) add("fuel", filters.fuel, () => setFilter("fuel", ""));
     if (filters.color) add("color", filters.color, () => setFilter("color", ""));

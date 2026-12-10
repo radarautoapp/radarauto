@@ -76,6 +76,8 @@ interface CartaoFecharProps {
   onWhatsApp: () => void;
   onUpgrade: () => void;
   onCarrosDaLoja: () => void;
+  /** Abre os freteiros da loja (o selo "Entrega disponível" vira botão quando há freteiro). */
+  onEntrega?: () => void;
 }
 
 export function CartaoFechar(props: CartaoFecharProps): JSX.Element {
@@ -137,12 +139,22 @@ export function CartaoFechar(props: CartaoFecharProps): JSX.Element {
                     Verificada
                   </span>
                 )}
-                {v.delivery && (
-                  <span className="cv-selo">
-                    <IconeDuo nome="car" tamanho={16} tom="preto" />
-                    Entrega disponível
-                  </span>
-                )}
+                {v.delivery &&
+                  ((v.fretes?.length ?? 0) > 0 && props.onEntrega ? (
+                    <button
+                      type="button"
+                      className="cv-selo cv-selo-botao"
+                      onClick={props.onEntrega}
+                    >
+                      <IconeDuo nome="car" tamanho={16} tom="preto" />
+                      Entrega disponível
+                    </button>
+                  ) : (
+                    <span className="cv-selo">
+                      <IconeDuo nome="car" tamanho={16} tom="preto" />
+                      Entrega disponível
+                    </span>
+                  ))}
               </span>
             )}
             <span className="cv-stats">

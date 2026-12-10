@@ -39,7 +39,6 @@ export interface CreateVehiclePayload {
   state: string;
   optionals: string[];
   obs?: string;
-  delivery: boolean;
 }
 
 export interface CreateVehicleResult {

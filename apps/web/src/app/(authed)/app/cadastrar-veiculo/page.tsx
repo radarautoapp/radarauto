@@ -52,7 +52,6 @@ function buildPayload(form: VehicleFormState, donoDoPreco: boolean): CreateVehic
     state: form.state,
     optionals: form.optionals,
     obs: form.obs || undefined,
-    delivery: form.delivery,
   };
 }
 
@@ -92,6 +91,14 @@ export default function CadastrarVeiculoPage(): JSX.Element {
   const papel = useAuthStore((st) => st.user?.role);
   const donoDoPreco = papel === "lojista" || papel === "admin";
   const [storeCity, setStoreCity] = useState<string>();
+  // a entrega é automática (a loja tem freteiro): só pra prévia do card (10/12/2026)
+  const [temFrete, setTemFrete] = useState(false);
+  useEffect(() => {
+    storesApi
+      .listarFretes()
+      .then((r) => setTemFrete(r.fretes.length > 0))
+      .catch(() => setTemFrete(false));
+  }, []);
   const [storeState, setStoreState] = useState<string>();
 
   // Modo edição: carrega o veículo.
@@ -194,6 +201,7 @@ export default function CadastrarVeiculoPage(): JSX.Element {
     <VehicleWizard
       storeCity={storeCity}
       storeState={storeState}
+      temFrete={temFrete}
       mode={editId ? "edit" : "create"}
       initialForm={editForm ?? undefined}
       initialPhotoUrls={editId ? editPhotos : undefined}

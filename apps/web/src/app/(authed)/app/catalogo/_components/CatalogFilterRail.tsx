@@ -1,8 +1,10 @@
 /**
  * CatalogFilterRail — painel lateral de filtros do catálogo.
  *
- * Filtros completos: marca, categoria, preço (R$), ano, km máximo,
+ * Filtros completos: marca, categoria, estado e cidade, preço (R$), ano, km máximo,
  * combustível, cor (swatches), delivery, opcionais e "só oportunidades".
+ * Estado e cidade (10/12/2026): a cidade lista só as do estado escolhido; as duas listas vêm de
+ * facets.states/citiesByState (sem o filtro de local, pra não sumirem as outras opções).
  * Alimentado pelas facetas vindas do backend. Vira drawer no mobile.
  */
 "use client";
@@ -15,6 +17,7 @@ import type { CatalogFilters, CatalogResponse } from "@radar/types";
 export interface FilterFormState {
   brand: string;
   category: string;
+  state: string;
   city: string;
   fuel: string;
   color: string;
@@ -31,6 +34,7 @@ export interface FilterFormState {
 export const EMPTY_FILTERS: FilterFormState = {
   brand: "",
   category: "",
+  state: "",
   city: "",
   fuel: "",
   color: "",
@@ -57,6 +61,7 @@ export function toApiFilters(f: FilterFormState): CatalogFilters {
   return {
     brand: f.brand || undefined,
     category: f.category || undefined,
+    state: f.state || undefined,
     city: f.city || undefined,
     fuel: f.fuel || undefined,
     color: f.color || undefined,
@@ -81,6 +86,11 @@ interface FilterRailProps {
 }
 
 export function CatalogFilterRail({ f, set, reset, facets, drawer, onClose }: FilterRailProps) {
+  // cidades do estado escolhido; sem estado, todas as cidades com carro
+  const porEstado = facets?.citiesByState ?? {};
+  const cidades = f.state
+    ? (porEstado[f.state] ?? [])
+    : [...new Set(Object.values(porEstado).flat())].sort((a, b) => a.localeCompare(b));
   const toggleOptional = (opt: string) => {
     const has = f.optionals.includes(opt);
     set("optionals", has ? f.optionals.filter((o) => o !== opt) : [...f.optionals, opt]);
@@ -133,10 +143,33 @@ export function CatalogFilterRail({ f, set, reset, facets, drawer, onClose }: Fi
         </div>
 
         <div className="crail-group">
+          <label className="lbl">Estado</label>
+          <select
+            className="inp"
+            value={f.state}
+            onChange={(e) => {
+              const uf = e.target.value;
+              set("state", uf);
+              // a cidade escolhida antes não é desse estado: volta pra "Todas"
+              if (uf && f.city && !(facets?.citiesByState?.[uf] ?? []).includes(f.city)) {
+                set("city", "");
+              }
+            }}
+          >
+            <option value="">Todos</option>
+            {(facets?.states ?? []).map((uf) => (
+              <option key={uf} value={uf}>
+                {uf}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="crail-group">
           <label className="lbl">Cidade</label>
           <select className="inp" value={f.city} onChange={(e) => set("city", e.target.value)}>
             <option value="">Todas</option>
-            {facets?.cities.map((c) => (
+            {cidades.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>

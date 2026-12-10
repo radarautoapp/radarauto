@@ -90,6 +90,8 @@ export interface VehicleDetail {
   insights: VehicleInsights | null;
 
   similar: SimilarVehicle[];
+  /** Freteiros da loja (nome + WhatsApp), abertos na "Entrega disponível" (10/12/2026). */
+  fretes?: { name: string; whatsapp: string }[];
   /** O dono da loja vendo o próprio anúncio "como o comprador vê" (sem lead nem visualização). */
   souDono?: boolean;
 }

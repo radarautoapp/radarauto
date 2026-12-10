@@ -29,11 +29,22 @@ import { IStorageService, STORAGE_SERVICE } from "../storage/storage.interface";
 import { VerificationService } from "../verification/verification.service";
 import { LojistasAdminQueryDto } from "./dto/lojistas-admin-query.dto";
 import { UpdateStoreDto } from "./dto/update-store.dto";
+import { AdicionarFreteDto } from "./dto/adicionar-frete.dto";
 
 const LOGO_ALLOWED_MIMES = ["image/jpeg", "image/png", "image/webp"];
 const LOGO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB original — sharp comprime depois
 const LOGO_MIN_DIMENSION = 200;
 const LOGO_OUTPUT_DIMENSION = 400;
+
+/** Quantos freteiros uma loja pode ter (10/12/2026). */
+const MAX_FRETES = 5;
+
+/** O freteiro como sai da API (o comprador vê nome e WhatsApp na página do carro). */
+export interface FreteDaLojaDto {
+  id: string;
+  name: string;
+  whatsapp: string;
+}
 
 @Injectable()
 export class StoresService {
@@ -531,6 +542,63 @@ export class StoresService {
       activeSubscribers: activeSubs.length,
       mrrTrend,
     };
+  }
+
+  /**
+   * Fretes da loja (10/12/2026): os freteiros parceiros que o comprador vê na "Entrega disponível" da
+   * página do carro. Com um cadastrado, todo carro da loja mostra a entrega (catalog.service). Lê quem
+   * é da loja (lojista e funcionário: a prévia do cadastro mostra o selo); só o lojista muda.
+   */
+  async listarFretes(user: SafeUser): Promise<FreteDaLojaDto[]> {
+    if (!user.storeId) {
+      throw new ForbiddenException({
+        code: "STORE_ACCESS_DENIED",
+        message: "Você não tem uma loja associada.",
+      });
+    }
+    return this.prisma.storeService.findMany({
+      where: { storeId: user.storeId, kind: "FRETE", deletedAt: null },
+      select: { id: true, name: true, whatsapp: true },
+      orderBy: { createdAt: "asc" },
+    });
+  }
+
+  async adicionarFrete(user: SafeUser, dto: AdicionarFreteDto): Promise<FreteDaLojaDto[]> {
+    this.assertCanManage(user);
+    const whatsapp = dto.whatsapp.replace(/\D/g, "");
+    if (whatsapp.length < 10 || whatsapp.length > 13) {
+      throw new BadRequestException({
+        code: "INVALID_WHATSAPP",
+        message: "WhatsApp inválido: use o DDD e o número.",
+      });
+    }
+    const atuais = await this.prisma.storeService.count({
+      where: { storeId: user.storeId!, kind: "FRETE", deletedAt: null },
+    });
+    if (atuais >= MAX_FRETES) {
+      throw new BadRequestException({
+        code: "TOO_MANY_FRETES",
+        message: `A loja pode ter até ${MAX_FRETES} freteiros.`,
+      });
+    }
+    await this.prisma.storeService.create({
+      data: { storeId: user.storeId!, kind: "FRETE", name: dto.name.trim(), whatsapp },
+    });
+    this.logger.log({ msg: "store.frete.added", storeId: user.storeId, by: user.id });
+    return this.listarFretes(user);
+  }
+
+  async removerFrete(user: SafeUser, freteId: string): Promise<FreteDaLojaDto[]> {
+    this.assertCanManage(user);
+    const { count } = await this.prisma.storeService.updateMany({
+      where: { id: freteId, storeId: user.storeId!, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    if (count === 0) {
+      throw new NotFoundException({ code: "FRETE_NOT_FOUND", message: "Freteiro não encontrado." });
+    }
+    this.logger.log({ msg: "store.frete.removed", storeId: user.storeId, by: user.id });
+    return this.listarFretes(user);
   }
 
   private assertCanManage(user: SafeUser): void {

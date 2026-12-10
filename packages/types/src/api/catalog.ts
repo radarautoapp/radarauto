@@ -88,6 +88,10 @@ export interface CatalogResponse {
     categories: string[];
     fuels: string[];
     cities: string[];
+    /** UFs com carro na vitrine (sem o filtro de local) — 10/12/2026. */
+    states: string[];
+    /** Cidades com carro em cada UF (sem o filtro de local). */
+    citiesByState: Record<string, string[]>;
     colors: { name: string; hex: string | null }[];
     optionals: string[];
   };

@@ -29,6 +29,7 @@ import { EditPhoneModal } from "./_components/EditPhoneModal";
 import { EditStoreDescriptionModal } from "./_components/EditStoreDescriptionModal";
 import { EditStoreEmailModal } from "./_components/EditStoreEmailModal";
 import { EditStoreNameModal } from "./_components/EditStoreNameModal";
+import { BlocoFretes } from "./_components/BlocoFretes";
 import { EditStorePhoneModal } from "./_components/EditStorePhoneModal";
 import { LinhaDado } from "./_components/LinhaDado";
 import { LogoLinha } from "./_components/LogoLinha";
@@ -156,6 +157,8 @@ export default function LojaPage(): JSX.Element {
                 </>
               )}
             </section>
+
+            <BlocoFretes />
 
             {loja && (
               <section className="lj-secao" aria-labelledby="lj-receita">

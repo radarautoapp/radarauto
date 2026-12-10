@@ -102,3 +102,20 @@ export interface AdminOverview {
   activeSubscribers: number;
   mrrTrend: Array<{ weekStart: string; newSubscribers: number }>;
 }
+
+/** Freteiro parceiro da loja (10/12/2026): o comprador abre o WhatsApp dele na "Entrega disponível". */
+export interface FreteDaLoja {
+  id: string;
+  name: string;
+  /** Só os dígitos (DDD + número). */
+  whatsapp: string;
+}
+
+export interface ListaDeFretesResponse {
+  fretes: FreteDaLoja[];
+}
+
+export interface AdicionarFreteRequest {
+  name: string;
+  whatsapp: string;
+}

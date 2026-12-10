@@ -387,3 +387,67 @@
     justify-content: center;
   }
 }
+
+/* ── Frete: os freteiros parceiros da loja (10/12/2026) ── */
+.fc-painel .lj-frete-icone {
+  color: var(--fc-verde-texto);
+}
+.fc-painel .lj-tirar {
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-vermelho-texto);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.fc-painel .lj-tirar:hover:not(:disabled) {
+  border-color: var(--fc-vermelho-texto);
+}
+.fc-painel .lj-frete-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #edebe6;
+}
+.fc-painel .lj-campo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fc-painel .lj-campo input {
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 2px solid #edebe6;
+  border-radius: 14px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+.fc-painel .lj-campo input:focus {
+  outline: none;
+  border-color: var(--fc-tinta);
+}
+.fc-painel .lj-adicionar:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 640px) {
+  .fc-painel .lj-frete-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fc-painel .lj-frete-form .lj-adicionar {
+    justify-content: center;
+  }
+}

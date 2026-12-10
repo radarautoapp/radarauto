@@ -72,6 +72,7 @@ function vehicleRow(over: Record<string, unknown> = {}): Record<string, unknown>
       reviews: 120,
       verified: true,
       logoUrl: null,
+      services: [{ name: "Frete do Zé", whatsapp: "47988887777" }],
     },
     listing: { status: "ACTIVE", rankingScore: 75, views: 10 },
     ...over,
@@ -304,5 +305,39 @@ describe("CatalogService — loja só vende (09/12/2026)", () => {
     await expect(service.detail(dono, "v-de-outra-loja")).rejects.toMatchObject({
       response: { code: "VEHICLE_NOT_FOUND" },
     });
+  });
+});
+
+describe("CatalogService — entrega pelo freteiro da loja (10/12/2026)", () => {
+  let prisma: CatalogPrismaMock;
+  let service: CatalogService;
+  const comprador = { id: "u-c", plan: "free", role: "revendedor", storeId: null } as never;
+
+  beforeEach(() => {
+    prisma = createCatalogPrismaMock();
+    service = new CatalogService(prisma as never);
+    prisma.vehicle.findMany.mockResolvedValue([]);
+  });
+
+  it("com freteiro: entrega disponível e o WhatsApp dele na página do carro", async () => {
+    prisma.vehicle.findFirst.mockResolvedValue(vehicleRow());
+    const { vehicle } = await service.detail(comprador, "v-1");
+    expect(vehicle.delivery).toBe(true);
+    expect(vehicle.fretes).toEqual([{ name: "Frete do Zé", whatsapp: "47988887777" }]);
+  });
+
+  it("sem freteiro: sem entrega, mesmo que o carro antigo tenha a chave ligada", async () => {
+    const semFrete = vehicleRow();
+    (semFrete.store as Record<string, unknown>).services = [];
+    prisma.vehicle.findFirst.mockResolvedValue({ ...semFrete, delivery: true });
+    const { vehicle } = await service.detail(comprador, "v-1");
+    expect(vehicle.delivery).toBe(false);
+    expect(vehicle.fretes).toEqual([]);
+  });
+
+  it("o filtro de entrega olha o freteiro da loja", async () => {
+    await service.list(comprador, { delivery: true } as never);
+    const where = JSON.stringify(prisma.vehicle.findMany.mock.calls[0]?.[0]?.where);
+    expect(where).toContain('"services":{"some":{"kind":"FRETE","deletedAt":null}}');
   });
 });

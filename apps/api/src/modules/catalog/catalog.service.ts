@@ -54,6 +54,12 @@ const FREE_CATALOG_LIMIT = 3;
 /** Fotos visíveis no plano free (galeria limitada). */
 const FREE_PHOTO_LIMIT = 3;
 
+/**
+ * Entrega disponível = a loja tem freteiro cadastrado (10/12/2026, StoreService "FRETE"). A antiga
+ * chave `delivery` do carro não vale mais (o cadastro nem pergunta).
+ */
+const FRETE_ATIVO = { kind: "FRETE", deletedAt: null } satisfies Prisma.StoreServiceWhereInput;
+
 /** Campos do Vehicle + listing necessários para montar o card. */
 const vehicleSelect = {
   id: true,
@@ -70,11 +76,12 @@ const vehicleSelect = {
   state: true,
   price: true,
   fipe: true,
-  delivery: true,
   photos: true,
   optionals: true,
   storeId: true,
-  store: { select: { name: true } },
+  store: {
+    select: { name: true, services: { where: FRETE_ATIVO, select: { id: true }, take: 1 } },
+  },
   createdAt: true,
   listing: { select: { rankingScore: true, views: true, publishedAt: true } },
 } satisfies Prisma.VehicleSelect;
@@ -142,6 +149,21 @@ export class CatalogService {
       .map((v) => this.toItem(v, false));
 
     const facets = this.buildFacets(all);
+    // Estados e cidades com carro na vitrine, sem o filtro de local (senão, escolhido um estado,
+    // a lista só mostraria ele): o site mostra as cidades do estado escolhido (10/12/2026).
+    const locais = await this.prisma.vehicle.findMany({
+      where: { ...NA_VITRINE },
+      select: { city: true, state: true },
+      distinct: ["state", "city"],
+    });
+    const cidadesPorEstado: Record<string, string[]> = {};
+    for (const l of locais ?? []) {
+      if (!l.state || !l.city) continue;
+      (cidadesPorEstado[l.state] ??= []).push(l.city);
+    }
+    for (const uf of Object.keys(cidadesPorEstado)) cidadesPorEstado[uf]!.sort();
+    facets.states = Object.keys(cidadesPorEstado).sort();
+    facets.citiesByState = cidadesPorEstado;
 
     const lockedCount = items.filter((it) => it.locked).length;
 
@@ -178,7 +200,8 @@ export class CatalogService {
     if (query.state) and.push({ state: { equals: query.state, mode: "insensitive" } });
     if (query.fuel) and.push({ fuel: { equals: query.fuel, mode: "insensitive" } });
     if (query.color) and.push({ color: { equals: query.color, mode: "insensitive" } });
-    if (query.delivery !== undefined) and.push({ delivery: query.delivery });
+    if (query.delivery === true) and.push({ store: { services: { some: FRETE_ATIVO } } });
+    if (query.delivery === false) and.push({ store: { services: { none: FRETE_ATIVO } } });
     if (query.priceMin !== undefined) and.push({ price: { gte: query.priceMin } });
     if (query.priceMax !== undefined) and.push({ price: { lte: query.priceMax } });
     if (query.yearMin !== undefined) and.push({ year: { gte: query.yearMin } });
@@ -236,6 +259,9 @@ export class CatalogService {
       categories: [...categories].sort(),
       fuels: [...fuels].sort(),
       cities: [...cities].sort(),
+      // preenchidos no list() com uma busca própria (sem o filtro de local)
+      states: [],
+      citiesByState: {},
       colors: [...colors.entries()].map(([name, hex]) => ({ name, hex })),
       optionals: [...optionals].sort(),
     };
@@ -335,10 +361,14 @@ export class CatalogService {
         optionals: true,
         obs: true,
         photos: true,
-        delivery: true,
         storeId: true,
         store: {
           select: {
+            services: {
+              where: FRETE_ATIVO,
+              select: { name: true, whatsapp: true },
+              orderBy: { createdAt: "asc" },
+            },
             name: true,
             initials: true,
             phone: true,
@@ -465,7 +495,9 @@ export class CatalogService {
       state: v.state,
       optionals: v.optionals,
       obs: v.obs,
-      delivery: v.delivery,
+      delivery: v.store.services.length > 0,
+      // os freteiros da loja: o comprador abre o WhatsApp deles na "Entrega disponível" (10/12/2026)
+      fretes: premium ? v.store.services.map((s) => ({ name: s.name, whatsapp: s.whatsapp })) : [],
       status: v.listing?.status ?? "ACTIVE",
       souDono,
       photos,
@@ -545,7 +577,7 @@ export class CatalogService {
       price: v.price,
       fipe: v.fipe,
       diff: this.calcDiff(v.price, v.fipe),
-      delivery: v.delivery,
+      delivery: (v.store?.services?.length ?? 0) > 0,
       coverPhoto: v.photos[0] ?? null,
       photoCount: v.photos.length,
       rankingScore: v.listing?.rankingScore ?? 0,

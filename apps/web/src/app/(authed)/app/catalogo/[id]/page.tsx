@@ -34,6 +34,7 @@ import { CatalogCard } from "../_components/CatalogCard";
 import { catalogApi } from "../_lib/catalog-api";
 import { BotaoContato, CartaoFechar } from "./_components/CartaoFechar";
 import { GaleriaCarro } from "./_components/GaleriaCarro";
+import { JanelaEntrega } from "./_components/JanelaEntrega";
 import "./carro.css";
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
@@ -145,6 +146,8 @@ export default function VehicleDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);
+  // os freteiros da loja ("Entrega disponível", 10/12/2026)
+  const [entregaAberta, setEntregaAberta] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -315,6 +318,8 @@ export default function VehicleDetailPage() {
         </span>
       </div>
 
+      <JanelaEntrega carro={v} aberta={entregaAberta} onFechar={() => setEntregaAberta(false)} />
+
       {v.souDono && (
         <p className="cv-dono">
           <IconeDuo nome="eye" tamanho={18} tom="preto" />
@@ -342,6 +347,7 @@ export default function VehicleDetailPage() {
           </div>
         </GaleriaCarro>
         <CartaoFechar
+          onEntrega={() => setEntregaAberta(true)}
           {...contato}
           onCarrosDaLoja={() => avisar("Os carros da loja abrem em breve.")}
         />

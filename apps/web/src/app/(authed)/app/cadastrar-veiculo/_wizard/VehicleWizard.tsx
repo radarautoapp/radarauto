@@ -7,8 +7,10 @@
  * do lado. Barra presa embaixo: Voltar · Rascunho salvo · Continuar / Publicar anúncio.
  * Sem subtítulos (regra de 08/12).
  *
- * Mecânica: useWizard (@radar/ui). Ordem: começa pelas FOTOS (a prévia já nasce com a capa),
- * depois marca → ANO-MODELO → modelo → categoria → ficha → local → opcionais → preço.
+ * Mecânica: useWizard (@radar/ui). Ordem (pedidos de 10/12/2026): marca → ANO-MODELO → modelo →
+ * PREÇO o quanto antes (logo que a FIPE é conhecida, no modelo) → categoria → ficha → local →
+ * opcionais → FOTOS por último. Na edição: preço → opcionais → fotos. O Recomendado não usa a
+ * categoria (pricing.service), então o preço antes dela não perde nada.
  * FIPE real (marcas do nosso banco; anos/modelos/versões/preço via FipeService):
  *  - Anos da marca: GET /fipe/marcas/:code/anos (fallback: WZ_YEARS estático)
  *  - Modelos do ano: GET /fipe/marcas/:code/anos/:year/modelos
@@ -17,11 +19,11 @@
  *    combustível corrigido nas especificações re-busca o preço da variante).
  *
  * Autosave do formulário em localStorage (draft v2); as fotos ficam só na memória.
- * Preço recomendado via backend. Termos aceitos no último passo.
+ * Preço recomendado via backend. (Os termos são aceitos na criação da conta, não aqui.)
  */
 "use client";
 
-import { Check, ImagePlus, Plus, Truck, X } from "lucide-react";
+import { Check, ImagePlus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Brand, CityItem, FipeBrandYear, StateItem } from "@radar/types";
@@ -70,7 +72,7 @@ const PASSOS: Record<StepKey, { rotulo: string; pergunta: string }> = {
   category: { rotulo: "Categoria", pergunta: "Qual a categoria?" },
   specs: { rotulo: "Ficha", pergunta: "Ficha técnica" },
   location: { rotulo: "Local", pergunta: "Onde o carro está?" },
-  optionals: { rotulo: "Opcionais", pergunta: "Opcionais e entrega" },
+  optionals: { rotulo: "Opcionais", pergunta: "Opcionais" },
   price: { rotulo: "Preço", pergunta: "Quanto você quer pelo carro?" },
 };
 
@@ -87,15 +89,15 @@ type StepKey =
 
 // Começa pelas fotos: a prévia do card já nasce com a capa (tela A, 08/12).
 const STEP_KEYS: StepKey[] = [
-  "photos",
   "brand",
   "year",
   "model",
+  "price",
   "category",
   "specs",
   "location",
   "optionals",
-  "price",
+  "photos",
 ];
 
 export interface VehicleWizardProps {
@@ -108,6 +110,8 @@ export interface VehicleWizardProps {
   /** Cidade/UF da loja (herdadas como default na localização) */
   storeCity?: string;
   storeState?: string;
+  /** A loja tem freteiro (Loja → Frete): a prévia mostra "Entrega" — automático desde 10/12/2026. */
+  temFrete?: boolean;
   onCancel: () => void;
   onComplete: (form: VehicleFormState, photos: (File | string)[]) => Promise<void>;
 }
@@ -115,6 +119,7 @@ export interface VehicleWizardProps {
 export function VehicleWizard({
   storeCity,
   storeState,
+  temFrete = false,
   onCancel,
   onComplete,
   initialForm,
@@ -551,7 +556,7 @@ export function VehicleWizard({
 
   // Em edição, só permite alterar fotos, opcionais e preço (o restante define
   // o veículo e é imutável). No cadastro, usa o fluxo completo.
-  const stepKeys: StepKey[] = mode === "edit" ? ["photos", "optionals", "price"] : STEP_KEYS;
+  const stepKeys: StepKey[] = mode === "edit" ? ["price", "optionals", "photos"] : STEP_KEYS;
 
   // Busca preço recomendado ao entrar no step de preço
   const wizard = useWizard<StepKey>({
@@ -972,62 +977,10 @@ export function VehicleWizard({
               />
             )}
 
-            {/* STEP 7 — OPCIONAIS + ENTREGA */}
+            {/* STEP 7 — OPCIONAIS (a entrega é da loja: Loja → Frete, 10/12/2026) */}
             {wizard.currentStep === "optionals" && (
               <>
-                <div
-                  className="card card-p"
-                  style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}
-                >
-                  <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 12,
-                      background: form.delivery ? "var(--success-t)" : "var(--muted-t, #eef2f7)",
-                      color: form.delivery ? "var(--success)" : "var(--muted)",
-                      display: "grid",
-                      placeItems: "center",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Truck size={22} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 180 }}>
-                    <div style={{ fontWeight: 700, fontSize: 15 }}>
-                      Oferecer entrega (Car Delivery)
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => set("delivery", !form.delivery)}
-                    className={`toggle${form.delivery ? " on" : ""}`}
-                    style={{
-                      width: 46,
-                      height: 27,
-                      borderRadius: 999,
-                      border: "none",
-                      cursor: "pointer",
-                      background: form.delivery ? "var(--success)" : "#cbd5e1",
-                      position: "relative",
-                      flexShrink: 0,
-                      transition: "background .2s",
-                    }}
-                  >
-                    <span
-                      style={{
-                        position: "absolute",
-                        top: 3,
-                        left: form.delivery ? 22 : 3,
-                        width: 21,
-                        height: 21,
-                        borderRadius: "50%",
-                        background: "#fff",
-                        transition: "left .2s",
-                      }}
-                    />
-                  </button>
-                </div>
-                <div className="card card-p" style={{ marginTop: 16 }}>
+                <div className="card card-p">
                   <span className="micro">Opcionais</span>
                   <div className="vwz-optsel" style={{ marginTop: 14 }}>
                     {OPTIONALS_ALL.map((o) => (
@@ -1141,7 +1094,7 @@ export function VehicleWizard({
             uf={form.state}
             precoCents={priceCents}
             fipeCents={form.fipeCents}
-            entrega={form.delivery}
+            entrega={temFrete}
           />
         </aside>
       </div>
