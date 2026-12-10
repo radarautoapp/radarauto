@@ -13,6 +13,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  MaxLength,
   Min,
   MinLength,
 } from "class-validator";
@@ -61,8 +62,10 @@ export class CreateVehicleDto {
   @Matches(/^[0-9]$/, { message: "O final da placa deve ser um único dígito (0-9)." })
   plate?: string;
 
+  /** Opcional desde 10/12/2026: sem ela, a API põe a do nome do modelo da FIPE (categoriaPeloModelo) ou deixa vazia. */
+  @IsOptional()
   @IsString()
-  category!: string;
+  category?: string;
 
   /** Preço de venda em CENTAVOS: o que o comprador vê. Só o dono da loja (lojista/admin) manda; o do funcionário é ignorado. */
   @IsOptional()
@@ -84,13 +87,14 @@ export class CreateVehicleDto {
   @Min(0)
   fipe!: number;
 
+  /** Ignorados desde 10/12/2026: o local do carro é o da loja (a API copia do cadastro da loja). */
+  @IsOptional()
   @IsString()
-  @MinLength(1)
-  city!: string;
+  city?: string;
 
+  @IsOptional()
   @IsString()
-  @MinLength(1)
-  state!: string;
+  state?: string;
 
   @IsOptional()
   @IsArray()
@@ -100,6 +104,12 @@ export class CreateVehicleDto {
   @IsOptional()
   @IsString()
   obs?: string;
+
+  /** Avaliação (10/12/2026): os gastos do carro, texto livre; aparece na página do carro (o comprador vê). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  expensesNote?: string;
 
   @Type(() => Boolean)
   @IsOptional()

@@ -252,16 +252,18 @@ export default function VehicleDetailPage() {
     onUpgrade: goPlans,
   };
   const economia = v.fipe > v.price ? v.fipe - v.price : 0;
-  const ficha: { icone: NomeIcone | null; rotulo: string; valor: string; cor?: string }[] = [
+  const fichaToda: { icone: NomeIcone | null; rotulo: string; valor: string; cor?: string }[] = [
     { icone: "calendar", rotulo: "Ano", valor: `${v.year}/${v.yearModel}` },
     { icone: "gauge", rotulo: "Km", valor: `${num(v.km)} km` },
     { icone: "fuel", rotulo: "Combustível", valor: v.fuel || "—" },
     { icone: "cambio", rotulo: "Câmbio", valor: v.transm || "—" },
     { icone: null, rotulo: "Cor", valor: v.color || "—", cor: v.colorHex ?? undefined },
-    { icone: "car", rotulo: "Categoria", valor: v.category || "—" },
+    { icone: "car", rotulo: "Categoria", valor: v.category },
     { icone: "pin", rotulo: "Local", valor: `${v.city} (${v.state})` },
     { icone: "tag", rotulo: "Final da placa", valor: v.plate || "—" },
   ];
+  // carro sem categoria (o cadastro não pergunta mais desde 10/12/2026): o campo some, em vez de "—"
+  const ficha = fichaToda.filter((f) => f.rotulo !== "Categoria" || !!f.valor);
 
   return (
     <div className="cv">
@@ -419,6 +421,14 @@ export default function VehicleDetailPage() {
         <section className="cv-bloco" aria-label="Observações">
           <h2 className="pn-h2">Observações</h2>
           <p className="cv-obs">{v.obs}</p>
+        </section>
+      )}
+
+      {/* os gastos que a loja anotou na Avaliação do cadastro (10/12/2026) */}
+      {v.expensesNote && (
+        <section className="cv-bloco" aria-label="Avaliação">
+          <h2 className="pn-h2">Avaliação</h2>
+          <p className="cv-obs">{v.expensesNote}</p>
         </section>
       )}
 

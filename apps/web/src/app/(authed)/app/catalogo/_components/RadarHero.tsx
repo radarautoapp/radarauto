@@ -3,8 +3,10 @@
  *
  * Propósito: o topo do Radar — o radar vermelho girando com as oportunidades (carros bem abaixo
  *   da FIPE que a engine achou) como bolinhas clicáveis, o total de carros no radar, os filtros
- *   ativos (removíveis) e o botão Ajustar. O cartão "Economia do mês" saiu em 09/12/2026 (pedido dele):
- *   o radar ocupa a largura toda. No celular ele é mais baixo: radar menor e filtros + Ajustar numa linha.
+ *   ativos (removíveis) e o botão Filtrar (era "Ajustar" até 10/12/2026). O cartão "Economia do mês" saiu
+ *   em 09/12/2026 (pedido dele): o radar ocupa a largura toda. Faixa baixa desde 10/12/2026 (pedido dele):
+ *   uma linha só no computador; no celular uma linha com o Filtrar só no ícone, e os filtros embaixo só
+ *   quando há filtro ligado (rd-sem-filtros).
  * Contexto: tela /app/catalogo (CatalogPage). Desenho: "Painel · A refinado · com o menu do C".
  * Regras importantes: só apresentação; os números vêm da resposta do catálogo (total e
  *   opportunities).
@@ -52,7 +54,10 @@ export function RadarHero(props: RadarHeroProps): JSX.Element {
   const comFoto = oportunidades.filter((o) => !!o.coverPhoto).slice(0, POSICOES.length);
   return (
     <div className="rd-topo rd-topo-cheio">
-      <section className="rd-radar rd-radar-comprador" aria-label="Seu radar">
+      <section
+        className={`rd-radar rd-radar-comprador${chips.length === 0 ? " rd-sem-filtros" : ""}`}
+        aria-label="Seu radar"
+      >
         <span className="rd-escopo">
           <span className="rd-anel rd-anel-1" aria-hidden="true" />
           <span className="rd-anel rd-anel-2" aria-hidden="true" />
@@ -128,10 +133,10 @@ export function RadarHero(props: RadarHeroProps): JSX.Element {
           type="button"
           className="rd-ajustar"
           onClick={onAjustar}
-          aria-label="Ajustar o radar"
+          aria-label="Filtrar os carros"
         >
           <IconeDuo nome="filtro" tamanho={20} tom="preto" />
-          <span className="rd-ajustar-txt">Ajustar</span>
+          <span className="rd-ajustar-txt">Filtrar</span>
           {chips.length > 0 && <span className="rd-ajustar-n">{chips.length}</span>}
         </button>
       </section>

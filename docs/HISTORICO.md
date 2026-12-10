@@ -182,3 +182,47 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - Ajuste no caminho: em 1280 de largura o "desde 2019" do cartão cortava — o cartão virou metade/metade e o número quebra em vez de cortar.
 - Conferido na prévia com a API de verdade: o botão da página do carro abre a loja; o cartão, os carros, a janela do freteiro e o WhatsApp
   da loja; no celular o cartão empilha sem vazar. Testes: 245 (novos: a loja pública em `catalog.service.spec`).
+- Publicado com o OK dele: 72f4e1c. A API subiu; o site caiu na montagem no `next/font` (o Google mandou a Open Sans num formato
+  que o build não reconhece; do Mac o mesmo pedido voltava normal) e a versão anterior ficou no ar. O commit vazio 233ed76 foi pulado
+  pela Vercel (projeto sem mudança); o af9fcac (só a anotação em `fonte.ts`) montou e está no ar desde ~16h15. Conferido no ar: a rota
+  `/app/catalogo/loja/[id]` responde, o CSS e os textos novos estão lá, o botão da página do carro leva pra loja e o "em breve" saiu;
+  `GET /catalog/lojas/:id` e `?loja=` respondem 401 sem login.
+
+## 10/12/2026 (noite) — Funcionário só mexe nos carros que ele cadastrou
+
+- Pedido dele: o funcionário só tem acesso aos carros que ele mesmo cadastrou; não edita carro de outro funcionário nem do
+  lojista; só o lojista vê e edita todos.
+- Antes: o funcionário via e mexia (editar, pausar, vender, excluir) em todos os carros da loja — o código só conferia a loja.
+- Feito sem migração (quem cadastrou já ficava no anúncio, `Listing.createdById`): regra em `common/quem-mexe-no-carro.ts`,
+  aplicada na lista de Meus veículos, na edição, em pausar/vender/excluir e nas Visualizações (que também mostravam os
+  interessados — com telefone — dos carros de todos).
+- Conferido na prévia com a API de verdade: o funcionário vê só o carro dele em Meus veículos e nas Visualizações; abrir,
+  pausar, vender e excluir o carro do lojista dá 403 (o banco não muda); o lojista vê os três e abre o do funcionário.
+  Testes: 257.
+
+## 10/12/2026 (noite) — Cadastro sem Categoria e Local, com a Avaliação
+
+- Pedido dele (print do cadastro riscado): tirar Categoria e Local; o local é o da loja; a categoria "de acordo que vem com a
+  FIPE ou não coloca"; depois do Preço, uma aba "Avaliação" pra passar os gastos do carro (campo de texto, estilo observação).
+- Feito: o local vem do cadastro da loja na API (cadastro e edição; a migração `20261210200000_avaliacao_e_local_da_loja`
+  alinha os carros antigos com a cidade da loja); a categoria sai do nome do modelo da FIPE (a regra que o site usava pra
+  pré-marcar a escolha foi pra API) ou fica vazia; Avaliação = `Vehicle.expensesNote`, só a loja vê, e o dono lê os gastos
+  na janela de publicar. A FIPE não traz carroceria — a pista é o nome do modelo.
+- Conferido na prévia com a API de verdade: passos novos no cadastro e na edição; o funcionário salva os gastos (voltam no
+  campo); cadastro novo com cidade de outro estado grava a da loja e a categoria "SUV" pelo T-Cross; o dono vê os gastos ao
+  publicar; celular e 1280×720 sem vazar. Testes: 271.
+- Ajuste pedido por ele no mesmo dia: os gastos saíram da janela de publicar do dono ("não precisa aparecer aqui"); ficam só na
+  aba Avaliação (cadastro e edição). A lista de Meus veículos deixou de mandar o campo.
+- Mais um pedido dele no mesmo dia: os gastos da Avaliação "têm que aparecer na página do veículo também" — viraram públicos
+  como as Observações (bloco "Avaliação" na página do carro; o comprador vê). O aviso da aba trocou de "Só a loja vê" pra
+  "Aparece na página do carro". Testes: 273.
+
+## 10/12/2026 (noite) — Radar mais baixo, "Filtrar" e preço sugerido 25–30% abaixo da FIPE
+
+- "Precisamos diminuir o tamanho do Radar ali, tá muito grande" — a altura (ele escolheu o radar animado da tela Radar, não o
+  bloco vermelho da página do carro). Virou uma faixa: computador 164 → ~104 px (uma linha: radar, número, filtros, botão);
+  celular 138 → ~72 px (uma linha, o botão só no ícone; os filtros embaixo só com filtro ligado). O 1º carro sobe ~60 px.
+- "O Ajustar ali pode ser Filtrar né?" — o botão agora diz Filtrar.
+- "No preço sugerido damos 10% abaixo da FIPE né? Dá pra colocar 25%–30%?" — sem parecidos no ar, o Recomendado virou a faixa
+  25% a 30% abaixo da FIPE (ex.: FIPE R$ 79.000 → R$ 55.300 a 59.300); o "Usar" preenche o de 25%. Com 3+ parecidos segue a
+  média deles, como antes. Testes: 274.

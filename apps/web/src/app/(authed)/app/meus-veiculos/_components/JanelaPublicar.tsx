@@ -7,7 +7,8 @@
  * Contexto: Meus veículos, botão "Aprovar" do card. Janela no meio da tela no computador e folha de
  *   baixo no celular (FolhaOuBalao com noComputador="janela").
  * Regras importantes: o preço de venda começa vazio e é obrigatório (o dono decide; não copia o do
- *   cliente). A API confere de novo (POST /vehicles/:id/approve com { price }).
+ *   cliente). A API confere de novo (POST /vehicles/:id/approve com { price }). Os gastos da
+ *   Avaliação não aparecem aqui (pedido dele, 10/12/2026): ficam na edição do carro.
  * A11y: o campo tem rótulo; Enter publica; Esc, o X e o fundo fecham.
  */
 "use client";

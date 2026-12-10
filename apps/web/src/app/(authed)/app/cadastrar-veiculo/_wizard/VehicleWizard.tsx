@@ -8,9 +8,10 @@
  * Sem subtítulos (regra de 08/12).
  *
  * Mecânica: useWizard (@radar/ui). Ordem (pedidos de 10/12/2026): marca → ANO-MODELO → modelo →
- * PREÇO o quanto antes (logo que a FIPE é conhecida, no modelo) → categoria → ficha → local →
- * opcionais → FOTOS por último. Na edição: preço → opcionais → fotos. O Recomendado não usa a
- * categoria (pricing.service), então o preço antes dela não perde nada.
+ * PREÇO o quanto antes (logo que a FIPE é conhecida, no modelo) → AVALIAÇÃO (os gastos do carro,
+ * texto livre que aparece na página do carro) → ficha → opcionais → FOTOS por último. Na edição: preço →
+ * avaliação → opcionais → fotos. Sem Categoria (a API põe a do nome do modelo da FIPE ou deixa
+ * vazia) e sem Local (o carro fica na cidade da loja) desde 10/12/2026.
  * FIPE real (marcas do nosso banco; anos/modelos/versões/preço via FipeService):
  *  - Anos da marca: GET /fipe/marcas/:code/anos (fallback: WZ_YEARS estático)
  *  - Modelos do ano: GET /fipe/marcas/:code/anos/:year/modelos
@@ -26,7 +27,7 @@
 import { Check, ImagePlus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { Brand, CityItem, FipeBrandYear, StateItem } from "@radar/types";
+import type { Brand, FipeBrandYear } from "@radar/types";
 import { useWizard } from "@radar/ui";
 
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
@@ -34,7 +35,6 @@ import { apelidoModelo } from "@/lib/apelido-modelo";
 import { brandsApi } from "@/lib/brands-api";
 import { fipeApi } from "@/lib/fipe-api";
 import { pricingApi } from "@/lib/pricing-api";
-import { locationsApi } from "@/lib/locations-api";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { FipeCombobox, type FipeOption } from "./components/FipeCombobox";
@@ -48,11 +48,9 @@ import {
   type VehicleFormState,
 } from "./form-state";
 import {
-  CATEGORIES,
   COLORS,
   FIPE_ZERO_KM_YEAR,
   FUELS,
-  inferCategory,
   inferFuel,
   inferTransm,
   OPTIONALS_ALL,
@@ -69,21 +67,19 @@ const PASSOS: Record<StepKey, { rotulo: string; pergunta: string }> = {
   brand: { rotulo: "Marca", pergunta: "Qual a marca?" },
   year: { rotulo: "Ano", pergunta: "Qual o ano-modelo?" },
   model: { rotulo: "Modelo", pergunta: "Qual o modelo?" },
-  category: { rotulo: "Categoria", pergunta: "Qual a categoria?" },
   specs: { rotulo: "Ficha", pergunta: "Ficha técnica" },
-  location: { rotulo: "Local", pergunta: "Onde o carro está?" },
   optionals: { rotulo: "Opcionais", pergunta: "Opcionais" },
   price: { rotulo: "Preço", pergunta: "Quanto você quer pelo carro?" },
+  evaluation: { rotulo: "Avaliação", pergunta: "Quais os gastos do carro?" },
 };
 
 type StepKey =
   | "brand"
   | "year"
   | "model"
-  | "category"
   | "specs"
-  | "location"
   | "price"
+  | "evaluation"
   | "optionals"
   | "photos";
 
@@ -93,9 +89,8 @@ const STEP_KEYS: StepKey[] = [
   "year",
   "model",
   "price",
-  "category",
+  "evaluation",
   "specs",
-  "location",
   "optionals",
   "photos",
 ];
@@ -179,10 +174,6 @@ export function VehicleWizard({
   const [years, setYears] = useState<FipeOption[]>([]);
   const [yearsLoading, setYearsLoading] = useState(false);
 
-  const [states, setStates] = useState<StateItem[]>([]);
-  const [cities, setCities] = useState<CityItem[]>([]);
-  const [citiesLoading, setCitiesLoading] = useState(false);
-
   const [fipeLoading, setFipeLoading] = useState(false);
 
   // Fotos: ficam como File[] no estado (NAO no autosave/localStorage).
@@ -212,14 +203,6 @@ export function VehicleWizard({
     return () => {
       active = false;
     };
-  }, []);
-
-  // Carrega estados (1x)
-  useEffect(() => {
-    locationsApi
-      .states()
-      .then((res) => setStates(res.states))
-      .catch(() => setStates([]));
   }, []);
 
   // Carrega os anos disponíveis da marca (novo step de Ano).
@@ -308,21 +291,6 @@ export function VehicleWizard({
     };
   }, [form.brandCode, form.modelCode]);
 
-  // Carrega TODAS as cidades do estado (1x quando o estado muda).
-  // Filtro é local no combobox — sem busca por tecla (evita perda de foco).
-  useEffect(() => {
-    if (!form.state) {
-      setCities([]);
-      return;
-    }
-    setCitiesLoading(true);
-    locationsApi
-      .cities(form.state)
-      .then((res) => setCities(res.cities))
-      .catch(() => setCities([]))
-      .finally(() => setCitiesLoading(false));
-  }, [form.state]);
-
   // ---- Fotos ----
   const onPhotoPicked = (e: React.ChangeEvent<HTMLInputElement>): void => {
     const file = e.target.files?.[0];
@@ -382,17 +350,16 @@ export function VehicleWizard({
       case "model":
         // modelo + motorização resolvidos juntos (auto quando só há uma)
         return !!form.modelCode && (!!form.yearCode || fipeUnavailable);
-      case "category":
-        return !!form.category;
       case "specs":
         return !!form.fuel && !!form.color && form.km !== "";
-      case "location":
-        return !!form.state && !!form.city.trim();
       case "price": {
         const cliente = typeof form.clientPriceReais === "number" && form.clientPriceReais > 0;
         const venda = typeof form.priceReais === "number" && form.priceReais > 0;
         return donoDoPreco ? cliente && venda : cliente;
       }
+      case "evaluation":
+        // os gastos são opcionais: sem gasto, é só continuar
+        return true;
       case "optionals":
         return true;
       case "photos":
@@ -492,11 +459,6 @@ export function VehicleWizard({
     } finally {
       setFipeLoading(false);
     }
-    // infere categoria
-    if (!form.category) {
-      const cat = inferCategory(form.modelName);
-      if (cat) set("category", cat);
-    }
   };
 
   /** Sufixo FIPE por combustível (pra casar a variante certa). */
@@ -556,7 +518,8 @@ export function VehicleWizard({
 
   // Em edição, só permite alterar fotos, opcionais e preço (o restante define
   // o veículo e é imutável). No cadastro, usa o fluxo completo.
-  const stepKeys: StepKey[] = mode === "edit" ? ["price", "optionals", "photos"] : STEP_KEYS;
+  const stepKeys: StepKey[] =
+    mode === "edit" ? ["price", "evaluation", "optionals", "photos"] : STEP_KEYS;
 
   // Busca preço recomendado ao entrar no step de preço
   const wizard = useWizard<StepKey>({
@@ -586,6 +549,7 @@ export function VehicleWizard({
             diffPercent: res.diffPercent,
             source: res.source,
             sampleSize: res.sampleSize,
+            faixa: res.faixa,
           }),
         )
         .catch(() => setRecommended(null))
@@ -836,23 +800,6 @@ export function VehicleWizard({
               </div>
             )}
 
-            {/* STEP 3 — CATEGORIA */}
-            {wizard.currentStep === "category" && (
-              <div className="card card-p">
-                <div className="vwz-choicegrid">
-                  {CATEGORIES.map((c) => (
-                    <button
-                      key={c}
-                      className={`vwz-choice${form.category === c ? " on" : ""}`}
-                      onClick={() => set("category", c)}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* STEP 4 — ESPECIFICAÇÕES */}
             {wizard.currentStep === "specs" && (
               <div className="card card-p">
@@ -926,43 +873,6 @@ export function VehicleWizard({
               </div>
             )}
 
-            {/* STEP 5 — LOCALIZAÇÃO */}
-            {wizard.currentStep === "location" && (
-              <div className="card card-p">
-                <div className="vwz-fgrid">
-                  <div>
-                    <label className="lbl">Estado</label>
-                    <select
-                      className="inp"
-                      value={form.state}
-                      onChange={(e) => {
-                        setForm((p) => ({ ...p, state: e.target.value, city: "" }));
-                      }}
-                    >
-                      <option value="">Selecione</option>
-                      {states.map((st) => (
-                        <option key={st.uf} value={st.uf}>
-                          {st.uf} — {st.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="lbl">Cidade</label>
-                    <FipeCombobox
-                      options={cities.map((c) => ({ code: c.name, name: c.name }))}
-                      value={form.city}
-                      loading={citiesLoading}
-                      disabled={!form.state}
-                      onSelect={(o) => set("city", o?.name ?? "")}
-                      placeholder={form.state ? "Busque a cidade" : "Escolha um estado primeiro"}
-                      emptyText="Nenhuma cidade encontrada"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
             {/* PREÇO — caixa grande, velocímetro (termômetro 1 do quadro) e as referências */}
             {wizard.currentStep === "price" && (
               <PassoPreco
@@ -975,6 +885,43 @@ export function VehicleWizard({
                 recomendado={recommended}
                 recCarregando={recLoading}
               />
+            )}
+
+            {/* AVALIAÇÃO — os gastos do carro, texto livre que aparece na página do carro (10/12/2026) */}
+            {wizard.currentStep === "evaluation" && (
+              <div className="card card-p">
+                <label className="micro" htmlFor="cad-gastos">
+                  Gastos do carro (opcional)
+                </label>
+                <textarea
+                  id="cad-gastos"
+                  className="inp"
+                  value={form.expensesNote}
+                  onChange={(e) => set("expensesNote", e.target.value)}
+                  maxLength={2000}
+                  rows={6}
+                  placeholder="Ex: 4 pneus novos (R$ 1.600), polimento (R$ 350), revisão dos 60 mil km (R$ 900)..."
+                  style={{
+                    resize: "vertical",
+                    minHeight: 140,
+                    fontFamily: "inherit",
+                    lineHeight: 1.5,
+                  }}
+                />
+                <div
+                  className="muted"
+                  style={{
+                    fontSize: 12,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    marginTop: 6,
+                  }}
+                >
+                  <span>Aparece na página do carro.</span>
+                  <span>{form.expensesNote.length}/2000</span>
+                </div>
+              </div>
             )}
 
             {/* STEP 7 — OPCIONAIS (a entrega é da loja: Loja → Frete, 10/12/2026) */}

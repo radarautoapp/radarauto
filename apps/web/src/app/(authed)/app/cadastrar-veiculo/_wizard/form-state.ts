@@ -40,6 +40,8 @@ export interface VehicleFormState {
   // Step 9
   photos: string[]; // URLs (4.1c implementa upload)
   obs: string;
+  /** Avaliação (10/12/2026): os gastos do carro, texto livre que aparece na página do carro. */
+  expensesNote: string;
 }
 
 export const BLANK_VEHICLE_FORM: VehicleFormState = {
@@ -69,6 +71,7 @@ export const BLANK_VEHICLE_FORM: VehicleFormState = {
   delivery: true,
   photos: [],
   obs: "",
+  expensesNote: "",
 };
 
 const STORAGE_KEY = "radar:vehicle-draft";

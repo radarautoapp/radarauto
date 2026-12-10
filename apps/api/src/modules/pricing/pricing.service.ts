@@ -6,7 +6,8 @@
  * Estratégia v2 (baseada em dados reais da plataforma):
  *   1. Busca até 10 anúncios ATIVOS comparáveis: mesma marca + modelo,
  *      ano com tolerância de ±1, com preço e fipe > 0.
- *   2. Se < 3 comparáveis → fallback FIPE -10% (target RadarAuto).
+ *   2. Se < 3 comparáveis → a faixa pela FIPE: 25% a 30% abaixo (pedido do Matheus, 10/12/2026;
+ *      antes era FIPE -10%). O preço sugerido (o "Usar") é o de 25%; a faixa vai junto em `faixa`.
  *   3. Se >= 3 → média PONDERADA dos preços, onde o peso de cada carro
  *      vem da similaridade de opcionais (índice de Jaccard) com o carro
  *      sendo cadastrado:
@@ -23,7 +24,9 @@ import type { RecommendPriceResponse } from "@radar/types";
 
 import { PrismaService } from "../../prisma/prisma.service";
 
-const RADAR_TARGET_PERCENT = -10;
+/** A faixa do preço sugerido pela FIPE (10/12/2026): de 25% (o sugerido) a 30% abaixo. */
+const ALVO_FIPE_MAIS_ALTO = -25;
+const ALVO_FIPE_MAIS_BAIXO = -30;
 const MIN_COMPARABLES = 3;
 const MAX_COMPARABLES = 10;
 const YEAR_TOLERANCE = 1;
@@ -96,16 +99,25 @@ export class PricingService {
     if (fipeCents <= 0) {
       return {
         priceCents: 0,
-        diffPercent: RADAR_TARGET_PERCENT,
+        diffPercent: ALVO_FIPE_MAIS_ALTO,
         source: "default",
         sampleSize: 0,
       };
     }
-    const raw = fipeCents * (1 + RADAR_TARGET_PERCENT / 100);
-    const priceCents = Math.round(raw / 10000) * 10000;
+    // arredonda pra múltiplo de R$ 100
+    const naFipe = (percent: number): number =>
+      Math.round((fipeCents * (1 + percent / 100)) / 10000) * 10000;
+    const maxCents = naFipe(ALVO_FIPE_MAIS_ALTO);
+    const minCents = naFipe(ALVO_FIPE_MAIS_BAIXO);
     return {
-      priceCents,
-      diffPercent: RADAR_TARGET_PERCENT,
+      priceCents: maxCents,
+      diffPercent: ALVO_FIPE_MAIS_ALTO,
+      faixa: {
+        minCents,
+        maxCents,
+        minPercent: ALVO_FIPE_MAIS_BAIXO,
+        maxPercent: ALVO_FIPE_MAIS_ALTO,
+      },
       source: "default",
       sampleSize: 0,
     };

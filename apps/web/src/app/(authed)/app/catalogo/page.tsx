@@ -1,7 +1,7 @@
 /**
  * /app/catalogo — o Radar (catálogo do mercado no painel da Flashcar).
  *
- * Lista veículos ACTIVE de TODAS as lojas. Filtros completos (gaveta "Ajustar"), ordenação
+ * Lista veículos ACTIVE de TODAS as lojas. Filtros completos (gaveta do botão "Filtrar"), ordenação
  * (relevância/preço/recente), grade ou lista, paginação enumerada (40/página), o radar vermelho
  * com as oportunidades no topo e cards clicáveis que levam ao detalhe (4.6).
  * Visual: desenho aprovado "Painel · A refinado · com o menu do C" (canvas da Flashcar); a lógica

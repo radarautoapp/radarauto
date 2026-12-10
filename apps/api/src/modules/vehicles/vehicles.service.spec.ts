@@ -84,3 +84,89 @@ describe("VehiclesService — loja revogada não põe anúncio no ar", () => {
     );
   });
 });
+
+describe("VehiclesService — funcionário só mexe nos carros que ele cadastrou (10/12/2026)", () => {
+  const funcionario = { id: "u-ana", role: "funcionario", storeId: "store-1" } as never;
+
+  /** Um carro da loja 1 no ar, cadastrado por `createdById`. */
+  function servicoCom(createdById: string) {
+    const prisma = {
+      vehicle: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: "v-1",
+          storeId: "store-1",
+          price: 10_000_000,
+          clientPrice: 9_000_000,
+          fipe: 11_000_000,
+          photos: ["p1"],
+          obs: null,
+          year: 2020,
+          km: 50_000,
+          listing: {
+            id: "l-1",
+            status: "ACTIVE",
+            views: 0,
+            favorites: 0,
+            publishedAt: null,
+            createdById,
+          },
+        }),
+        findMany: jest.fn().mockResolvedValue([]),
+        update: jest.fn(),
+      },
+      store: { findUnique: jest.fn().mockResolvedValue({ sellingStatus: "APPROVED" }) },
+      listing: { update: jest.fn().mockResolvedValue({ status: "INACTIVE" }) },
+      $transaction: jest.fn(),
+    };
+    return { prisma, service: new VehiclesService(prisma as never, {} as never) };
+  }
+
+  it("a lista do funcionário pede só os carros dele; a do lojista, todos os da loja", async () => {
+    const { prisma, service } = servicoCom("u-ana");
+    await service.list(funcionario);
+    expect(prisma.vehicle.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { storeId: "store-1", deletedAt: null, listing: { createdById: "u-ana" } },
+      }),
+    );
+    await service.list(lojista);
+    expect(prisma.vehicle.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { storeId: "store-1", deletedAt: null } }),
+    );
+  });
+
+  it("carro de outro (funcionário ou lojista): não abre, não edita, não pausa, não vende, não exclui", async () => {
+    const { prisma, service } = servicoCom("u-beto");
+    expect(await codigoDoErro(service.findOneForEdit(funcionario, "v-1"))).toBe("NOT_ALLOWED");
+    expect(
+      await codigoDoErro(service.update(funcionario, "v-1", { photoOrder: ["p1"] } as never, [])),
+    ).toBe("NOT_ALLOWED");
+    expect(await codigoDoErro(service.setStatus(funcionario, "v-1", "pause"))).toBe("NOT_ALLOWED");
+    expect(await codigoDoErro(service.setStatus(funcionario, "v-1", "sell"))).toBe("NOT_ALLOWED");
+    expect(await codigoDoErro(service.remove(funcionario, "v-1"))).toBe("NOT_ALLOWED");
+    expect(prisma.vehicle.update).not.toHaveBeenCalled();
+    expect(prisma.listing.update).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("no carro que ele cadastrou, o funcionário abre (sem o preço de venda) e pausa", async () => {
+    const { prisma, service } = servicoCom("u-ana");
+    await expect(service.findOneForEdit(funcionario, "v-1")).resolves.toMatchObject({
+      id: "v-1",
+      price: null,
+      clientPrice: 9_000_000,
+    });
+    await service.setStatus(funcionario, "v-1", "pause");
+    expect(prisma.listing.update).toHaveBeenCalled();
+  });
+
+  it("o lojista abre e pausa o carro do funcionário", async () => {
+    const { prisma, service } = servicoCom("u-ana");
+    await expect(service.findOneForEdit(lojista, "v-1")).resolves.toMatchObject({
+      id: "v-1",
+      price: 10_000_000,
+    });
+    await service.setStatus(lojista, "v-1", "pause");
+    expect(prisma.listing.update).toHaveBeenCalled();
+  });
+});

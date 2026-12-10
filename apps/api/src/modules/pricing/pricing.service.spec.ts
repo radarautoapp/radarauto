@@ -1,7 +1,7 @@
 /**
  * PricingService — testes do engine de Preço Recomendado.
  *
- * Cobre as duas estratégias (fallback FIPE-10% e média ponderada por
+ * Cobre as duas estratégias (faixa pela FIPE, 25% a 30% abaixo, e média ponderada por
  * similaridade de opcionais) e os edge cases (FIPE zero, poucos comparáveis,
  * arredondamento para múltiplo de R$ 100).
  */
@@ -33,7 +33,7 @@ describe("PricingService", () => {
     service = new PricingService(prisma as never);
   });
 
-  describe("fallback (FIPE -10%)", () => {
+  describe("faixa pela FIPE (25% a 30% abaixo, 10/12/2026)", () => {
     it("FIPE zero → preço 0, source default", async () => {
       const res = await service.recommend({ ...baseParams, fipeCents: 0 });
       expect(res.priceCents).toBe(0);
@@ -41,23 +41,37 @@ describe("PricingService", () => {
       expect(res.sampleSize).toBe(0);
     });
 
-    it("menos de 3 comparáveis → fallback FIPE -10%", async () => {
+    it("menos de 3 comparáveis → sugere 25% abaixo da FIPE, com a faixa até 30%", async () => {
       prisma.vehicle.findMany.mockResolvedValue([
         { price: 9_500_000, optionals: [] },
         { price: 9_800_000, optionals: [] },
       ]); // só 2 comparáveis
       const res = await service.recommend(baseParams);
       expect(res.source).toBe("default");
-      expect(res.diffPercent).toBe(-10);
-      // 100k - 10% = 90k = 9_000_000 centavos
-      expect(res.priceCents).toBe(9_000_000);
+      expect(res.diffPercent).toBe(-25);
+      // 100k - 25% = 75k (o "Usar"); a faixa vai até 100k - 30% = 70k
+      expect(res.priceCents).toBe(7_500_000);
+      expect(res.faixa).toEqual({
+        minCents: 7_000_000,
+        maxCents: 7_500_000,
+        minPercent: -30,
+        maxPercent: -25,
+      });
+    });
+
+    it("a faixa arredonda pra múltiplo de R$ 100", async () => {
+      prisma.vehicle.findMany.mockResolvedValue([]);
+      const res = await service.recommend({ ...baseParams, fipeCents: 5_738_800 }); // FIPE R$ 57.388
+      expect(res.faixa?.maxCents).toBe(4_300_000); // 43.041 → 43.000
+      expect(res.faixa?.minCents).toBe(4_020_000); // 40.171,60 → 40.200
+      expect(res.priceCents).toBe(res.faixa?.maxCents);
     });
 
     it("sem comparáveis → fallback", async () => {
       prisma.vehicle.findMany.mockResolvedValue([]);
       const res = await service.recommend(baseParams);
       expect(res.source).toBe("default");
-      expect(res.priceCents).toBe(9_000_000);
+      expect(res.priceCents).toBe(7_500_000);
     });
   });
 

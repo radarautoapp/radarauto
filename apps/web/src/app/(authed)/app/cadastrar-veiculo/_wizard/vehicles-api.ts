@@ -29,16 +29,20 @@ export interface CreateVehiclePayload {
   color: string;
   colorHex: string;
   plate?: string;
-  category: string;
+  /** Opcional (10/12/2026): sem ela, a API põe a do nome do modelo da FIPE ou deixa vazia. */
+  category?: string;
   /** Preço de venda (centavos): só o dono da loja manda (o do funcionário a API ignora). */
   price?: number;
   /** Preço do cliente (centavos): o que o dono do carro pede. */
   clientPrice: number;
   fipe: number; // centavos
-  city: string;
-  state: string;
+  /** A API ignora (10/12/2026): o local do carro é o da loja. */
+  city?: string;
+  state?: string;
   optionals: string[];
   obs?: string;
+  /** Avaliação (10/12/2026): os gastos do carro; vazio apaga na edição. */
+  expensesNote?: string;
 }
 
 export interface CreateVehicleResult {
@@ -69,6 +73,8 @@ export interface VehicleEditData {
   state: string;
   optionals: string[];
   obs: string | null;
+  /** Avaliação (10/12/2026): os gastos do carro (só a loja recebe). */
+  expensesNote: string | null;
   delivery: boolean;
   photos: string[];
   status: string;

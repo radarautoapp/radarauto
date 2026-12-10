@@ -21,4 +21,9 @@ export interface RecommendPriceResponse {
   source: string;
   /** Quantos anúncios comparáveis foram usados */
   sampleSize: number;
+  /**
+   * Só na sugestão pela FIPE (source "default"): a faixa sugerida — 25% a 30% abaixo da FIPE desde 10/12/2026.
+   * priceCents é o maxCents (25%).
+   */
+  faixa?: { minCents: number; maxCents: number; minPercent: number; maxPercent: number };
 }

@@ -555,6 +555,10 @@
   font-style: italic;
   line-height: 1.05;
 }
+/* a faixa do Recomendado ("R$ 70.000 a 75.000") é mais comprida: um pouco menor pra caber */
+.fc-painel .cad-ref-valor.cad-ref-valor-faixa {
+  font-size: 22px;
+}
 .fc-painel .cad-ref-fipe .cad-ref-valor {
   color: var(--fc-amarelo);
 }

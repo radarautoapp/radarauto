@@ -147,7 +147,11 @@ describe("VehiclesService — os dois preços", () => {
       },
     };
     prisma.vehicle.findMany.mockResolvedValue([linha]);
-    prisma.vehicle.findFirst.mockResolvedValue({ ...linha, listing: { status: "ACTIVE" } });
+    // o carro é do funcionário (u-2): desde 10/12/2026 ele só abre os carros que cadastrou
+    prisma.vehicle.findFirst.mockResolvedValue({
+      ...linha,
+      listing: { status: "ACTIVE", createdById: "u-2" },
+    });
 
     const [doFuncionario] = await service.list(funcionario);
     expect(doFuncionario).toMatchObject({ price: null, clientPrice: 1_000_000 });

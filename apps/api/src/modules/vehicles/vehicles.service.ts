@@ -12,6 +12,12 @@
  *      lojista/admin → Listing ACTIVE direto
  *  - Vehicle + Listing criados em transação.
  *  - Preço e FIPE em centavos.
+ *  - Quem vê e mexe (10/12/2026, common/quem-mexe-no-carro.ts): o lojista, todos os carros da loja; o
+ *    funcionário, só os que ele cadastrou (Listing.createdById) — na lista, na edição, em pausar/vender/excluir.
+ *  - Cadastro sem Categoria e sem Local (10/12/2026): o local é sempre o da loja (localDaLoja, no cadastro e
+ *    na edição); a categoria sai do nome do modelo da FIPE (categoriaPeloModelo) ou fica vazia.
+ *  - Avaliação (10/12/2026): `expensesNote`, os gastos do carro em texto livre; vai na edição e
+ *    na página do carro (catalog.service); a lista de Meus veículos não manda.
  */
 import {
   BadRequestException,
@@ -29,9 +35,11 @@ import { SafeUser } from "../auth/auth.service";
 
 import { computeRankingScore } from "../../common/ranking";
 import { listingExpiresAt } from "../../common/listing-ttl";
+import { filtroDosCarrosQueVe, garantirQuePodeMexer } from "../../common/quem-mexe-no-carro";
 
 import { PrismaService } from "../../prisma/prisma.service";
 import { IStorageService, STORAGE_SERVICE } from "../storage/storage.interface";
+import { categoriaPeloModelo } from "./categoria-pelo-modelo";
 import { CreateVehicleDto } from "./dto/create-vehicle.dto";
 import { UpdateVehicleDto } from "./dto/update-vehicle.dto";
 
@@ -113,6 +121,21 @@ export class VehiclesService {
     };
   }
 
+  /** O local do carro é o da loja (10/12/2026): cidade e UF vêm do cadastro da loja, não do formulário. */
+  private async localDaLoja(storeId: string): Promise<{ city: string; state: string }> {
+    const loja = await this.prisma.store.findUnique({
+      where: { id: storeId },
+      select: { city: true, state: true },
+    });
+    if (!loja?.city || !loja.state) {
+      throw new BadRequestException({
+        code: "STORE_LOCATION_MISSING",
+        message: "A loja está sem cidade cadastrada. Fale com o suporte.",
+      });
+    }
+    return { city: loja.city, state: loja.state };
+  }
+
   private async assertCanSell(storeId: string): Promise<void> {
     const store = await this.prisma.store.findUnique({
       where: { id: storeId },
@@ -134,6 +157,7 @@ export class VehiclesService {
       });
     }
     await this.assertCanSell(user.storeId);
+    const local = await this.localDaLoja(user.storeId);
     const precos = this.precosDoCadastro(user, dto);
 
     if (!photos || photos.length === 0) {
@@ -186,14 +210,15 @@ export class VehiclesService {
           color: dto.color,
           colorHex: dto.colorHex,
           plate: dto.plate ?? null,
-          category: dto.category,
+          category: dto.category?.trim() || categoriaPeloModelo(dto.model),
           price: precos.venda,
           clientPrice: precos.cliente,
           fipe: dto.fipe,
-          city: dto.city,
-          state: dto.state,
+          city: local.city,
+          state: local.state,
           optionals: dto.optionals ?? [],
           obs: dto.obs ?? null,
+          expensesNote: dto.expensesNote?.trim() || null,
           photos: photoUrls,
           delivery: dto.delivery ?? false,
           storeId: user.storeId!,
@@ -249,8 +274,8 @@ export class VehiclesService {
   }
 
   /**
-   * Lista os veículos da loja do usuário (lojista e funcionário veem todos
-   * os da mesma loja). Inclui status do listing e foto de capa.
+   * Lista os veículos da loja do usuário: o lojista vê todos; o funcionário, só os que ele cadastrou
+   * (10/12/2026). Inclui status do listing e foto de capa.
    */
   async list(user: SafeUser) {
     // Só o dono da loja vê o preço de venda; o funcionário recebe só o do cliente (09/12/2026).
@@ -263,7 +288,7 @@ export class VehiclesService {
     }
 
     const vehicles = await this.prisma.vehicle.findMany({
-      where: { storeId: user.storeId, deletedAt: null },
+      where: { storeId: user.storeId, deletedAt: null, ...filtroDosCarrosQueVe(user) },
       include: {
         listing: {
           select: {
@@ -390,13 +415,13 @@ export class VehiclesService {
   }
 
   /**
-   * Carrega um veículo da loja para edição (valida dono). Retorna todos os
-   * campos + as URLs das fotos atuais.
+   * Carrega um veículo da loja para edição (lojista: qualquer um da loja; funcionário: só os que ele
+   * cadastrou). Retorna todos os campos + as URLs das fotos atuais.
    */
   async findOneForEdit(user: SafeUser, vehicleId: string) {
     const v = await this.prisma.vehicle.findFirst({
       where: { id: vehicleId, deletedAt: null },
-      include: { listing: { select: { status: true } } },
+      include: { listing: { select: { status: true, createdById: true } } },
     });
 
     if (!v) {
@@ -405,12 +430,7 @@ export class VehiclesService {
         message: "Veículo não encontrado.",
       });
     }
-    if (v.storeId !== user.storeId) {
-      throw new ForbiddenException({
-        code: "NOT_ALLOWED",
-        message: "Você não tem permissão para editar este veículo.",
-      });
-    }
+    garantirQuePodeMexer(user, v, "Você não tem permissão para editar este veículo.");
 
     return {
       id: v.id,
@@ -434,6 +454,7 @@ export class VehiclesService {
       state: v.state,
       optionals: v.optionals,
       obs: v.obs,
+      expensesNote: v.expensesNote ?? null,
       delivery: v.delivery,
       photos: v.photos,
       status: v.listing?.status ?? "DRAFT",
@@ -441,7 +462,7 @@ export class VehiclesService {
   }
 
   /**
-   * Atualiza um veículo da loja (valida dono). As fotos seguem `photoOrder`:
+   * Atualiza um veículo da loja (lojista: qualquer um; funcionário: só os dele). As fotos seguem `photoOrder`:
    * cada item é uma URL existente (manter) ou "new:N" (arquivo novo na posição
    * N de `newPhotos`). Sobe as novas, remonta o array final e recalcula o score.
    */
@@ -462,13 +483,9 @@ export class VehiclesService {
         message: "Veículo não encontrado.",
       });
     }
-    if (existing.storeId !== user.storeId) {
-      throw new ForbiddenException({
-        code: "NOT_ALLOWED",
-        message: "Você não tem permissão para editar este veículo.",
-      });
-    }
+    garantirQuePodeMexer(user, existing, "Você não tem permissão para editar este veículo.");
     await this.assertCanSell(user.storeId!);
+    const local = await this.localDaLoja(existing.storeId);
 
     // Monta o array final de fotos a partir do photoOrder.
     const currentUrls = new Set(existing.photos);
@@ -540,14 +557,18 @@ export class VehiclesService {
         color: dto.color,
         colorHex: dto.colorHex,
         plate: dto.plate ?? null,
-        category: dto.category,
+        // a categoria que o carro já tem fica (o cadastro não pergunta mais; 10/12/2026)
+        category: dto.category?.trim() || existing.category,
         price: precos.venda,
         clientPrice: precos.cliente,
         fipe: dto.fipe,
-        city: dto.city,
-        state: dto.state,
+        city: local.city,
+        state: local.state,
         optionals: dto.optionals ?? [],
         obs: dto.obs ?? null,
+        // sem o campo (site antigo), os gastos ficam como estão; vazio apaga
+        expensesNote:
+          dto.expensesNote === undefined ? existing.expensesNote : dto.expensesNote.trim() || null,
         photos: finalPhotos,
         delivery: dto.delivery ?? false,
       },
@@ -578,8 +599,8 @@ export class VehiclesService {
   }
 
   /**
-   * Pausa ou reativa um anúncio (ACTIVE ↔ INACTIVE). Só o dono da loja.
-   * Não permite pausar anúncios PENDING/SOLD/BLOCKED.
+   * Pausa ou reativa um anúncio (ACTIVE ↔ INACTIVE) e marca/desmarca vendido. O lojista em qualquer carro
+   * da loja; o funcionário só nos que ele cadastrou. Não permite pausar anúncios PENDING/SOLD/BLOCKED.
    */
   async setStatus(
     user: SafeUser,
@@ -598,12 +619,7 @@ export class VehiclesService {
       });
     }
 
-    if (vehicle.storeId !== user.storeId) {
-      throw new ForbiddenException({
-        code: "NOT_ALLOWED",
-        message: "Você não tem permissão para alterar este veículo.",
-      });
-    }
+    garantirQuePodeMexer(user, vehicle, "Você não tem permissão para alterar este veículo.");
 
     const current = vehicle.listing.status;
 
@@ -664,8 +680,8 @@ export class VehiclesService {
   }
 
   /**
-   * Exclui um anúncio (soft delete via deletedAt). Só o dono da loja.
-   * Marca o Vehicle e o Listing como deletados.
+   * Exclui um anúncio (soft delete via deletedAt). O lojista em qualquer carro da loja; o funcionário só
+   * nos que ele cadastrou. Marca o Vehicle e o Listing como deletados.
    */
   async remove(user: SafeUser, vehicleId: string) {
     const vehicle = await this.prisma.vehicle.findFirst({
@@ -680,12 +696,7 @@ export class VehiclesService {
       });
     }
 
-    if (vehicle.storeId !== user.storeId) {
-      throw new ForbiddenException({
-        code: "NOT_ALLOWED",
-        message: "Você não tem permissão para excluir este veículo.",
-      });
-    }
+    garantirQuePodeMexer(user, vehicle, "Você não tem permissão para excluir este veículo.");
 
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {

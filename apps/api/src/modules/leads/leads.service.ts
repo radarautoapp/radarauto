@@ -14,6 +14,7 @@ import { SafeUser } from "../auth/auth.service";
 
 import { paywallLigado, temAcessoCompleto } from "../../common/paywall";
 import { garantirQueCompra } from "../../common/quem-compra";
+import { filtroDosCarrosQueVe } from "../../common/quem-mexe-no-carro";
 import { PrismaService } from "../../prisma/prisma.service";
 import { computeLeadPoints, computeLeadScore } from "./lead-score";
 
@@ -116,7 +117,8 @@ export class LeadsService {
 
   /**
    * Lista os veículos da loja do usuário com seus leads agrupados, para a tela
-   * de leads (acordeon). Cada veículo traz um resumo (total, HOT) e a lista de
+   * de leads (acordeon). O lojista vê todos os carros da loja; o funcionário, só os que ele
+   * cadastrou (10/12/2026, common/quem-mexe-no-carro.ts). Cada veículo traz um resumo (total, HOT) e a lista de
    * leads ordenada por engajamento (pontos desc). Telefone só é exposto para
    * leads que tentaram contato (intenção explícita — LGPD).
    */
@@ -145,7 +147,7 @@ export class LeadsService {
     }
 
     const vehicles = await this.prisma.vehicle.findMany({
-      where: { storeId: user.storeId, deletedAt: null },
+      where: { storeId: user.storeId, deletedAt: null, ...filtroDosCarrosQueVe(user) },
       select: {
         id: true,
         brand: true,

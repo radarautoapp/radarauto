@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { toFriendlyError } from "@/lib/error-messages";
 import { storesApi } from "@/lib/stores-api";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -44,14 +45,16 @@ function buildPayload(form: VehicleFormState, donoDoPreco: boolean): CreateVehic
     color: form.color,
     colorHex: form.colorHex,
     plate: form.plate || undefined,
-    category: form.category,
+    category: form.category || undefined,
     price: donoDoPreco && priceCents > 0 ? priceCents : undefined,
     clientPrice: clientCents,
     fipe: form.fipeCents,
-    city: form.city,
-    state: form.state,
+    // o local é o da loja (a API ignora estes; 10/12/2026)
+    city: form.city || undefined,
+    state: form.state || undefined,
     optionals: form.optionals,
     obs: form.obs || undefined,
+    expensesNote: form.expensesNote.trim(),
   };
 }
 
@@ -79,6 +82,7 @@ function editDataToForm(v: VehicleEditData): VehicleFormState {
     optionals: v.optionals,
     delivery: v.delivery,
     obs: v.obs ?? "",
+    expensesNote: v.expensesNote ?? "",
     photos: v.photos,
   };
 }
@@ -118,8 +122,11 @@ export default function CadastrarVeiculoPage(): JSX.Element {
         setEditForm(editDataToForm(v));
         setEditPhotos(v.photos);
       })
-      .catch(() => {
-        if (active) setEditError("Não foi possível carregar o veículo para edição.");
+      .catch((e: unknown) => {
+        // o motivo da API (ex.: funcionário abrindo carro que outra pessoa cadastrou → "Você não tem
+        // permissão para editar este veículo.", 10/12/2026); sem motivo, o aviso de sempre
+        if (active)
+          setEditError(toFriendlyError(e) || "Não foi possível carregar o veículo para edição.");
       })
       .finally(() => {
         if (active) setLoadingEdit(false);

@@ -1,8 +1,9 @@
 /**
  * /app/meus-veiculos — Veículos da loja do usuário logado.
  *
- * Lojista e funcionário veem todos os veículos da loja. O lojista pode
- * aprovar inline os que estão PENDING (cadastrados por funcionários).
+ * O lojista vê todos os veículos da loja e aprova inline os que estão PENDING (cadastrados por
+ * funcionários); o funcionário vê só os que ele cadastrou (10/12/2026 — a API já manda só esses,
+ * common/quem-mexe-no-carro.ts).
  *
  * Visual da Flashcar, desenho aprovado "Meus veículos · A · Vitrine da loja": topo próprio (o
  * layout pede semCabecalho), a vitrine (radar vermelho com os carros no ar + cartão preto das

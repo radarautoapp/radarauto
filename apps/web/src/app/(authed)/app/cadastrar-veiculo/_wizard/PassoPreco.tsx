@@ -9,7 +9,9 @@
  * Contexto: VehicleWizard (último passo no cadastro e na edição).
  * Regras importantes: as faixas e a conta do % são as do Radar (FAIXAS_FIPE, diffFipe, precoAteFaixa
  *   em @/lib/faixas-fipe). Sem FIPE (modelo fora da tabela) não há velocímetro nem dica: só o preço.
- *   O recomendado vem do backend (POST /pricing/recommend); "Usar" só copia o valor pra caixa.
+ *   O recomendado vem do backend (POST /pricing/recommend); "Usar" só copia o valor pra caixa. Sem
+ *   anúncios parecidos ainda, ele é uma faixa pela FIPE (25% a 30% abaixo, 10/12/2026) e o "Usar"
+ *   copia o de 25%.
  * A11y: o campo tem rótulo; a dica é texto comum; o botão "Usar" diz o valor que aplica.
  */
 "use client";
@@ -27,6 +29,8 @@ export interface Recomendado {
   /** "comparables" (média dos anúncios parecidos) ou "default" (poucos parecidos: conta pela FIPE). */
   source: string;
   sampleSize: number;
+  /** A faixa pela FIPE (só quando ainda há poucos parecidos): 25% a 30% abaixo, desde 10/12/2026. */
+  faixa?: { minCents: number; maxCents: number; minPercent: number; maxPercent: number };
 }
 
 export interface PassoPrecoProps {
@@ -193,18 +197,22 @@ export function PassoPreco({
               </button>
             )}
           </span>
-          <strong className="cad-ref-valor">
+          <strong className={`cad-ref-valor${recomendado?.faixa ? " cad-ref-valor-faixa" : ""}`}>
             {recCarregando
               ? "Calculando…"
               : recomendado && recomendado.priceCents > 0
-                ? `R$ ${brl(recomendado.priceCents)}`
+                ? recomendado.faixa
+                  ? `R$ ${brl(recomendado.faixa.minCents)} a ${brl(recomendado.faixa.maxCents)}`
+                  : `R$ ${brl(recomendado.priceCents)}`
                 : "—"}
           </strong>
           {!recCarregando && recomendado && recomendado.priceCents > 0 && (
             <span className="cad-ref-pe">
               {recomendado.source === "comparables"
                 ? `com base em ${recomendado.sampleSize} ${recomendado.sampleSize === 1 ? "anúncio parecido" : "anúncios parecidos"}`
-                : `${Math.abs(recomendado.diffPercent)}% abaixo da FIPE · poucos parecidos ainda`}
+                : recomendado.faixa
+                  ? `${Math.abs(recomendado.faixa.maxPercent)}% a ${Math.abs(recomendado.faixa.minPercent)}% abaixo da FIPE · poucos parecidos ainda`
+                  : `${Math.abs(recomendado.diffPercent)}% abaixo da FIPE · poucos parecidos ainda`}
             </span>
           )}
         </div>

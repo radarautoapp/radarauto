@@ -205,6 +205,8 @@ model Vehicle {
   state      String
   optionals  String[] @default([])
   obs        String?  @db.Text
+  /// Avaliação (10/12/2026): os gastos do carro, texto livre; aparece na página do carro (o comprador vê).
+  expensesNote String? @db.Text
   photos     String[] @default([])
   delivery   Boolean  @default(false)
 

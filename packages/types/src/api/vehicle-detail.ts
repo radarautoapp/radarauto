@@ -71,6 +71,8 @@ export interface VehicleDetail {
   state: string;
   optionals: string[];
   obs: string | null;
+  /** Avaliação (10/12/2026): os gastos do carro que a loja anotou no cadastro. null = sem gastos. */
+  expensesNote: string | null;
   delivery: boolean;
   status: string;
 

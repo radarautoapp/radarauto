@@ -1480,41 +1480,104 @@
   }
 }
 
-/* ── Radar do comprador mais baixo (10/12/2026, pedido do Matheus). Só o do Radar: o do admin
-   (Painel) usa as mesmas classes e fica como está. ── */
+/* ── Radar do comprador numa faixa baixa (10/12/2026, pedidos do Matheus: "diminuir o tamanho do radar",
+   e de novo "a altura"). Só o do Radar: o do admin (Painel) usa as mesmas classes e fica como está.
+   Computador: radar, número, filtros e Filtrar numa linha só. Celular: uma linha (o Filtrar vira só o
+   ícone) e a linha dos filtros só aparece com filtro ligado (rd-sem-filtros esconde o "Sem filtros"). ── */
 .fc-painel .rd-radar.rd-radar-comprador {
-  padding: 18px 24px;
-  column-gap: 24px;
-  row-gap: 10px;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "esc num chips aj";
+  padding: 12px 20px;
+  column-gap: 20px;
+  row-gap: 0;
+  align-items: center;
 }
 .fc-painel .rd-radar-comprador .rd-escopo {
-  width: 128px;
-  height: 128px;
+  width: 80px;
+  height: 80px;
 }
 .fc-painel .rd-radar-comprador .rd-blip {
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+}
+.fc-painel .rd-radar-comprador .rd-num {
+  align-self: center;
+  gap: 6px;
 }
 .fc-painel .rd-radar-comprador .rd-total {
-  font-size: 64px;
+  font-size: 52px;
+}
+.fc-painel .rd-radar-comprador .rd-total-rot {
+  font-size: 16px;
+}
+.fc-painel .rd-radar-comprador .rd-chips {
+  align-self: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fc-painel .rd-radar-comprador .rd-ajustar {
+  position: static;
+  grid-area: aj;
+  align-self: center;
 }
 @media (max-width: 900px) {
   .fc-painel .rd-radar.rd-radar-comprador {
-    padding: 12px 14px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "esc num aj"
+      "chips chips chips";
+    padding: 10px 12px;
     column-gap: 12px;
-    row-gap: 10px;
+    row-gap: 8px;
+  }
+  .fc-painel .rd-radar.rd-radar-comprador.rd-sem-filtros {
+    grid-template-areas: "esc num aj";
+  }
+  .fc-painel .rd-radar-comprador.rd-sem-filtros .rd-chips {
+    display: none;
   }
   .fc-painel .rd-radar-comprador .rd-escopo {
-    width: 64px;
-    height: 64px;
+    width: 52px;
+    height: 52px;
   }
   .fc-painel .rd-radar-comprador .rd-blip {
-    width: 16px;
-    height: 16px;
-    margin: -8px 0 0 -8px;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+  }
+  .fc-painel .rd-radar-comprador .rd-num {
+    gap: 4px;
+  }
+  .fc-painel .rd-radar-comprador .rd-opp {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
   }
   .fc-painel .rd-radar-comprador .rd-total {
-    font-size: 40px;
+    font-size: 34px;
+  }
+  .fc-painel .rd-radar-comprador .rd-total-rot {
+    font-size: 14px;
+  }
+  /* o Filtrar vira um botão redondo só com o ícone (o nome fica no aria-label) */
+  .fc-painel .rd-radar-comprador .rd-ajustar {
+    position: relative;
+    /* o top/right do botão solto (absolute) do layout antigo não vale aqui */
+    top: auto;
+    right: auto;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .fc-painel .rd-radar-comprador .rd-ajustar-txt {
+    display: none;
+  }
+  .fc-painel .rd-radar-comprador .rd-ajustar-n {
+    position: absolute;
+    top: -4px;
+    right: -4px;
   }
 }

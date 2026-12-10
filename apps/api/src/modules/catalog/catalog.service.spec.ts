@@ -411,3 +411,35 @@ describe("CatalogService — página Carros da loja (10/12/2026)", () => {
     expect(where).toContain('"storeId":"store-1"');
   });
 });
+
+describe("CatalogService — Avaliação na página do carro (10/12/2026)", () => {
+  it("a página do carro manda os gastos que a loja anotou; sem gastos, null", async () => {
+    const prisma = createCatalogPrismaMock();
+    prisma.vehicle.findMany.mockResolvedValue([]);
+    const service = new CatalogService(prisma as never);
+
+    prisma.vehicle.findFirst.mockResolvedValue(
+      vehicleRow({ expensesNote: "pneus novos (R$ 1.600)" }),
+    );
+    const comGastos = await service.detail(premiumUser, "v-1");
+    expect(comGastos.vehicle.expensesNote).toBe("pneus novos (R$ 1.600)");
+
+    prisma.vehicle.findFirst.mockResolvedValue(vehicleRow());
+    const semGastos = await service.detail(premiumUser, "v-1");
+    expect(semGastos.vehicle.expensesNote).toBeNull();
+  });
+
+  it("a lista do Radar não leva os gastos (só a página do carro)", async () => {
+    const prisma = createCatalogPrismaMock();
+    prisma.vehicle.findMany.mockResolvedValue([]);
+    const service = new CatalogService(prisma as never);
+    (prisma.vehicle as unknown as { count: jest.Mock }).count = jest.fn().mockResolvedValue(0);
+    await service.list(premiumUser, {} as never).catch(() => undefined);
+    expect(prisma.vehicle.findMany).toHaveBeenCalled();
+    for (const [args] of prisma.vehicle.findMany.mock.calls as [
+      { select?: Record<string, unknown> },
+    ][]) {
+      expect(args?.select?.expensesNote).toBeUndefined();
+    }
+  });
+});

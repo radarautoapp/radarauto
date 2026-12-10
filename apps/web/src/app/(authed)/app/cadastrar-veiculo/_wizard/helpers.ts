@@ -5,18 +5,6 @@
 /** Código que a FIPE usa no campo de ano pra veículos 0 km (espelho do backend). */
 export const FIPE_ZERO_KM_YEAR = 32000;
 
-export const CATEGORIES = [
-  "Hatch",
-  "Sedan",
-  "SUV",
-  "Caminhonete",
-  "Picape",
-  "Cupê",
-  "Conversível",
-  "Minivan",
-  "Utilitário",
-] as const;
-
 export const FUELS = ["Flex", "Gasolina", "Etanol", "Diesel", "Híbrido", "Elétrico"] as const;
 
 export const TRANSMISSIONS = ["Manual", "Automático"] as const;
@@ -114,36 +102,6 @@ export function inferFuel(versionName: string): string {
   if (/gasolina/i.test(versionName)) return "Gasolina";
   if (/[áa]lcool|etanol/i.test(versionName)) return "Etanol";
   return "Flex";
-}
-
-/** Heurística de categoria pelo nome do modelo. */
-export function inferCategory(modelName: string): string {
-  const m = modelName.toLowerCase();
-  if (
-    /\b(suv|crossover|tracker|creta|compass|renegade|kicks|t-cross|tcross|nivus|duster|captur|hr-v|hrv|cr-v|crv|tucson|rav4|sw4|pulse|fastback|territory|corolla cross|2008|3008)\b/.test(
-      m,
-    )
-  )
-    return "SUV";
-  if (
-    /\b(hilux|s10|ranger|amarok|toro|strada|saveiro|montana|frontier|oroch|l200|triton|maverick)\b/.test(
-      m,
-    )
-  )
-    return "Caminhonete";
-  if (
-    /\b(sedan|virtus|voyage|prisma|onix plus|cronos|civic|city|corolla|jetta|sentra|versa|cruze|logan|accord|azera)\b/.test(
-      m,
-    )
-  )
-    return "Sedan";
-  if (
-    /\b(hatch|gol|polo|onix|hb20|argo|mobi|kwid|sandero|march|fox|up|fit|yaris|fiesta|focus|golf|i30|uno|palio|ka)\b/.test(
-      m,
-    )
-  )
-    return "Hatch";
-  return "";
 }
 
 /** Extrai o ano de fabricação do nome FIPE do ano (ex: "2022 Diesel" → 2022). */

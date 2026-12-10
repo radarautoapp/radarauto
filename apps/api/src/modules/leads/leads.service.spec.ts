@@ -179,3 +179,22 @@ describe("LeadsService — preço do carro na lista de interessados (10/12/2026)
     expect(doDono.items[0]?.price).toBe(6_890_000);
   });
 });
+
+describe("LeadsService — funcionário só vê os carros que ele cadastrou (10/12/2026)", () => {
+  it("a busca do funcionário filtra por quem cadastrou; a do lojista pega a loja toda", async () => {
+    const prisma = createLeadsPrismaMock();
+    const service = new LeadsService(prisma as never);
+
+    await service.listForStore(funcionarioPremiumStore);
+    expect(prisma.vehicle.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { storeId: "store-2", deletedAt: null, listing: { createdById: "u-3" } },
+      }),
+    );
+
+    await service.listForStore(lojistaPremiumStore);
+    expect(prisma.vehicle.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { storeId: "store-2", deletedAt: null } }),
+    );
+  });
+});
