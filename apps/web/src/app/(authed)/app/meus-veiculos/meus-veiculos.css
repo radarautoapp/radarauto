@@ -599,3 +599,164 @@
     border-radius: 24px;
   }
 }
+
+/* ── topo: só a faixa preta das visualizações (o radar saiu em 10/12/2026) ── */
+.fc-painel .rd-eco.mv-eco.mv-faixa {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 24px;
+  border-radius: 24px;
+}
+.fc-painel .mv-faixa .mv-eco-txt {
+  flex-direction: row;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+}
+.fc-painel .mv-faixa .rd-eco-num.mv-eco-num {
+  font-size: 36px;
+}
+.fc-painel .mv-faixa .mv-eco-fim {
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+/* ── card: o preço do cliente embaixo do preço e o nome que abre o anúncio (10/12/2026) ── */
+.fc-painel .mv-preco-cliente {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b6b6b;
+}
+.fc-painel .mv-nome-link {
+  color: inherit;
+  text-decoration: none;
+}
+.fc-painel .mv-nome-link:hover,
+.fc-painel .mv-nome-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── janela de publicar: o dono põe o preço de venda (10/12/2026) ── */
+.fc-painel .mv-publicar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 6px 4px;
+}
+.fc-painel .mv-publicar-refs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+}
+.fc-painel .mv-publicar-refs > div {
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--fc-areia);
+}
+.fc-painel .mv-publicar-refs dt {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b6b6b;
+}
+.fc-painel .mv-publicar-refs dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+.fc-painel .mv-publicar-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fc-painel .mv-publicar-rot {
+  font-size: 14px;
+  font-weight: 800;
+}
+.fc-painel .mv-publicar-caixa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 2px solid var(--fc-tinta);
+  border-radius: 16px;
+  background: var(--fc-branco);
+  font-size: 24px;
+  font-weight: 800;
+}
+.fc-painel .mv-publicar-caixa:focus-within {
+  box-shadow: 0 0 0 4px rgba(252, 230, 30, 0.7);
+}
+.fc-painel .mv-publicar-caixa input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+.fc-painel .mv-publicar-conta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-height: 20px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fc-verde-texto);
+}
+.fc-painel .mv-publicar-conta .negativa {
+  color: var(--fc-vermelho-texto);
+}
+.fc-painel .mv-publicar-botao {
+  height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-vermelho);
+  color: var(--fc-branco);
+  font: 800 18px var(--fc-fonte);
+  cursor: pointer;
+}
+.fc-painel .mv-publicar-botao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 900px) {
+  .fc-painel .rd-eco.mv-eco.mv-faixa {
+    padding: 12px 16px;
+    border-radius: 20px;
+  }
+  .fc-painel .mv-faixa .rd-eco-num.mv-eco-num {
+    font-size: 28px;
+  }
+}
+@media (max-width: 480px) {
+  .fc-painel .mv-faixa .mv-bolas {
+    display: none;
+  }
+}
+
+/* com ou sem a linha do preço do cliente, os rodapés dos cards ficam na mesma altura (10/12/2026) */
+.fc-painel .mv-card .pv-ficha {
+  flex: 1;
+}
+.fc-painel .mv-card .mv-card-pe {
+  margin-top: auto;
+}
+/* o nome inteiro é clicável (não só o texto), com o "…" do card */
+.fc-painel .mv-nome-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

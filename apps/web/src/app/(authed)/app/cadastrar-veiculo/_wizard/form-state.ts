@@ -32,7 +32,8 @@ export interface VehicleFormState {
   city: string;
   // Step 7: preço (em centavos)
   fipeCents: number;
-  priceReais: number | ""; // o que o usuário digita (reais)
+  priceReais: number | ""; // preço de venda (reais): o que o comprador vê — só o dono da loja digita
+  clientPriceReais: number | ""; // preço do cliente (reais): o que o dono do carro pede (10/12/2026)
   // Step 8
   optionals: string[];
   delivery: boolean;
@@ -63,6 +64,7 @@ export const BLANK_VEHICLE_FORM: VehicleFormState = {
   city: "",
   fipeCents: 0,
   priceReais: "",
+  clientPriceReais: "",
   optionals: [],
   delivery: true,
   photos: [],

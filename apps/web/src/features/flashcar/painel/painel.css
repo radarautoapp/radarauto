@@ -1182,7 +1182,6 @@
   color: #6b6b6b;
 }
 
-
 /* ── tela mais estreita: o cartão preto (rd-eco) desce pra baixo do radar e deita ── */
 @media (max-width: 1180px) {
   .fc-painel .rd-topo {
@@ -1481,3 +1480,41 @@
   }
 }
 
+/* ── Radar do comprador mais baixo (10/12/2026, pedido do Matheus). Só o do Radar: o do admin
+   (Painel) usa as mesmas classes e fica como está. ── */
+.fc-painel .rd-radar.rd-radar-comprador {
+  padding: 18px 24px;
+  column-gap: 24px;
+  row-gap: 10px;
+}
+.fc-painel .rd-radar-comprador .rd-escopo {
+  width: 128px;
+  height: 128px;
+}
+.fc-painel .rd-radar-comprador .rd-blip {
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+}
+.fc-painel .rd-radar-comprador .rd-total {
+  font-size: 64px;
+}
+@media (max-width: 900px) {
+  .fc-painel .rd-radar.rd-radar-comprador {
+    padding: 12px 14px;
+    column-gap: 12px;
+    row-gap: 10px;
+  }
+  .fc-painel .rd-radar-comprador .rd-escopo {
+    width: 64px;
+    height: 64px;
+  }
+  .fc-painel .rd-radar-comprador .rd-blip {
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+  }
+  .fc-painel .rd-radar-comprador .rd-total {
+    font-size: 40px;
+  }
+}

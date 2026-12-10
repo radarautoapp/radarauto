@@ -64,11 +64,19 @@ export class CreateVehicleDto {
   @IsString()
   category!: string;
 
-  /** Preço de venda em CENTAVOS */
+  /** Preço de venda em CENTAVOS: o que o comprador vê. Só o dono da loja (lojista/admin) manda; o do funcionário é ignorado. */
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  price!: number;
+  price?: number;
+
+  /** Preço do cliente em CENTAVOS: o que o dono do carro pede (obrigatório pra loja; o comprador nunca vê). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  clientPrice?: number;
 
   /** FIPE em CENTAVOS */
   @Type(() => Number)

@@ -481,3 +481,9 @@
     display: none;
   }
 }
+
+/* o número do interessado abre a conversa no WhatsApp (10/12/2026) */
+.fc-painel .vs-ligar.vs-whats {
+  background: var(--fc-verde-texto);
+  text-decoration: none;
+}

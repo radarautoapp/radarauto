@@ -132,6 +132,11 @@ export function VehicleWizard({
     };
   });
 
+  // Dois preços (10/12/2026): o dono da loja (lojista/admin) digita o do cliente e o de venda; o
+  // funcionário só o do cliente (o de venda ele nem vê).
+  const papel = useAuthStore((st) => st.user?.role);
+  const donoDoPreco = papel === "lojista" || papel === "admin";
+
   const set = <K extends keyof VehicleFormState>(key: K, value: VehicleFormState[K]): void =>
     setForm((p) => ({ ...p, [key]: value }));
 
@@ -378,8 +383,11 @@ export function VehicleWizard({
         return !!form.fuel && !!form.color && form.km !== "";
       case "location":
         return !!form.state && !!form.city.trim();
-      case "price":
-        return typeof form.priceReais === "number" && form.priceReais > 0;
+      case "price": {
+        const cliente = typeof form.clientPriceReais === "number" && form.clientPriceReais > 0;
+        const venda = typeof form.priceReais === "number" && form.priceReais > 0;
+        return donoDoPreco ? cliente && venda : cliente;
+      }
       case "optionals":
         return true;
       case "photos":
@@ -584,11 +592,13 @@ export function VehicleWizard({
   const stepIndex = wizard.stepIndex;
   const isLast = wizard.isLastStep;
 
-  const priceCents = typeof form.priceReais === "number" ? reaisToCents(form.priceReais) : 0;
+  // a prévia mostra o que o comprador vai ver: o preço de venda, que é do dono da loja (pro
+  // funcionário ela fica com "R$ —": o preço do cliente não é o que o comprador vê)
+  const priceCents =
+    donoDoPreco && typeof form.priceReais === "number" ? reaisToCents(form.priceReais) : 0;
 
   // O botão do fim diz o que acontece: funcionário manda pro lojista aprovar (o anúncio fica
   // "Aguardando"); lojista e admin publicam direto (regra do backend, vehicles.service).
-  const papel = useAuthStore((st) => st.user?.role);
   const rotuloFinal =
     mode === "edit"
       ? "Salvar alterações"
@@ -636,7 +646,9 @@ export function VehicleWizard({
 
   const pergunta =
     wizard.currentStep === "price" && form.modelName
-      ? `Quanto você quer pelo ${apelidoModelo(form.modelName)}?`
+      ? donoDoPreco
+        ? `Os preços do ${apelidoModelo(form.modelName)}`
+        : `Quanto o cliente pede pelo ${apelidoModelo(form.modelName)}?`
       : PASSOS[wizard.currentStep].pergunta;
 
   return (
@@ -949,6 +961,9 @@ export function VehicleWizard({
             {/* PREÇO — caixa grande, velocímetro (termômetro 1 do quadro) e as referências */}
             {wizard.currentStep === "price" && (
               <PassoPreco
+                donoDoPreco={donoDoPreco}
+                clientePrecoReais={form.clientPriceReais ?? ""}
+                onClientePreco={(v) => set("clientPriceReais", v)}
                 precoReais={form.priceReais}
                 onPreco={(v) => set("priceReais", v)}
                 fipeCents={form.fipeCents}

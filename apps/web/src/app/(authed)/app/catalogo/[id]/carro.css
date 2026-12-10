@@ -835,3 +835,23 @@
     border-radius: 24px;
   }
 }
+
+/* ── o dono vendo o próprio anúncio (10/12/2026) ── */
+.fc-painel .cv-dono {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  font-size: 14px;
+  font-weight: 700;
+}
+.fc-painel .cv-dono-editar {
+  margin-left: auto;
+  font-weight: 800;
+  color: var(--fc-tinta);
+  text-underline-offset: 3px;
+}

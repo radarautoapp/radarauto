@@ -203,6 +203,9 @@ export function destinoSeNaoPode(
 ): string | null {
   if (!ehLoja(role)) return null;
   const inicio = inicioDoPapel(role, sellingStatus);
+  // O dono da loja abre o próprio anúncio "como o comprador vê" (/app/catalogo/<id>, 10/12/2026): a
+  // API só entrega carro da loja dele. O funcionário não abre (só o dono vê o preço de venda).
+  if (role === "lojista" && /^\/app\/catalogo\/[^/]+$/.test(pathname)) return null;
   if (dentro(pathname, ROTAS_DE_COMPRA)) return inicio;
   if (lojaInativa(role, sellingStatus) && dentro(pathname, ROTAS_DE_VENDA)) return inicio;
   if (!lojaInativa(role, sellingStatus) && sellingStatus && pathname === "/app/loja-inativa")

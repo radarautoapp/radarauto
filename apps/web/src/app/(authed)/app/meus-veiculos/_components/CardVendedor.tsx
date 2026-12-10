@@ -12,13 +12,25 @@
  * Regras importantes: só mostra e chama os callbacks da página, com as regras de antes: aprovar só
  *   quem pode (canApprove) e com o carro pendente; pausar/reativar só ativo ou pausado; vender a
  *   partir de ativo/pausado e reverter quando vendido. O backend valida tudo de novo.
+ *   Dois preços (10/12/2026): o dono vê o de venda (o que o comprador vê) e, quando é diferente, o do
+ *   cliente embaixo; o funcionário só recebe o do cliente (a API não manda o de venda pra ele). Carro
+ *   aguardando ainda não tem preço de venda: mostra o do cliente. O WhatsApp é só do dono.
+ *   O dono abre o anúncio "como o comprador vê" pela foto ou pelo nome (abreAnuncio).
  * A11y: cada botão diz o nome do carro; o "⋯" tem aria-expanded e fecha com Esc ou clique fora.
  *   O "⋯" abre de baixo no celular e numa janela no meio da tela no computador (FolhaOuBalao).
  * Performance: um ResizeObserver por card mede se tudo cabe (useCabeNoRodape).
  */
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import Link from "next/link";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import type { VehicleListItem } from "@radar/types";
 
@@ -27,6 +39,7 @@ import { usePopAberto } from "@/features/flashcar/painel/usePopAberto";
 
 import { faltaPraSair } from "./VitrineLoja";
 import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
+import { IconeWhatsApp } from "@/features/flashcar/painel/IconeWhatsApp";
 import { linkDoWhatsApp } from "@/lib/compartilhar-carro";
 
 const brl = (cents: number): string =>
@@ -79,6 +92,28 @@ export interface CardVendedorProps {
   onDelete: () => void;
   /** Nome da loja, pra mensagem de compartilhar (sem ele, vai "Flashcar"). */
   loja?: string | null;
+  /** Dono da loja: a foto e o nome abrem o anúncio como o comprador vê (o funcionário não abre). */
+  abreAnuncio?: boolean;
+}
+
+/** Link quando tem endereço; senão, o mesmo bloco sem link. */
+function Ancora({
+  href,
+  className,
+  children,
+}: {
+  href: string | null;
+  className: string;
+  children: ReactNode;
+}): JSX.Element {
+  return href ? (
+    // a foto repete o link do nome: fica fora do Tab e do leitor de tela
+    <Link href={href} className={className} tabIndex={-1} aria-hidden="true">
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
 }
 
 export function CardVendedor(props: CardVendedorProps): JSX.Element {
@@ -89,18 +124,23 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
   const vendido = v.status === "SOLD";
   const podePausar = ativo || v.status === "INACTIVE";
   const aprovarAqui = canApprove && v.pendingApproval;
-  const diff = v.fipe > 0 ? Math.round(((v.price - v.fipe) / v.fipe) * 100) : 0;
+  // carro aguardando (ou funcionário): ainda não há preço de venda à vista, vale o do cliente
+  const semPrecoDeVenda = v.price === null || v.pendingApproval;
+  const preco = semPrecoDeVenda ? (v.clientPrice ?? v.price ?? 0) : (v.price ?? 0);
+  const doCliente = !semPrecoDeVenda && v.clientPrice !== null && v.clientPrice !== v.price;
+  const diff = v.fipe > 0 && preco > 0 ? Math.round(((preco - v.fipe) / v.fipe) * 100) : 0;
+  const linkAnuncio = props.abreAnuncio ? `/app/catalogo/${v.id}` : null;
   // vender/reverter e excluir ficam à mostra quando cabem; senão vão pro "⋯" (com 1 só, nunca há "⋯")
   const pe = useRef<HTMLDivElement>(null);
   const venda = podePausar || vendido;
-  const fixas = (ativo ? 1 : 0) + 1 + (podePausar ? 1 : 0);
+  const fixas = (ativo && v.price !== null ? 1 : 0) + 1 + (podePausar ? 1 : 0);
   const extras = (venda ? 1 : 0) + 1;
   const cabeTudo = useCabeNoRodape(pe, fixas + extras, `${v.views}-${v.favorites}`);
   const comMais = extras > 1 && !cabeTudo;
 
   return (
     <article className={`pv-card mv-card${busy ? " ocupada" : ""}${vendido ? " vendido" : ""}`}>
-      <div className="pv-foto">
+      <Ancora href={linkAnuncio} className="pv-foto">
         {v.coverPhoto ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={v.coverPhoto} alt={`${nome} ${v.year}`} />
@@ -117,17 +157,29 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
           {sit.icone && <IconeDuo nome={sit.icone} tamanho={16} tom={sit.tom} />}
           {sit.texto}
         </span>
-      </div>
+      </Ancora>
 
       <div className="pv-ficha">
-        <h3>{nome}</h3>
+        <h3>
+          {linkAnuncio ? (
+            <Link href={linkAnuncio} className="mv-nome-link" title="Ver como o comprador vê">
+              {nome}
+            </Link>
+          ) : (
+            nome
+          )}
+        </h3>
         <span className="pv-meta">
           {v.year} · {v.km.toLocaleString("pt-BR")} km
         </span>
         <div className="pv-preco">
-          <strong>R$ {brl(v.price)}</strong>
+          <strong>R$ {brl(preco)}</strong>
           {v.fipe > 0 && <s>FIPE R$ {brl(v.fipe)}</s>}
         </div>
+        {semPrecoDeVenda && <span className="mv-preco-cliente">Preço do cliente</span>}
+        {doCliente && (
+          <span className="mv-preco-cliente">Preço do cliente: R$ {brl(v.clientPrice ?? 0)}</span>
+        )}
 
         <div className="mv-card-pe" ref={pe}>
           {aprovarAqui ? (
@@ -155,7 +207,9 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
                 </span>
               </span>
               <span className="mv-acoes">
-                {ativo && <BotaoWhatsApp carro={v} loja={props.loja} nome={nome} />}
+                {ativo && v.price !== null && (
+                  <BotaoWhatsApp carro={v} loja={props.loja} nome={nome} />
+                )}
                 <button
                   type="button"
                   className="mv-redondo"
@@ -255,16 +309,6 @@ function useCabeNoRodape(
   return cabe;
 }
 
-/** O ícone do WhatsApp: o mesmo desenho do botão de WhatsApp da página do carro (CartaoFechar). */
-const ICONE_WHATSAPP = (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      fill="currentColor"
-      d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7c-1.5 0-2.9-.4-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.7 2.6 4.1 3.6 1.5.7 2.1.7 2.9.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.2-.2-.2-.5-.3z"
-    />
-  </svg>
-);
-
 /**
  * Manda o anúncio direto no WhatsApp: abre o WhatsApp com a mensagem pronta (no celular, o
  * aplicativo; no computador, o WhatsApp Web ou o do computador) e lá o lojista escolhe os contatos
@@ -283,13 +327,13 @@ function BotaoWhatsApp({
   return (
     <a
       className="mv-redondo mv-whats"
-      href={linkDoWhatsApp(carro, loja)}
+      href={linkDoWhatsApp({ ...carro, price: carro.price ?? 0 }, loja)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Enviar ${nome} no WhatsApp`}
       title="Enviar no WhatsApp"
     >
-      {ICONE_WHATSAPP}
+      <IconeWhatsApp />
     </a>
   );
 }

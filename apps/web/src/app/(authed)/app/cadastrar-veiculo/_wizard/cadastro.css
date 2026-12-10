@@ -783,3 +783,45 @@
     padding-bottom: 24px;
   }
 }
+
+/* ── dois preços (10/12/2026): o do cliente e o de venda, cada um com o seu rótulo ── */
+.fc-painel .cad-preco-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fc-painel .cad-preco-rot {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.fc-painel .cad-margem {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fc-verde-texto);
+}
+.fc-painel .cad-margem.negativa {
+  color: var(--fc-vermelho-texto);
+}
+.fc-painel .cad-preco-caixa.menor {
+  padding: 10px 18px;
+  border-width: 2px;
+  border-radius: 18px;
+}
+.fc-painel .cad-preco-caixa.menor .cad-preco-rs {
+  font-size: 22px;
+}
+.fc-painel .cad-preco-caixa.menor .cad-preco-campo {
+  font-size: 34px;
+}
+.fc-painel .cad-refs.cad-refs-uma {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 900px) {
+  .fc-painel .cad-preco-caixa.menor .cad-preco-campo {
+    font-size: 28px;
+  }
+}

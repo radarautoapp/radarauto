@@ -195,7 +195,10 @@ model Vehicle {
   colorHex   String
   plate      String?
   category   String
+  /// Preço de venda (centavos): o que o comprador vê. No painel, só o dono da loja vê e edita.
   price      Int
+  /// Preço do cliente (centavos): o que o dono do carro pede. O comprador nunca vê (09/12/2026).
+  clientPrice Int?
   fipe       Int
   city       String
   state      String

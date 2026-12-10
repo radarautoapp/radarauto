@@ -3,17 +3,19 @@
  *
  * Propósito: um interessado num carro da loja, no visual "Visualizações · B · Quentes primeiro":
  *   iniciais na cor da temperatura, nome, quando viu por último, os pontos (0–100) com a barra,
- *   o carro que ele olhou, o que ele fez e o telefone pra ligar.
+ *   o carro que ele olhou, o que ele fez e o número, que abre a conversa no WhatsApp (10/12/2026).
  * Contexto: colunas Quentes / Mornos / Frios de /app/interessados.
  * Regras importantes: o telefone só vem do backend quando a pessoa tentou contato (LGPD); o botão
- *   de ligar só aparece com ele. Temperatura e pontos vêm prontos do backend (lead-score.ts).
- * A11y: o link de ligar diz pra quem liga; a barra é decorativa (os pontos estão em texto).
+ *   do WhatsApp só aparece com ele. Temperatura e pontos vêm prontos do backend (lead-score.ts).
+ * A11y: o link do WhatsApp diz com quem abre a conversa; a barra é decorativa (os pontos estão em texto).
  */
 "use client";
 
 import type { LeadItem, LeadVehicleGroup } from "@radar/types";
 
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
+import { IconeWhatsApp } from "@/features/flashcar/painel/IconeWhatsApp";
+import { linkDaConversa, telefoneParaLer } from "@/lib/whatsapp";
 
 import { brl, iniciais, tempoNaTela, tempOf, vistoHa } from "./formato";
 
@@ -93,12 +95,14 @@ export function CartaoInteressado({ lead, carro }: CartaoInteressadoProps): JSX.
       </ul>
       {lead.phone && (
         <a
-          className="vs-ligar"
-          href={`tel:${lead.phone.replace(/\D/g, "")}`}
-          aria-label={`Ligar pra ${lead.name}, ${lead.phone}`}
+          className="vs-ligar vs-whats"
+          href={linkDaConversa(lead.phone)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Chamar ${lead.name} no WhatsApp, ${telefoneParaLer(lead.phone)}`}
         >
-          <IconeDuo nome="phone" tamanho={18} tom="preto" />
-          {lead.phone}
+          <IconeWhatsApp tamanho={18} />
+          {telefoneParaLer(lead.phone)}
         </a>
       )}
     </article>

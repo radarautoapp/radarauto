@@ -154,6 +154,7 @@ export class LeadsService {
         year: true,
         photos: true,
         price: true,
+        clientPrice: true,
         listing: {
           select: {
             id: true,
@@ -236,7 +237,8 @@ export class LeadsService {
         model: v.model,
         version: v.version,
         year: v.year,
-        price: v.price,
+        // só o dono da loja vê o preço de venda; o funcionário vê o do cliente (10/12/2026)
+        price: user.role === UserRole.funcionario ? (v.clientPrice ?? 0) : v.price,
         coverPhoto: v.photos[0] ?? null,
         totalLeads: leads.length,
         hotCount,

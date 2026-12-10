@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { storesApi } from "@/lib/stores-api";
+import { useAuthStore } from "@/stores/auth.store";
 
 import { VehicleWizard } from "./_wizard/VehicleWizard";
 import { BLANK_VEHICLE_FORM, type VehicleFormState } from "./_wizard/form-state";
@@ -26,8 +27,11 @@ import {
 } from "./_wizard/vehicles-api";
 
 /** Monta o payload (form -> API) compartilhado por create e update. */
-function buildPayload(form: VehicleFormState): CreateVehiclePayload {
+function buildPayload(form: VehicleFormState, donoDoPreco: boolean): CreateVehiclePayload {
+  // dois preços (10/12/2026): o do cliente sempre; o de venda só o dono da loja manda
   const priceCents = typeof form.priceReais === "number" ? reaisToCents(form.priceReais) : 0;
+  const clientCents =
+    typeof form.clientPriceReais === "number" ? reaisToCents(form.clientPriceReais) : 0;
   return {
     brand: form.brandName,
     model: form.modelName,
@@ -41,7 +45,8 @@ function buildPayload(form: VehicleFormState): CreateVehiclePayload {
     colorHex: form.colorHex,
     plate: form.plate || undefined,
     category: form.category,
-    price: priceCents,
+    price: donoDoPreco && priceCents > 0 ? priceCents : undefined,
+    clientPrice: clientCents,
     fipe: form.fipeCents,
     city: form.city,
     state: form.state,
@@ -70,7 +75,8 @@ function editDataToForm(v: VehicleEditData): VehicleFormState {
     state: v.state,
     city: v.city,
     fipeCents: v.fipe,
-    priceReais: centsToReais(v.price),
+    priceReais: v.price !== null ? centsToReais(v.price) : "",
+    clientPriceReais: v.clientPrice !== null ? centsToReais(v.clientPrice) : "",
     optionals: v.optionals,
     delivery: v.delivery,
     obs: v.obs ?? "",
@@ -83,6 +89,8 @@ export default function CadastrarVeiculoPage(): JSX.Element {
   const searchParams = useSearchParams();
   const editId = searchParams.get("id");
 
+  const papel = useAuthStore((st) => st.user?.role);
+  const donoDoPreco = papel === "lojista" || papel === "admin";
   const [storeCity, setStoreCity] = useState<string>();
   const [storeState, setStoreState] = useState<string>();
 
@@ -132,7 +140,7 @@ export default function CadastrarVeiculoPage(): JSX.Element {
     form: VehicleFormState,
     photos: (File | string)[],
   ): Promise<void> => {
-    const payload = buildPayload(form);
+    const payload = buildPayload(form, donoDoPreco);
 
     // Separa o array misto em: ordem (URLs ou "new:N") + arquivos novos.
     const photoOrder: string[] = [];

@@ -5,6 +5,7 @@
  * Usa fetch direto (não apiFetch) porque envia FormData, não JSON.
  */
 import type {
+  ApproveVehicleRequest,
   ApproveVehicleResponse,
   ListVehiclesResponse,
   RemoveVehicleResponse,
@@ -29,7 +30,10 @@ export interface CreateVehiclePayload {
   colorHex: string;
   plate?: string;
   category: string;
-  price: number; // centavos
+  /** Preço de venda (centavos): só o dono da loja manda (o do funcionário a API ignora). */
+  price?: number;
+  /** Preço do cliente (centavos): o que o dono do carro pede. */
+  clientPrice: number;
   fipe: number; // centavos
   city: string;
   state: string;
@@ -58,7 +62,9 @@ export interface VehicleEditData {
   colorHex: string;
   plate: string | null;
   category: string;
-  price: number;
+  /** Preço de venda: null pro funcionário (só o dono da loja recebe). */
+  price: number | null;
+  clientPrice: number | null;
   fipe: number;
   city: string;
   state: string;
@@ -74,9 +80,12 @@ export const vehiclesApi = {
     return apiFetch<ListVehiclesResponse>("/vehicles", { method: "GET" });
   },
 
-  async approve(id: string): Promise<ApproveVehicleResponse> {
+  /** Publica o carro do funcionário com o preço de venda que o dono escolheu (centavos). */
+  async approve(id: string, price: number): Promise<ApproveVehicleResponse> {
+    const body: ApproveVehicleRequest = { price };
     return apiFetch<ApproveVehicleResponse>(`/vehicles/${id}/approve`, {
       method: "POST",
+      body,
     });
   },
 

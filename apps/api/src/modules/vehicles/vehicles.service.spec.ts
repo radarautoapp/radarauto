@@ -62,7 +62,9 @@ describe("VehiclesService — loja revogada não põe anúncio no ar", () => {
 
   it("aprovar anúncio pendente de loja revogada é recusado", async () => {
     const { prisma, service } = criarServico("NONE", "PENDING");
-    expect(await codigoDoErro(service.approve(lojista, "v-1"))).toBe("SELLING_NOT_APPROVED");
+    expect(await codigoDoErro(service.approve(lojista, "v-1", { price: 4_990_000 }))).toBe(
+      "SELLING_NOT_APPROVED",
+    );
     expect(prisma.listing.update).not.toHaveBeenCalled();
   });
 

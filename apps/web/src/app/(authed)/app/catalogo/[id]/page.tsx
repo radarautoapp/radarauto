@@ -28,6 +28,7 @@ import { IconeDuo, type NomeIcone } from "@/features/flashcar/painel/IconeDuo";
 import { toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";
 import { usePageTime } from "@/lib/usePageTime";
+import { useAuthStore } from "@/stores/auth.store";
 
 import { CatalogCard } from "../_components/CatalogCard";
 import { catalogApi } from "../_lib/catalog-api";
@@ -127,14 +128,18 @@ export default function VehicleDetailPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const id = params?.id;
+  // Só o comprador (revendedor) vira interessado. O dono da loja também abre esta página pra ver o
+  // próprio anúncio como o comprador vê (10/12/2026): isso não conta visita nem interessado.
+  const papel = useAuthStore((st) => st.user?.role);
+  const comprador = papel === "revendedor";
 
   // Registra a visita ao anúncio (engine de leads, best-effort).
   useEffect(() => {
-    if (id) void leadsApi.view(id);
-  }, [id]);
+    if (id && comprador) void leadsApi.view(id);
+  }, [id, comprador]);
 
   // Mede o tempo de tela (só com aba visível) e envia ao sair.
-  usePageTime(id, (vehicleId, seconds) => leadsApi.time(vehicleId, seconds));
+  usePageTime(comprador ? id : null, (vehicleId, seconds) => leadsApi.time(vehicleId, seconds));
 
   const [v, setV] = useState<VehicleDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -220,8 +225,9 @@ export default function VehicleDetailPage() {
           title="Veículo indisponível"
           description={error ?? "Este anúncio não está mais disponível."}
           cta={{
-            label: "Voltar ao Radar",
-            onClick: () => router.push("/app/catalogo"),
+            label: papel === "lojista" ? "Voltar aos seus veículos" : "Voltar ao Radar",
+            onClick: () =>
+              router.push(papel === "lojista" ? "/app/meus-veiculos" : "/app/catalogo"),
             icon: ArrowLeft,
           }}
         />
@@ -237,7 +243,9 @@ export default function VehicleDetailPage() {
   const contato = {
     v,
     linkWhatsApp,
-    onWhatsApp: () => void leadsApi.contact(v.id, "whatsapp"),
+    onWhatsApp: () => {
+      if (comprador) void leadsApi.contact(v.id, "whatsapp");
+    },
     onUpgrade: goPlans,
   };
   const economia = v.fipe > v.price ? v.fipe - v.price : 0;
@@ -255,7 +263,7 @@ export default function VehicleDetailPage() {
   return (
     <div className="cv">
       <div className="cv-barra">
-        <Link href="/app/catalogo" className="cv-voltar">
+        <Link href={v.souDono ? "/app/meus-veiculos" : "/app/catalogo"} className="cv-voltar">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path
               d="M19 12H5M11 6l-6 6 6 6"
@@ -266,7 +274,7 @@ export default function VehicleDetailPage() {
               strokeLinejoin="round"
             />
           </svg>
-          Radar
+          {v.souDono ? "Meus veículos" : "Radar"}
         </Link>
         <span className="cv-barra-fim">
           <button
@@ -293,17 +301,32 @@ export default function VehicleDetailPage() {
               />
             </svg>
           </button>
-          <button
-            type="button"
-            className="cv-redondo"
-            onClick={() => avisar("Favoritos abre em breve.")}
-            aria-label={`Favoritar ${v.brand} ${v.model}`}
-          >
-            <IconeDuo nome="heart" tamanho={22} />
-          </button>
+          {!v.souDono && (
+            <button
+              type="button"
+              className="cv-redondo"
+              onClick={() => avisar("Favoritos abre em breve.")}
+              aria-label={`Favoritar ${v.brand} ${v.model}`}
+            >
+              <IconeDuo nome="heart" tamanho={22} />
+            </button>
+          )}
           <BotaoAvisos className="pn-so-computador" />
         </span>
       </div>
+
+      {v.souDono && (
+        <p className="cv-dono">
+          <IconeDuo nome="eye" tamanho={18} tom="preto" />
+          <span>
+            Assim o comprador vê o seu anúncio
+            {v.status !== "ACTIVE" ? " (ele não está no ar agora)" : ""}
+          </span>
+          <Link href={`/app/cadastrar-veiculo?id=${v.id}`} className="cv-dono-editar">
+            Editar
+          </Link>
+        </p>
+      )}
 
       <div className="cv-topo">
         <GaleriaCarro v={v} i={photoIndex} setI={setPhotoIndex} onUpgrade={goPlans}>

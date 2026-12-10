@@ -31,6 +31,7 @@ import { formatoDaFoto, FORMATOS_DE_FOTO_ACEITOS } from "../../common/imagem/for
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { CreateVehicleDto } from "./dto/create-vehicle.dto";
 import { UpdateVehicleDto } from "./dto/update-vehicle.dto";
+import { ApproveVehicleDto } from "./dto/approve-vehicle.dto";
 import { VehiclesService } from "./vehicles.service";
 
 const MAX_PHOTOS = 8;
@@ -75,8 +76,12 @@ export class VehiclesController {
   }
 
   @Post(":id/approve")
-  async approve(@CurrentUser() user: SafeUser, @Param("id") id: string) {
-    return this.vehicles.approve(user, id);
+  async approve(
+    @CurrentUser() user: SafeUser,
+    @Param("id") id: string,
+    @Body() dto: ApproveVehicleDto,
+  ) {
+    return this.vehicles.approve(user, id, dto);
   }
 
   @Patch(":id/status")

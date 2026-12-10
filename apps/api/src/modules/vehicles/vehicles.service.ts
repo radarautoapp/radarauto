@@ -59,6 +59,60 @@ export class VehiclesService {
    * Exige que a loja esteja aprovada para vender (sellingStatus === APPROVED).
    * Loja nova comeca como NONE; pede aprovacao via POST /stores/me/request-selling.
    */
+  /** Lojista e admin cuidam do preço de venda; o funcionário só vê e edita o preço do cliente (09/12/2026). */
+  private cuidaDoPrecoDeVenda(user: SafeUser): boolean {
+    return user.role === "lojista" || user.role === "admin";
+  }
+
+  /**
+   * Os dois preços de um cadastro novo (09/12/2026). Funcionário: manda o preço do cliente (o site antigo
+   * mandava em `price`); o de venda fica provisório com o mesmo valor até o dono publicar (approve), e
+   * enquanto isso o carro não aparece pra comprador nenhum. Dono: o de venda é obrigatório; o do cliente,
+   * se não vier, fica igual ao de venda.
+   */
+  private precosDoCadastro(
+    user: SafeUser,
+    dto: { price?: number; clientPrice?: number },
+  ): { venda: number; cliente: number } {
+    if (!this.cuidaDoPrecoDeVenda(user)) {
+      const cliente = dto.clientPrice ?? dto.price;
+      if (!cliente) {
+        throw new BadRequestException({
+          code: "CLIENT_PRICE_REQUIRED",
+          message: "Informe o preço do cliente.",
+        });
+      }
+      return { venda: cliente, cliente };
+    }
+    if (!dto.price) {
+      throw new BadRequestException({
+        code: "SALE_PRICE_REQUIRED",
+        message: "Informe o preço de venda.",
+      });
+    }
+    return { venda: dto.price, cliente: dto.clientPrice ?? dto.price };
+  }
+
+  /**
+   * Os dois preços numa edição. Funcionário: só muda o do cliente; o de venda acompanha só enquanto o
+   * carro espera o dono publicar (é o provisório). Dono: muda os dois (o que vier).
+   */
+  private precosDaEdicao(
+    user: SafeUser,
+    dto: { price?: number; clientPrice?: number },
+    atual: { price: number; clientPrice: number | null; listing: { status: string } | null },
+  ): { venda: number; cliente: number } {
+    if (!this.cuidaDoPrecoDeVenda(user)) {
+      const cliente = dto.clientPrice ?? dto.price ?? atual.clientPrice ?? atual.price;
+      const aguardando = atual.listing?.status === "PENDING";
+      return { venda: aguardando ? cliente : atual.price, cliente };
+    }
+    return {
+      venda: dto.price ?? atual.price,
+      cliente: dto.clientPrice ?? atual.clientPrice ?? dto.price ?? atual.price,
+    };
+  }
+
   private async assertCanSell(storeId: string): Promise<void> {
     const store = await this.prisma.store.findUnique({
       where: { id: storeId },
@@ -80,6 +134,7 @@ export class VehiclesService {
       });
     }
     await this.assertCanSell(user.storeId);
+    const precos = this.precosDoCadastro(user, dto);
 
     if (!photos || photos.length === 0) {
       throw new BadRequestException({
@@ -132,7 +187,8 @@ export class VehiclesService {
           colorHex: dto.colorHex,
           plate: dto.plate ?? null,
           category: dto.category,
-          price: dto.price,
+          price: precos.venda,
+          clientPrice: precos.cliente,
           fipe: dto.fipe,
           city: dto.city,
           state: dto.state,
@@ -197,6 +253,8 @@ export class VehiclesService {
    * os da mesma loja). Inclui status do listing e foto de capa.
    */
   async list(user: SafeUser) {
+    // Só o dono da loja vê o preço de venda; o funcionário recebe só o do cliente (09/12/2026).
+    const vePrecoDeVenda = this.cuidaDoPrecoDeVenda(user);
     if (!user.storeId) {
       throw new ForbiddenException({
         code: "NO_STORE",
@@ -231,7 +289,8 @@ export class VehiclesService {
         yearModel: v.yearModel,
         km: v.km,
         color: v.color,
-        price: v.price,
+        price: vePrecoDeVenda ? v.price : null,
+        clientPrice: v.clientPrice ?? null,
         fipe: v.fipe,
         city: v.city,
         state: v.state,
@@ -252,7 +311,7 @@ export class VehiclesService {
   /**
    * Aprova um veículo PENDING → ACTIVE. Só o lojista (dono) da loja pode.
    */
-  async approve(user: SafeUser, vehicleId: string) {
+  async approve(user: SafeUser, vehicleId: string, dto: { price: number }) {
     if (user.role !== "lojista" && user.role !== "admin") {
       throw new ForbiddenException({
         code: "NOT_ALLOWED",
@@ -292,7 +351,7 @@ export class VehiclesService {
     const now = new Date();
     const publishedAt = vehicle.listing.publishedAt ?? now;
     const rankingScore = computeRankingScore({
-      price: vehicle.price,
+      price: dto.price,
       fipe: vehicle.fipe,
       views: vehicle.listing.views,
       favorites: vehicle.listing.favorites,
@@ -302,6 +361,11 @@ export class VehiclesService {
       km: vehicle.km,
       publishedAt,
       now,
+    });
+    // O preço que veio do funcionário é o do cliente; o de venda (o que o comprador vê) é este (09/12/2026).
+    await this.prisma.vehicle.update({
+      where: { id: vehicle.id },
+      data: { price: dto.price, clientPrice: vehicle.clientPrice ?? vehicle.price },
     });
     const updated = await this.prisma.listing.update({
       where: { id: vehicle.listing.id },
@@ -362,7 +426,9 @@ export class VehiclesService {
       colorHex: v.colorHex,
       plate: v.plate,
       category: v.category,
-      price: v.price,
+      // só o dono da loja recebe o preço de venda (09/12/2026)
+      price: this.cuidaDoPrecoDeVenda(user) ? v.price : null,
+      clientPrice: v.clientPrice ?? null,
       fipe: v.fipe,
       city: v.city,
       state: v.state,
@@ -458,6 +524,7 @@ export class VehiclesService {
       });
     }
 
+    const precos = this.precosDaEdicao(user, dto, existing);
     const now = new Date();
     const updated = await this.prisma.vehicle.update({
       where: { id: existing.id },
@@ -474,7 +541,8 @@ export class VehiclesService {
         colorHex: dto.colorHex,
         plate: dto.plate ?? null,
         category: dto.category,
-        price: dto.price,
+        price: precos.venda,
+        clientPrice: precos.cliente,
         fipe: dto.fipe,
         city: dto.city,
         state: dto.state,

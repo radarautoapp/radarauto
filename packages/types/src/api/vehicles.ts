@@ -20,7 +20,10 @@ export interface VehicleListItem {
   yearModel: number;
   km: number;
   color: string;
-  price: number; // centavos
+  /** Preço de venda (centavos): o que o comprador vê. null pro funcionário — só o dono da loja vê (09/12/2026). */
+  price: number | null;
+  /** Preço do cliente (centavos): o que o dono do carro pede. O comprador nunca vê. */
+  clientPrice: number | null;
   fipe: number; // centavos
   city: string;
   state: string;
@@ -42,6 +45,11 @@ export interface VehicleListItem {
 
 export interface ListVehiclesResponse {
   vehicles: VehicleListItem[];
+}
+
+/** Publicar o carro do funcionário: o dono define o preço de venda (centavos). */
+export interface ApproveVehicleRequest {
+  price: number;
 }
 
 export interface ApproveVehicleResponse {

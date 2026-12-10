@@ -30,9 +30,10 @@ import { useAuthStore } from "@/stores/auth.store";
 
 import { vehiclesApi } from "../cadastrar-veiculo/_wizard/vehicles-api";
 import { CardVendedor } from "./_components/CardVendedor";
-import { VitrineLoja, type FiltroSituacao } from "./_components/VitrineLoja";
+import { JanelaPublicar } from "./_components/JanelaPublicar";
+import { VitrineLoja } from "./_components/VitrineLoja";
 
-type StatusFilter = "all" | FiltroSituacao;
+type StatusFilter = "all" | "ACTIVE" | "PENDING" | "INACTIVE" | "SOLD";
 
 const FILTERS: { key: StatusFilter; label: string }[] = [
   { key: "all", label: "Todos" },
@@ -70,6 +71,8 @@ export default function MeusVeiculosPage(): JSX.Element {
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<VehicleListItem | null>(null);
+  // carro do funcionário que o dono vai publicar (a janela pede o preço de venda — 10/12/2026)
+  const [publicar, setPublicar] = useState<VehicleListItem | null>(null);
 
   const load = useCallback(async (opts?: { silent?: boolean }): Promise<void> => {
     if (!opts?.silent) setLoading(true);
@@ -88,12 +91,14 @@ export default function MeusVeiculosPage(): JSX.Element {
     void load();
   }, [load]);
 
-  const onApprove = async (id: string): Promise<void> => {
-    setApprovingId(id);
+  const onPublicar = async (v: VehicleListItem, precoDeVenda: number): Promise<void> => {
+    setApprovingId(v.id);
     try {
-      await vehiclesApi.approve(id);
+      await vehiclesApi.approve(v.id, precoDeVenda);
+      setPublicar(null);
       await load({ silent: true });
     } catch (err) {
+      setPublicar(null);
       setError(toFriendlyError(err));
     } finally {
       setApprovingId(null);
@@ -165,13 +170,6 @@ export default function MeusVeiculosPage(): JSX.Element {
   };
 
   // Os atalhos da vitrine filtram a grade e levam até ela.
-  const filtrarPelaVitrine = (f: FiltroSituacao): void => {
-    setFilter(f);
-    setBusca("");
-    document
-      .getElementById("seus-anuncios")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
 
   return (
     <div className="mv">
@@ -225,12 +223,7 @@ export default function MeusVeiculosPage(): JSX.Element {
         />
       ) : (
         <>
-          <VitrineLoja
-            veiculos={vehicles}
-            podeAprovar={canApprove}
-            onFiltrar={filtrarPelaVitrine}
-            linkVisitas="/app/interessados"
-          />
+          <VitrineLoja veiculos={vehicles} linkVisitas="/app/interessados" />
 
           <div className="mv-secao" id="seus-anuncios">
             <h2 className="pn-h2">Seus anúncios</h2>
@@ -273,18 +266,28 @@ export default function MeusVeiculosPage(): JSX.Element {
                   canApprove={canApprove}
                   approving={approvingId === v.id}
                   busy={busyId === v.id}
-                  onApprove={() => void onApprove(v.id)}
+                  onApprove={() => setPublicar(v)}
                   onEdit={() => onEdit(v.id)}
                   onTogglePause={() => void onTogglePause(v)}
                   onToggleSold={() => void onToggleSold(v)}
                   onDelete={() => setDeleteTarget(v)}
                   loja={nomeDaLoja}
+                  abreAnuncio={user?.role === "lojista"}
                 />
               ))}
             </div>
           )}
         </>
       )}
+
+      <JanelaPublicar
+        carro={publicar}
+        publicando={!!publicar && approvingId === publicar.id}
+        onPublicar={(preco) => {
+          if (publicar) void onPublicar(publicar, preco);
+        }}
+        onFechar={() => setPublicar(null)}
+      />
 
       <ConfirmModal
         open={!!deleteTarget}

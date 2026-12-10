@@ -306,9 +306,14 @@ export class CatalogService {
   }
 
   async detail(user: SafeUser, id: string): Promise<VehicleDetailResponse> {
-    garantirQueCompra(user);
+    // O dono da loja abre o próprio anúncio "como o comprador vê" (09/12/2026), em qualquer situação
+    // (no ar, aguardando, pausado, vendido), sem contar visualização, sem parecidos e sem virar
+    // interessado. Carro de outra loja continua fora (loja só vende). O funcionário não abre: só o dono
+    // vê o preço de venda.
+    const souDono = user.role === "lojista" && !!user.storeId;
+    if (!souDono) garantirQueCompra(user);
     const v = await this.prisma.vehicle.findFirst({
-      where: { id, ...NA_VITRINE },
+      where: souDono ? { id, storeId: user.storeId!, deletedAt: null } : { id, ...NA_VITRINE },
       select: {
         id: true,
         brand: true,
@@ -363,35 +368,39 @@ export class CatalogService {
 
     // Incrementa views (best-effort: falha não derruba a página). Esperado, não solto: na Vercel a gravação
     // solta congelava junto com a cópia da API e travava a ligação com o banco (09/12/2026).
-    await this.prisma.listing
-      .update({ where: { vehicleId: id }, data: { views: { increment: 1 } } })
-      .catch(() => undefined);
+    if (!souDono) {
+      await this.prisma.listing
+        .update({ where: { vehicleId: id }, data: { views: { increment: 1 } } })
+        .catch(() => undefined);
+    }
 
     // Galeria: FREE recebe só as primeiras N fotos; premium recebe todas.
     const photoCount = v.photos.length;
     const photos = premium ? v.photos : v.photos.slice(0, FREE_PHOTO_LIMIT);
 
     // Similares: outros da vitrine, ordenados por maior desconto (diff asc).
-    const similarRows = await this.prisma.vehicle.findMany({
-      where: {
-        id: { not: id },
-        ...NA_VITRINE,
-      },
-      select: {
-        id: true,
-        brand: true,
-        model: true,
-        version: true,
-        year: true,
-        km: true,
-        price: true,
-        fipe: true,
-        city: true,
-        state: true,
-        photos: true,
-      },
-      take: 24,
-    });
+    const similarRows = souDono
+      ? []
+      : await this.prisma.vehicle.findMany({
+          where: {
+            id: { not: id },
+            ...NA_VITRINE,
+          },
+          select: {
+            id: true,
+            brand: true,
+            model: true,
+            version: true,
+            year: true,
+            km: true,
+            price: true,
+            fipe: true,
+            city: true,
+            state: true,
+            photos: true,
+          },
+          take: 24,
+        });
 
     const similarFull = similarRows
       .map((s) => ({
@@ -458,6 +467,7 @@ export class CatalogService {
       obs: v.obs,
       delivery: v.delivery,
       status: v.listing?.status ?? "ACTIVE",
+      souDono,
       photos,
       photoCount,
       premium,

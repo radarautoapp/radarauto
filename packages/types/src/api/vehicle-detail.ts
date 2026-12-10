@@ -90,6 +90,8 @@ export interface VehicleDetail {
   insights: VehicleInsights | null;
 
   similar: SimilarVehicle[];
+  /** O dono da loja vendo o próprio anúncio "como o comprador vê" (sem lead nem visualização). */
+  souDono?: boolean;
 }
 
 export interface VehicleDetailResponse {

@@ -261,16 +261,48 @@ describe("CatalogService — loja só vende (09/12/2026)", () => {
     service = new CatalogService(prisma as never);
   });
 
-  it.each(["lojista", "funcionario"])("%s não abre o Radar nem a página do carro", async (role) => {
+  it.each(["lojista", "funcionario"])("%s não abre o Radar", async (role) => {
     const loja = { id: "u-loja", plan: "free", role, storeId: "s1" } as never;
 
     await expect(service.list(loja, {} as never)).rejects.toMatchObject({
       response: { code: "STORE_DOES_NOT_BUY" },
     });
-    await expect(service.detail(loja, "v1")).rejects.toMatchObject({
+    expect(prisma.vehicle.findMany).not.toHaveBeenCalled();
+  });
+
+  it("funcionário não abre a página do carro (só o dono vê o preço de venda)", async () => {
+    const funcionario = { id: "u-func", plan: "free", role: "funcionario", storeId: "s1" } as never;
+
+    await expect(service.detail(funcionario, "v1")).rejects.toMatchObject({
       response: { code: "STORE_DOES_NOT_BUY" },
     });
-    expect(prisma.vehicle.findMany).not.toHaveBeenCalled();
     expect(prisma.vehicle.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("o dono abre o próprio anúncio em qualquer situação, sem visualização nem parecidos", async () => {
+    const dono = { id: "u-dono", plan: "free", role: "lojista", storeId: "s1" } as never;
+    prisma.vehicle.findFirst.mockResolvedValue(
+      vehicleRow({ listing: { status: "PENDING", rankingScore: 0, views: 0 } }),
+    );
+
+    const { vehicle } = await service.detail(dono, "v-1");
+
+    expect(prisma.vehicle.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "v-1", storeId: "s1", deletedAt: null } }),
+    );
+    expect(vehicle.souDono).toBe(true);
+    expect(vehicle.status).toBe("PENDING");
+    expect(vehicle.similar).toEqual([]);
+    expect(prisma.listing.update).not.toHaveBeenCalled(); // não conta visualização
+    expect(prisma.vehicle.findMany).not.toHaveBeenCalled(); // não busca parecidos
+  });
+
+  it("o dono não abre carro de outra loja", async () => {
+    const dono = { id: "u-dono", plan: "free", role: "lojista", storeId: "s1" } as never;
+    prisma.vehicle.findFirst.mockResolvedValue(null); // a busca já filtra pela loja dele
+
+    await expect(service.detail(dono, "v-de-outra-loja")).rejects.toMatchObject({
+      response: { code: "VEHICLE_NOT_FOUND" },
+    });
   });
 });

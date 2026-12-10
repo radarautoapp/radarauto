@@ -152,3 +152,30 @@ describe("LeadsService.track — só o revendedor vira interessado (loja só ven
     expect(prisma.listing.findFirst).toHaveBeenCalled();
   });
 });
+
+describe("LeadsService — preço do carro na lista de interessados (10/12/2026)", () => {
+  it("o funcionário recebe o preço do cliente; o dono, o de venda", async () => {
+    const prisma = createLeadsPrismaMock();
+    prisma.user.findFirst.mockResolvedValue({ plan: "premium" });
+    prisma.vehicle.findMany.mockResolvedValue([
+      {
+        id: "v-1",
+        brand: "Volkswagen",
+        model: "Polo",
+        version: "1.0 TSI",
+        year: 2023,
+        photos: [],
+        price: 6_890_000,
+        clientPrice: 6_000_000,
+        listing: { id: "l-1", leads: [] },
+      },
+    ]);
+    const service = new LeadsService(prisma as never);
+
+    const doFuncionario = await service.listForStore(funcionarioPremiumStore);
+    const doDono = await service.listForStore(lojistaPremiumStore);
+
+    expect(doFuncionario.items[0]?.price).toBe(6_000_000);
+    expect(doDono.items[0]?.price).toBe(6_890_000);
+  });
+});

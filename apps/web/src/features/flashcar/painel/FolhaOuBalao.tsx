@@ -21,8 +21,18 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { createPortal } from "react-dom";
 
 const CELULAR = "(max-width: 900px)";
-const FOCAVEL = "a[href], button:not([disabled])";
-const ITEM = ".pn-folha-corpo a[href], .pn-folha-corpo button:not([disabled])";
+// campo de formulário entra (a janela de publicar abre já no preço de venda — 10/12/2026)
+const FOCAVEL =
+  "input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], button:not([disabled])";
+const ITEM = [
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "a[href]",
+  "button:not([disabled])",
+]
+  .map((s) => `.pn-folha-corpo ${s}`)
+  .join(", ");
 
 /** true no celular (até 900 px), que é quando o painel troca o menu de ícones pela barra de baixo. */
 export function useEhCelular(): boolean {
