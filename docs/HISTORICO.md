@@ -172,3 +172,13 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - Conferido com a API de verdade no banco de teste local: freteiro cadastrado na Loja, os carros da loja com entrega, a janela da entrega
   com o WhatsApp e a mensagem, o filtro SC/Blumenau guardado depois de sair e voltar, e os passos do cadastro terminando nas fotos.
   Testes: 26 suítes / 241 (novos: `stores.fretes.spec`, entrega em `catalog.service.spec`).
+
+## 10/12/2026 (fim da tarde) — Página "Carros da loja"
+
+- O lote 2 (freteiro, entrega automática, filtro de estado, cadastro novo) foi publicado: c433981, com a migração
+  `20261210150000_fretes_da_loja` aplicada no Supabase (RLS ligado, como as outras tabelas).
+- "Carros da loja" (estava "em breve"): 3 versões no quadro (A · Faixa preta, B · Capa vermelha, C · Loja ao lado, com celular);
+  ele escolheu a A. Feita em `/app/catalogo/loja/[id]` com a API nova (`GET /catalog/lojas/:id` e `?loja=` no catálogo).
+- Ajuste no caminho: em 1280 de largura o "desde 2019" do cartão cortava — o cartão virou metade/metade e o número quebra em vez de cortar.
+- Conferido na prévia com a API de verdade: o botão da página do carro abre a loja; o cartão, os carros, a janela do freteiro e o WhatsApp
+  da loja; no celular o cartão empilha sem vazar. Testes: 245 (novos: a loja pública em `catalog.service.spec`).

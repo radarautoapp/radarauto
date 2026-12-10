@@ -148,6 +148,8 @@ export const ROLE_META: Record<
  */
 export const SUB_ROUTES: { prefix: string; parentId: string; title: string }[] = [
   { prefix: "/app/cadastrar-veiculo", parentId: "mine", title: "Cadastrar veículo" },
+  // a página da loja (Carros da loja) vem antes: o find() pega o primeiro prefixo que bate
+  { prefix: "/app/catalogo/loja", parentId: "vehicles", title: "Loja" },
   { prefix: "/app/catalogo", parentId: "vehicles", title: "Carro" },
   // Fora do menu, mas o "Desbloquear" dos cards trancados do Radar ainda leva pra cá.
   { prefix: "/app/planos", parentId: "vehicles", title: "Planos" },

@@ -341,3 +341,73 @@ describe("CatalogService — entrega pelo freteiro da loja (10/12/2026)", () => 
     expect(where).toContain('"services":{"some":{"kind":"FRETE","deletedAt":null}}');
   });
 });
+
+describe("CatalogService — página Carros da loja (10/12/2026)", () => {
+  const comprador = { id: "u-c", plan: "free", role: "revendedor", storeId: null } as never;
+  const lojaRow = {
+    id: "store-1",
+    name: "Flash Car Blumenau",
+    initials: "FB",
+    city: "Blumenau",
+    state: "SC",
+    since: 2020,
+    rating: 4.8,
+    reviews: 120,
+    verified: true,
+    logoUrl: null,
+    whatsapp: "47999990000",
+    services: [{ name: "Frete do Zé", whatsapp: "47988887777" }],
+  };
+  function servico() {
+    const prisma = {
+      store: { findFirst: jest.fn().mockResolvedValue(lojaRow) },
+      vehicle: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn(),
+        count: jest.fn().mockResolvedValue(12),
+      },
+      listing: { update: jest.fn() },
+    };
+    return { prisma, service: new CatalogService(prisma as never) };
+  }
+
+  it("o comprador vê a loja liberada, com freteiros e quantos carros no ar", async () => {
+    const { prisma, service } = servico();
+    const { loja } = await service.loja(comprador, "store-1");
+    expect(prisma.store.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "store-1", sellingStatus: "APPROVED", deletedAt: null },
+      }),
+    );
+    expect(loja).toMatchObject({
+      name: "Flash Car Blumenau",
+      whatsapp: "47999990000",
+      delivery: true,
+      fretes: [{ name: "Frete do Zé", whatsapp: "47988887777" }],
+      carrosNoAr: 12,
+    });
+  });
+
+  it("loja fora do ar (ou que não existe) dá 404", async () => {
+    const { prisma, service } = servico();
+    prisma.store.findFirst.mockResolvedValue(null);
+    await expect(service.loja(comprador, "x")).rejects.toMatchObject({
+      response: { code: "STORE_NOT_FOUND" },
+    });
+  });
+
+  it("loja não compra: o lojista não abre a página de outra loja", async () => {
+    const { service } = servico();
+    const lojista = { id: "u-l", plan: "free", role: "lojista", storeId: "store-9" } as never;
+    await expect(service.loja(lojista, "store-1")).rejects.toMatchObject({
+      response: { code: "STORE_DOES_NOT_BUY" },
+    });
+  });
+
+  it("a lista filtra pela loja com ?loja=", async () => {
+    const { prisma, service } = servico();
+    await service.list(comprador, { loja: "store-1" } as never);
+    const where = JSON.stringify(prisma.vehicle.findMany.mock.calls[0]?.[0]?.where);
+    expect(where).toContain('"storeId":"store-1"');
+  });
+});

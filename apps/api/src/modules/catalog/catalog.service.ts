@@ -22,6 +22,7 @@ import type {
   CatalogItem,
   CatalogResponse,
   CatalogSort,
+  LojaPublicaResponse,
   SimilarVehicle,
   VehicleDetail,
   VehicleDetailResponse,
@@ -200,6 +201,7 @@ export class CatalogService {
     if (query.state) and.push({ state: { equals: query.state, mode: "insensitive" } });
     if (query.fuel) and.push({ fuel: { equals: query.fuel, mode: "insensitive" } });
     if (query.color) and.push({ color: { equals: query.color, mode: "insensitive" } });
+    if (query.loja) and.push({ storeId: query.loja });
     if (query.delivery === true) and.push({ store: { services: { some: FRETE_ATIVO } } });
     if (query.delivery === false) and.push({ store: { services: { none: FRETE_ATIVO } } });
     if (query.priceMin !== undefined) and.push({ price: { gte: query.priceMin } });
@@ -328,6 +330,63 @@ export class CatalogService {
       city: v.city,
       state: v.state,
       coverPhoto: v.photos[0] ?? null,
+    };
+  }
+
+  /**
+   * A loja como o comprador vê (página "Carros da loja", 10/12/2026, desenho "A · Faixa preta"): nome,
+   * selos, avaliação, desde quando, quantos carros no ar, o WhatsApp e os freteiros. Só loja liberada
+   * pra vender; o contato segue a mesma regra do contato da página do carro (temAcessoCompleto). Os
+   * carros vêm do list() com ?loja=<id>.
+   */
+  async loja(user: SafeUser, storeId: string): Promise<LojaPublicaResponse> {
+    garantirQueCompra(user);
+    const premium = temAcessoCompleto(user.plan);
+    const s = await this.prisma.store.findFirst({
+      where: { id: storeId, sellingStatus: "APPROVED", deletedAt: null },
+      select: {
+        id: true,
+        name: true,
+        initials: true,
+        city: true,
+        state: true,
+        since: true,
+        rating: true,
+        reviews: true,
+        verified: true,
+        logoUrl: true,
+        whatsapp: true,
+        services: {
+          where: FRETE_ATIVO,
+          select: { name: true, whatsapp: true },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+    });
+    if (!s) {
+      throw new NotFoundException({
+        code: "STORE_NOT_FOUND",
+        message: "Loja não encontrada ou fora do ar.",
+      });
+    }
+    const carrosNoAr = await this.prisma.vehicle.count({ where: { storeId: s.id, ...NA_VITRINE } });
+    return {
+      loja: {
+        id: s.id,
+        name: s.name,
+        initials: s.initials,
+        city: s.city,
+        state: s.state,
+        since: s.since,
+        rating: s.rating,
+        reviews: s.reviews,
+        verified: s.verified,
+        logoUrl: s.logoUrl,
+        whatsapp: premium ? (s.whatsapp ?? null) : null,
+        delivery: s.services.length > 0,
+        fretes: premium ? s.services.map((f) => ({ name: f.name, whatsapp: f.whatsapp })) : [],
+        carrosNoAr,
+      },
     };
   }
 

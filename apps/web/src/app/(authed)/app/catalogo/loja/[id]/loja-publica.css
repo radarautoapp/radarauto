@@ -1,0 +1,283 @@
+/* Carros da loja (/app/catalogo/loja/[id]) — desenho "A · Faixa preta" (10/12/2026). Classes cl-*;
+   os cards e a grade são os do Radar (pv-*, rd-grade). */
+.fc-painel .cl {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.fc-painel .cl-barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fc-painel .cl-barra-fim {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fc-painel .cl-voltar {
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 20px 0 14px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fc-painel .cl-voltar:hover {
+  border-color: var(--fc-tinta);
+  background: var(--fc-areia);
+}
+
+/* o cartão preto deitado */
+.fc-painel .cl-loja {
+  box-sizing: border-box;
+  padding: 28px;
+  border-radius: 28px;
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  display: grid;
+  /* metade e metade: em 1280 os três números ainda cabem inteiros */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px 32px;
+}
+.fc-painel .cl-loja.cl-esqueleto {
+  min-height: 202px;
+  opacity: 0.85;
+}
+.fc-painel .cl-loja-esq {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fc-painel .cl-loja-dir {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fc-painel .cl-loja-id {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.fc-painel .cl-avatar {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+  font-size: 22px;
+  font-weight: 800;
+  font-style: italic;
+}
+.fc-painel .cl-loja-nome {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fc-painel .cl-nome {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 36px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.fc-painel .cl-cidade {
+  font-size: 14px;
+  color: #c9c9ce;
+}
+.fc-painel .cl-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fc-painel .cl-selo {
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #1e1e22;
+  color: var(--fc-branco);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.fc-painel .cl-selo.verde {
+  background: rgba(127, 217, 87, 0.14);
+  color: #7fd957;
+}
+.fc-painel .cl-selo-botao {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fc-painel .cl-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.fc-painel .cl-tile {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #1e1e22;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fc-painel .cl-tile-rot {
+  font-size: 12px;
+  font-weight: 700;
+  color: #c9c9ce;
+}
+.fc-painel .cl-tile-valor {
+  /* sem "…": se apertar, quebra em duas linhas */
+  overflow-wrap: anywhere;
+  font-size: 22px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1.1;
+  color: var(--fc-amarelo);
+}
+.fc-painel .cl-wa {
+  height: 58px;
+  box-sizing: border-box;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.fc-painel .cl-wa:hover {
+  filter: brightness(1.05);
+}
+
+/* os carros */
+.fc-painel .cl-secao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.fc-painel .cl-titulo {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 30px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.02em;
+}
+.fc-painel .cl-conta {
+  height: 28px;
+  min-width: 28px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-style: normal;
+}
+.fc-painel .cl-vazio {
+  margin: 0;
+  padding: 32px;
+  border-radius: 24px;
+  background: var(--fc-branco);
+  text-align: center;
+  font-weight: 700;
+  color: #6b6b6b;
+}
+.fc-painel .cl-mais {
+  display: flex;
+  justify-content: center;
+}
+.fc-painel .cl-mais-botao {
+  height: 52px;
+  padding: 0 28px;
+  border: 2px solid var(--fc-tinta);
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fc-painel .cl-mais-botao:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (max-width: 900px) {
+  .fc-painel .cl {
+    gap: 16px;
+  }
+  .fc-painel .cl-voltar {
+    height: 44px;
+  }
+  .fc-painel .cl-loja {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px;
+    border-radius: 24px;
+    gap: 16px;
+  }
+  .fc-painel .cl-avatar {
+    width: 56px;
+    height: 56px;
+    font-size: 20px;
+  }
+  .fc-painel .cl-nome {
+    font-size: 26px;
+  }
+  .fc-painel .cl-tile {
+    padding: 10px;
+  }
+  .fc-painel .cl-tile-valor {
+    font-size: 17px;
+  }
+  .fc-painel .cl-wa {
+    height: 52px;
+    font-size: 16px;
+  }
+  .fc-painel .cl-titulo {
+    font-size: 24px;
+  }
+}

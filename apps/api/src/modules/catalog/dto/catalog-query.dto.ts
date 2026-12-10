@@ -31,6 +31,11 @@ export class CatalogQueryDto {
   @IsString()
   q?: string;
 
+  /** Só os carros dessa loja (id da loja) — a página "Carros da loja" (10/12/2026). */
+  @IsOptional()
+  @IsString()
+  loja?: string;
+
   @IsOptional()
   @IsString()
   brand?: string;

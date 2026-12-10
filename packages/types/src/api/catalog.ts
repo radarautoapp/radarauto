@@ -11,6 +11,8 @@ export type CatalogSort = "relevance" | "price_asc" | "price_desc" | "recent";
 /** Filtros aceitos pelo catálogo. Todos opcionais. */
 export interface CatalogFilters {
   q?: string;
+  /** Só os carros dessa loja (id) — página "Carros da loja". */
+  loja?: string;
   brand?: string;
   category?: string;
   city?: string;
@@ -97,4 +99,28 @@ export interface CatalogResponse {
   };
   /** Oportunidades (15%+ abaixo da FIPE), top por desconto. Independe da página. */
   opportunities: CatalogItem[];
+}
+
+/** A loja como o comprador vê (página "Carros da loja", 10/12/2026). */
+export interface LojaPublica {
+  id: string;
+  name: string;
+  initials: string;
+  city: string;
+  state: string;
+  since: number;
+  rating: number;
+  reviews: number;
+  verified: boolean;
+  logoUrl: string | null;
+  /** WhatsApp da loja (só com acesso completo; com a cobrança desligada, todo mundo). */
+  whatsapp: string | null;
+  /** Tem freteiro: "Entrega disponível". */
+  delivery: boolean;
+  fretes: { name: string; whatsapp: string }[];
+  carrosNoAr: number;
+}
+
+export interface LojaPublicaResponse {
+  loja: LojaPublica;
 }

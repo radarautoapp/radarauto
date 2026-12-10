@@ -34,7 +34,7 @@ import { CatalogCard } from "../_components/CatalogCard";
 import { catalogApi } from "../_lib/catalog-api";
 import { BotaoContato, CartaoFechar } from "./_components/CartaoFechar";
 import { GaleriaCarro } from "./_components/GaleriaCarro";
-import { JanelaEntrega } from "./_components/JanelaEntrega";
+import { JanelaEntrega } from "../_components/JanelaEntrega";
 import "./carro.css";
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
@@ -318,7 +318,13 @@ export default function VehicleDetailPage() {
         </span>
       </div>
 
-      <JanelaEntrega carro={v} aberta={entregaAberta} onFechar={() => setEntregaAberta(false)} />
+      <JanelaEntrega
+        fretes={v.fretes ?? []}
+        loja={v.storeName}
+        carro={`${v.brand} ${v.model} ${v.year}`}
+        aberta={entregaAberta}
+        onFechar={() => setEntregaAberta(false)}
+      />
 
       {v.souDono && (
         <p className="cv-dono">
@@ -349,7 +355,7 @@ export default function VehicleDetailPage() {
         <CartaoFechar
           onEntrega={() => setEntregaAberta(true)}
           {...contato}
-          onCarrosDaLoja={() => avisar("Os carros da loja abrem em breve.")}
+          onCarrosDaLoja={() => router.push(`/app/catalogo/loja/${v.storeId}`)}
         />
       </div>
 

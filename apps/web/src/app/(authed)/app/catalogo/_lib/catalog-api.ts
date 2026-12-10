@@ -5,7 +5,12 @@
  * GET /catalog. detail() busca um veículo por id (GET /catalog/:id).
  * Usa apiFetch (JSON autenticado).
  */
-import type { CatalogQuery, CatalogResponse, VehicleDetailResponse } from "@radar/types";
+import type {
+  CatalogQuery,
+  CatalogResponse,
+  LojaPublicaResponse,
+  VehicleDetailResponse,
+} from "@radar/types";
 
 import { apiFetch } from "@/lib/api";
 
@@ -17,6 +22,7 @@ function buildQueryString(query: CatalogQuery): string {
   };
 
   add("q", query.q);
+  add("loja", query.loja);
   add("brand", query.brand);
   add("category", query.category);
   add("city", query.city);
@@ -48,6 +54,12 @@ export const catalogApi = {
     });
   },
 
+  /** A loja como o comprador vê (página Carros da loja). Os carros: list({ loja: id }). */
+  loja(id: string): Promise<LojaPublicaResponse> {
+    return apiFetch<LojaPublicaResponse>(`/catalog/lojas/${encodeURIComponent(id)}`, {
+      method: "GET",
+    });
+  },
   detail(id: string): Promise<VehicleDetailResponse> {
     return apiFetch<VehicleDetailResponse>(`/catalog/${id}`, { method: "GET" });
   },

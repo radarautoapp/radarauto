@@ -8,8 +8,8 @@
  *   papel) e o cartão mostra só a loja.
  * Regras importantes: o contato é do plano premium — sem ele o backend nem manda o vendedor
  *   (seller = null): o cartão mostra o nome público da loja, o cadeado e "Desbloquear". O clique
- *   no WhatsApp registra o lead (onWhatsApp) como antes. "Carros da loja" ainda não existe no
- *   sistema (o catálogo não filtra por loja): avisa que abre em breve.
+ *   no WhatsApp registra o lead (onWhatsApp) como antes. "Carros da loja" abre a página da loja
+ *   (/app/catalogo/loja/<id>, 10/12/2026).
  * A11y: WhatsApp é link real (abre em nova aba); os outros são botões.
  */
 "use client";

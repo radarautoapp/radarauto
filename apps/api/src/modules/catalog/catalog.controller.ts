@@ -3,12 +3,13 @@
  *
  * GET /catalog     — vitrine pública de veículos (filtros/sort/paginação).
  * GET /catalog/:id — detalhe de um veículo (dados condicionados ao plano).
+ * GET /catalog/lojas/:id — a loja como o comprador vê (os carros: GET /catalog?loja=<id>).
  *
  * Autenticado (qualquer role logado pode navegar o catálogo).
  */
 import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
 
-import type { CatalogResponse, VehicleDetailResponse } from "@radar/types";
+import type { CatalogResponse, LojaPublicaResponse, VehicleDetailResponse } from "@radar/types";
 
 import { SafeUser } from "../auth/auth.service";
 
@@ -26,6 +27,12 @@ export class CatalogController {
   @Get()
   list(@CurrentUser() user: SafeUser, @Query() query: CatalogQueryDto): Promise<CatalogResponse> {
     return this.catalog.list(user, query);
+  }
+
+  /** A loja como o comprador vê (página "Carros da loja", 10/12/2026). */
+  @Get("lojas/:id")
+  loja(@CurrentUser() user: SafeUser, @Param("id") id: string): Promise<LojaPublicaResponse> {
+    return this.catalog.loja(user, id);
   }
 
   @Public()
