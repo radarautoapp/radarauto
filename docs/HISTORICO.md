@@ -313,3 +313,6 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - Publicado com o OK dele ("Pode publicar"), junto com as várias unidades. Antes, a migração
   `20261211170000_varias_unidades` foi aplicada no Supabase pelo SQL Editor (2 vínculos criados, um por pessoa de loja;
   checksum registrado no `_prisma_migrations`; RLS segue em todas as tabelas).
+- No ar: 439bc19. Conferido: a API nova respondeu em ~50 s (`/auth/unidades` e o aceite do convite existem e pedem login) e
+  o site novo em ~3 min. Depois do deploy, o passo de segurança do banco (de novo só o INSERT dos vínculos) não achou ninguém
+  sem vínculo: 2 vínculos para 2 pessoas de loja.
