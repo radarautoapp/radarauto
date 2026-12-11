@@ -286,9 +286,11 @@ export default function EquipePage(): JSX.Element {
                   key={p.id}
                   tipo="convite"
                   loja={loja}
-                  nome={p.email.split("@")[0] ?? p.email}
+                  // quem já tem conta (gestor de outra unidade, 11/12/2026) aparece com o nome; quem é novo
+                  // tem o começo do e-mail no lugar do nome até aceitar
+                  nome={p.name || (p.email.split("@")[0] ?? p.email)}
                   email={p.email}
-                  iniciais={p.email.slice(0, 2).toUpperCase()}
+                  iniciais={iniciaisDe(p.name || p.email)}
                   selo={
                     <span className="eq-selo-convite">
                       {p.role === "gestor" ? "Convite de gestor" : "Convite enviado"}
@@ -375,7 +377,7 @@ export default function EquipePage(): JSX.Element {
         description={
           remocao?.tipo === "cancelar"
             ? "O convite será invalidado. Você pode convidar essa pessoa novamente depois."
-            : "A pessoa perde o acesso na hora e as sessões abertas são encerradas. Essa ação não pode ser desfeita."
+            : "A pessoa perde o acesso a esta unidade na hora. Se ela estiver em outras unidades, continua nelas."
         }
         confirmLabel={remocao?.tipo === "cancelar" ? "Cancelar convite" : "Remover da equipe"}
         confirmVariant="danger"

@@ -76,6 +76,15 @@ export const MESSAGES: Record<string, string> = {
   // ===== Loja =====
   STORE_NOT_FOUND: "Loja não encontrada.",
   STORE_ACCESS_DENIED: "Apenas o lojista pode gerenciar a loja.",
+  // Várias unidades (11/12/2026)
+  ALREADY_IN_TEAM: "Essa pessoa já está na equipe desta unidade.",
+  ACCOUNT_ONLY_AS_MANAGER: "Essa pessoa já tem conta: dá pra convidar só como gestor.",
+  UNIT_NOT_FOUND: "Você não está mais nessa unidade.",
+  INVITE_NEEDS_LOGIN: "Você já tem conta: entre com ela pra aceitar o convite.",
+  INVITE_OTHER_ACCOUNT: "Esse convite é de outro e-mail. Entre com o e-mail do convite.",
+  INVITE_OTHER_EMAIL: "Esse convite é de outro e-mail. Entre com o e-mail do convite.",
+  NOT_A_STORE_OWNER: "Só dono ou gestor pode abrir outra unidade com a mesma conta.",
+  NEGOTIATOR_ONE_UNIT: "Quem está em mais de uma unidade não pode ser negociador.",
 
   // ===== Genéricos do backend =====
   FORBIDDEN: "Você não tem permissão pra essa ação.",

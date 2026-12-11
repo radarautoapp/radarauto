@@ -14,10 +14,10 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-import { LogOut } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { ConfirmModal } from "@radar/ui";
-
+import { openSans } from "@/features/flashcar/fonte";
+import { JanelaConfirmar } from "@/features/flashcar/painel/JanelaConfirmar";
 import { PainelShell } from "@/features/flashcar/painel/PainelShell";
 
 import { authApi } from "@/lib/auth-api";
@@ -56,6 +56,7 @@ export default function AuthedLayout({
   const { ready, isAuthenticated } = useAuthGuard();
   const user = useAuthStore((s) => s.user);
   const clearSession = useAuthStore((s) => s.clearSession);
+  const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
   const [editId, setEditId] = useState<string | null>(null);
@@ -125,15 +126,9 @@ export default function AuthedLayout({
 
   if (!ready || !isAuthenticated || !user) {
     return (
-      <main
-        style={{
-          minHeight: "100vh",
-          display: "grid",
-          placeItems: "center",
-          background: "var(--bg)",
-        }}
-      >
-        <div className="muted">Carregando...</div>
+      // o "carregando" do design novo (11/12/2026: era o texto do design antigo)
+      <main className={`fc-tema fc-carregando ${openSans.variable}`} aria-busy="true">
+        <span className="fc-giro fc-giro-grande" role="status" aria-label="Carregando" />
       </main>
     );
   }
@@ -153,6 +148,9 @@ export default function AuthedLayout({
       await authApi.logout();
     } finally {
       clearSession();
+      // esquece o que veio da conta que saiu (o /auth/me guardado mostrava o menu e o papel dela por
+      // até 1 minuto pra quem entrasse em seguida na mesma aba — 11/12/2026)
+      queryClient.clear();
       router.replace("/login");
     }
   };
@@ -161,19 +159,16 @@ export default function AuthedLayout({
 
   return (
     <>
-      <ConfirmModal
-        open={logoutOpen}
-        title="Sair da conta?"
-        description="Você precisará fazer login novamente para acessar."
-        confirmLabel="Sair"
-        cancelLabel="Cancelar"
-        variant="danger"
-        icon={LogOut}
-        onConfirm={() => {
+      <JanelaConfirmar
+        aberta={logoutOpen}
+        titulo="Sair da conta?"
+        texto="Pra voltar, é só entrar de novo com o seu e-mail e a senha."
+        rotuloConfirmar="Sair"
+        onConfirmar={() => {
           setLogoutOpen(false);
           void doLogout();
         }}
-        onCancel={() => setLogoutOpen(false)}
+        onCancelar={() => setLogoutOpen(false)}
       />
       <PainelShell
         itens={navItems}
@@ -187,6 +182,7 @@ export default function AuthedLayout({
         titulo={pageMeta.title}
         semCabecalho={!!pathname && temTopoProprio(pathname)}
         linkLoja={navItems.some((n) => n.id === "settings") ? "/app/configuracao" : undefined}
+        comUnidades={hasStore}
         onSair={() => setLogoutOpen(true)}
       >
         {children}

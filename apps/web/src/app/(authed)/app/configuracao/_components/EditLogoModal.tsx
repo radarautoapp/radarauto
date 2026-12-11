@@ -10,14 +10,15 @@
  *  4. User clica "Salvar" → canvas extrai região cropada → blob JPEG
  *  5. POST multipart pro backend (que processa pra 400x400 WebP)
  *  6. Success splash → fecha
+ * Visual (11/12/2026): janela, botões e ícone do design novo (EditFieldModal + painel/campos).
  */
 "use client";
 
-import { AlertCircle, ImagePlus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 
-import { Button } from "@radar/ui";
+import { AvisoErro, Button } from "@/features/flashcar/painel/campos";
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 
 import { toFriendlyError } from "@/lib/error-messages";
 import { storesApi } from "@/lib/stores-api";
@@ -119,7 +120,7 @@ export function EditLogoModal({ open, onClose, onUpdated }: EditLogoModalProps):
     >
       {!imageSrc && (
         <div className="logo-upload-empty">
-          <ImagePlus size={48} className="logo-upload-icon" />
+          <IconeDuo nome="camera" tamanho={48} />
           <p>JPEG, PNG ou WebP. Máximo 5 MB.</p>
           <input
             ref={fileInputRef}
@@ -169,12 +170,7 @@ export function EditLogoModal({ open, onClose, onUpdated }: EditLogoModalProps):
         </>
       )}
 
-      {error && (
-        <div key={error} className="auth-error" role="alert" style={{ marginTop: 12 }}>
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <AvisoErro key={error}>{error}</AvisoErro>}
 
       <div className="edit-modal-foot">
         <Button variant="ghost" onClick={onClose} disabled={saving}>

@@ -269,3 +269,47 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   com 1, singular). Depois ele pediu também o menu: "Lojistas" virou "Unidades" (o endereço continua /app/admin/lojistas).
 - E "Revendas muda para Compradores": o menu do admin (e o título da página) virou "Compradores" (endereço /app/admin/revendedores).
   No menu lateral do computador (72 px) a palavra usa letra 10,5 px (`pn-item-longo`, nome com mais de 10 letras) pra caber.
+- Publicado com o OK dele: 4e9b3a6 (só o site). Conferido no ar: "unidades ativas", Unidades e Compradores no menu, sem o "Revenda".
+
+## 11/12/2026 (tarde) — Várias unidades pro gestor e pro dono
+
+- Pedido (com o print do seletor de contas do Instagram): "o gerente pode ser gerente de mais de uma unidade… precisamos de uma
+  forma dele conseguir alterar a unidade, e ele pode ser convidado pra mais de 1 unidade". Respostas dele: o "gerente" é o
+  gestor (o nome continua Gestor); quem pode estar em várias unidades: gestor e dono; quem já tem conta aceita pelo link do e-mail.
+- Feito com a tabela de vínculos `StoreMember` (migração `20261211170000_varias_unidades`) e a unidade aberta guardada por
+  aparelho (`Session.storeId`). O seletor fica no menu do avatar, com o ✓ na unidade aberta; trocar recarrega o painel já nela.
+- Convites pra quem já tem conta: na Equipe, o dono convida um gestor de outra unidade (só como gestor); no admin, o convite de
+  loja pra quem já é dono/gestor abre uma unidade nova só com o CNPJ (a pessoa vira dona dela). As duas telas de convite ganharam
+  o modo "já tenho conta": entrar → volta pro convite → aceitar / mandar o CNPJ; logado com outro e-mail, "Sair e entrar com o
+  e-mail do convite".
+- Decisões que tomei (ele pode mudar): o negociador fica numa unidade só; tirar da equipe quem tem outras unidades tira só daquela
+  unidade (a conta fica); convidar quem já tem conta como negociador é recusado com aviso claro.
+- Achado no teste e consertado: sair e entrar com outra conta na mesma aba mostrava o menu e o papel da conta anterior por até
+  1 minuto (o /auth/me ficava guardado). Agora sair limpa essa memória.
+- Conferido na prévia com duas lojas locais (computador 1280×720 e celular): troca de unidade pelos dois lados, Equipe por
+  unidade, rebaixar quem tem 2 unidades (recusado), tirar só de uma unidade, convite de gestor com conta (recusado como
+  negociador, aceito como gestor) e o aceite pelo link, o convite de unidade nova (logado com outra conta, login e volta, CNPJ
+  repetido recusado). O cadastro da unidade com sucesso ficou no teste automático (o CNPJ de verdade depende da Receita).
+  Testes: 300.
+
+## 11/12/2026 (fim da tarde) — Fora o design antigo; Estado e Cidade primeiro no filtro
+
+- Ele aprovou o seletor de unidades ("perfeito é isso mesmo") e mandou o print da lista vazia de Meus veículos: "usa ícones
+  e fonts do design system antigo, veja em mais lugares que possa estar tendo isso". Varri o site (o que importa o
+  `@radar/ui` e o `lucide-react`, mais uma medição na prévia da letra e dos ícones de cada tela) e troquei tudo o que aparece:
+  lista vazia e erro (Meus veículos, Radar, carro e loja que não existem), a confirmação de sair/excluir/tirar da equipe/
+  aparelhos/logo, as janelas de editar da Loja e da Minha conta (inclusive a logo e o código do WhatsApp), o painel de filtros
+  do Radar inteiro, as setas da paginação e o "ordenar", a busca da FIPE, os opcionais e as fotos do cadastro de carro, o
+  recorte de foto, os ícones e o olho da senha do cadastro de conta, o "Conta criada!" e as telas de "Carregando".
+- Peças novas e reaproveitáveis: `Vazio`/`ErroDaLista`, `JanelaConfirmar`, `painel/campos.tsx`, `JanelaSucesso` e 9 ícones
+  novos de duas cores. Sem subtítulo nas listas vazias (regra dele de 08/12).
+- No meio, ele pediu: "no filtro, estado e cidade coloca eles em primeiro" — feito.
+- Em Meus veículos vazio, o cartão ficou só com o ícone e "Nenhum carro cadastrado": o botão "Cadastrar veículo" do topo já
+  está logo acima (eram dois botões iguais, um embaixo do outro).
+- Conferido na prévia no computador (1280×720) e no celular: as janelas viram folha de baixo no celular, com o botão forte em
+  cima. O cadastro de conta foi percorrido até o "Conta criada!" (no modo de teste o código do e-mail sai duas vezes por causa
+  do React de desenvolvimento; não acontece no site no ar).
+- Fica de fora: a tela de planos (desligada, sem rota) ainda usa as peças antigas.
+- Publicado com o OK dele ("Pode publicar"), junto com as várias unidades. Antes, a migração
+  `20261211170000_varias_unidades` foi aplicada no Supabase pelo SQL Editor (2 vínculos criados, um por pessoa de loja;
+  checksum registrado no `_prisma_migrations`; RLS segue em todas as tabelas).

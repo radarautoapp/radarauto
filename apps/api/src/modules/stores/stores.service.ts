@@ -658,13 +658,17 @@ export class StoresService {
               { name: { contains: q, mode: "insensitive" } },
               ...(digitos.length >= 3 ? [{ cnpj: { contains: digitos } }] : []),
               {
-                users: {
+                // o dono pelos vínculos (11/12/2026: o dono pode ter várias unidades)
+                members: {
                   some: {
                     role: "lojista",
-                    OR: [
-                      { name: { contains: q, mode: "insensitive" } },
-                      { email: { contains: q, mode: "insensitive" } },
-                    ],
+                    deletedAt: null,
+                    user: {
+                      OR: [
+                        { name: { contains: q, mode: "insensitive" } },
+                        { email: { contains: q, mode: "insensitive" } },
+                      ],
+                    },
                   },
                 },
               },
@@ -688,9 +692,10 @@ export class StoresService {
       this.prisma.store.findMany({
         where,
         include: {
-          users: {
-            where: { role: "lojista" },
-            select: { email: true, name: true },
+          members: {
+            where: { role: "lojista", deletedAt: null },
+            select: { user: { select: { email: true, name: true } } },
+            orderBy: { createdAt: "asc" },
             take: 1,
           },
         },
@@ -711,8 +716,8 @@ export class StoresService {
         state: st.state,
         sellingStatus: st.sellingStatus,
         createdAt: st.createdAt,
-        ownerEmail: st.users[0]?.email ?? null,
-        ownerName: st.users[0]?.name ?? null,
+        ownerEmail: st.members[0]?.user.email ?? null,
+        ownerName: st.members[0]?.user.name ?? null,
         logoUrl: st.logoUrl,
       })),
     };

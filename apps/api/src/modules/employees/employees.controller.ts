@@ -30,7 +30,8 @@ import { Public } from "../../common/decorators/public.decorator";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { SafeUser } from "../auth/auth.service";
 import { AcceptInviteDto, ChangeEmployeeRoleDto, InviteEmployeeDto } from "./dto/employees.dto";
-import { EmployeesService, InvitedEmployee } from "./employees.service";
+import { AuthenticatedRequestUser } from "../auth/jwt.strategy";
+import { ConviteDaEquipe, EmployeesService, InvitedEmployee } from "./employees.service";
 
 @Controller("employees")
 export class EmployeesController {
@@ -87,16 +88,24 @@ export class EmployeesController {
     await this.employees.remove(user, id);
   }
 
+  /** Quem já tem conta aceita o convite pra outra unidade, logado (11/12/2026). */
+  @Post("invite/:token/aceitar")
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async acceptWithAccount(
+    @CurrentUser() user: AuthenticatedRequestUser,
+    @Param("token") token: string,
+  ): Promise<{ storeId: string }> {
+    return this.employees.acceptWithAccount(user, user.sessionId, token);
+  }
+
   // ─── Públicas (convite) ──────────────────────────────────────────────
 
   @Public()
   @Get("invite/:token")
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  async getInvite(@Param("token") token: string): Promise<{
-    email: string;
-    storeName: string;
-    expiresAt: Date;
-  }> {
+  async getInvite(@Param("token") token: string): Promise<ConviteDaEquipe> {
     return this.employees.getInviteByToken(token);
   }
 

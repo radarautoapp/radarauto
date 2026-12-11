@@ -5,7 +5,8 @@
  * Contexto: menu do painel, barra de baixo do celular, tela do Radar e cards de carro.
  * Regras importantes: o tom segue a iconografia do design system — fundo claro = "claro",
  *   fundo preto = "preto", fundo vermelho = "vermelho", item ativo no amarelo = "amarelo",
- *   inativo = "cinza", favorito marcado = "fav", situação boa (anúncio no ar) = "verde".
+ *   inativo = "cinza", favorito marcado = "fav", situação boa (anúncio no ar) = "verde", seta/fechar
+ *   em botão branco = "tinta" (detalhe preto, 11/12/2026).
  *   Nunca branco sobre amarelo.
  * A11y: sempre decorativo (aria-hidden); o texto ao lado ou o aria-label do botão diz o que é.
  */
@@ -16,7 +17,15 @@ import { useId } from "react";
 import { DESENHOS, type NomeIcone } from "./icones-desenhos";
 
 export type { NomeIcone };
-export type TomIcone = "claro" | "preto" | "vermelho" | "cinza" | "amarelo" | "fav" | "verde";
+export type TomIcone =
+  | "claro"
+  | "preto"
+  | "vermelho"
+  | "cinza"
+  | "amarelo"
+  | "fav"
+  | "verde"
+  | "tinta";
 
 const TONS: Record<TomIcone, [string, string]> = {
   claro: ["#F3A9A6", "#B32424"],
@@ -26,6 +35,7 @@ const TONS: Record<TomIcone, [string, string]> = {
   amarelo: ["#DC3B3B", "#121212"],
   fav: ["#DC3B3B", "#FFFFFF"],
   verde: ["#CFE8C0", "#3D7A21"],
+  tinta: ["#E3E0DA", "#121212"],
 };
 
 export interface IconeDuoProps {

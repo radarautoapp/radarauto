@@ -4,10 +4,9 @@
  */
 "use client";
 
-import { AlertCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Button, FormField, PasswordInput } from "@radar/ui";
+import { AvisoErro, Button, FormField, PasswordInput } from "@/features/flashcar/painel/campos";
 
 import { toFriendlyError } from "@/lib/error-messages";
 import { usersApi } from "@/lib/users-api";
@@ -115,12 +114,7 @@ export function EditPasswordModal({ open, onClose }: EditPasswordModalProps): JS
         </FormField>
       </div>
 
-      {error && (
-        <div key={error} className="auth-error" role="alert" style={{ marginTop: 12 }}>
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <AvisoErro key={error}>{error}</AvisoErro>}
 
       <div className="edit-modal-foot">
         <Button variant="ghost" onClick={onClose} disabled={saving}>

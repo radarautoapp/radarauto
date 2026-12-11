@@ -3,10 +3,9 @@
  */
 "use client";
 
-import { AlertCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Button, FormField, Input } from "@radar/ui";
+import { AvisoErro, Button, FormField, Input } from "@/features/flashcar/painel/campos";
 
 import { toFriendlyError } from "@/lib/error-messages";
 import { storesApi } from "@/lib/stores-api";
@@ -70,7 +69,6 @@ export function EditStoreEmailModal({
     <EditFieldModal
       open={open}
       title="Editar email comercial"
-      description="Pode ser diferente do email pessoal do dono."
       onClose={onClose}
       successState={success}
     >
@@ -90,12 +88,7 @@ export function EditStoreEmailModal({
         />
       </FormField>
 
-      {error && (
-        <div key={error} className="auth-error" role="alert" style={{ marginTop: 12 }}>
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <AvisoErro key={error}>{error}</AvisoErro>}
 
       <div className="edit-modal-foot">
         <Button variant="ghost" onClick={onClose} disabled={saving}>

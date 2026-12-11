@@ -3,16 +3,22 @@
  *
  * Cadastro público: verificação dupla (email + phone) + CPF único + CNPJ p/ lojista.
  * Todos os campos pessoais (PII) nunca em log (Regra 29).
+ *
+ * Várias unidades (11/12/2026): o gestor e o dono podem estar em mais de uma unidade (StoreMember). Cada
+ * aparelho guarda a unidade escolhida (Session.storeId); o validateSession devolve a pessoa COMO ELA ESTÁ
+ * nessa unidade (storeId e papel dela), então todo o resto da API segue usando user.storeId/user.role.
+ * User.storeId/role = a unidade "de casa" (a última escolhida, a que abre no próximo login).
  */
 import {
   ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
+  NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { Plan, StoreSellingStatus, User, UserRole } from "@prisma/client";
+import { Plan, StoreMemberStatus, StoreSellingStatus, User, UserRole } from "@prisma/client";
 
 import { newUserSubscription } from "../../common/promo";
 import * as argon2 from "argon2";
@@ -51,6 +57,19 @@ export interface AuthResult {
 }
 
 export type SafeUser = Omit<User, "passwordHash">;
+
+/** Uma unidade da pessoa, pro seletor do menu da conta (11/12/2026). */
+export interface UnidadeDaConta {
+  storeId: string;
+  nome: string;
+  iniciais: string;
+  logoUrl: string | null;
+  cidade: string;
+  uf: string;
+  papel: UserRole;
+  /** É a unidade aberta neste aparelho. */
+  ativa: boolean;
+}
 
 @Injectable()
 export class AuthService {
@@ -117,38 +136,7 @@ export class AuthService {
     await this.ensureCpfValid(cpf);
     await this.ensureCpfAvailable(cpf);
 
-    const cnpj = CnpjValidator.normalize(dto.cnpj);
-    if (!CnpjValidator.isValid(cnpj)) {
-      throw new ConflictException({
-        code: "INVALID_CNPJ_FORMAT",
-        message: "CNPJ inválido.",
-      });
-    }
-
-    const existing = await this.prisma.store.findUnique({ where: { cnpj } });
-    if (existing) {
-      throw new ConflictException({
-        code: "CNPJ_ALREADY_EXISTS",
-        message: "Este CNPJ já está cadastrado no RadarAuto.",
-      });
-    }
-
-    const lookup = await this.cnpjService.lookup(cnpj);
-
-    if (lookup.status !== "ATIVA") {
-      throw new ConflictException({
-        code: "CNPJ_INACTIVE",
-        message: `Este CNPJ não está ativo na Receita Federal (situação: ${lookup.status}).`,
-      });
-    }
-
-    if (!isAutomotiveCnae(lookup.mainActivityCode, lookup.secondaryActivityCodes)) {
-      throw new ConflictException({
-        code: "CNPJ_NOT_AUTOMOTIVE",
-        message:
-          "Este CNPJ não pertence ao ramo automotivo. O RadarAuto é exclusivo para lojas e revendas de veículos.",
-      });
-    }
+    const { cnpj, lookup } = await this.lojaPeloCnpj(dto.cnpj);
 
     const passwordHash = await this.hashPassword(dto.password);
     const normalizedPhone = this.normalizePhone(dto.phone);
@@ -172,7 +160,7 @@ export class AuthService {
         },
       });
 
-      return tx.user.create({
+      const dono = await tx.user.create({
         data: {
           email,
           passwordHash,
@@ -185,6 +173,16 @@ export class AuthService {
           termsAcceptedAt: new Date(),
         },
       });
+      // o vínculo com a unidade (11/12/2026)
+      await tx.storeMember.create({
+        data: {
+          userId: dono.id,
+          storeId: store.id,
+          role: UserRole.lojista,
+          status: StoreMemberStatus.ACTIVE,
+        },
+      });
+      return dono;
     });
 
     return this.createSessionAndIssueToken(user, ctx);
@@ -278,7 +276,180 @@ export class AuthService {
     // O "visto por último" da sessão fica com o LastSeenInterceptor (uma gravação por minuto, esperada).
     // Aqui não grava mais: a gravação solta (sem await) congelava junto com a cópia da API na Vercel e
     // segurava a única ligação com o banco — 09/12/2026, ver o cabeçalho do interceptor.
-    return this.stripPassword(session.user);
+    return this.stripPassword(await this.naUnidade(session.user, session.storeId));
+  }
+
+  /**
+   * A pessoa como ela está na unidade escolhida no aparelho (11/12/2026): storeId e papel dessa unidade.
+   * Só consulta o vínculo quando a unidade do aparelho é outra que a "de casa" (quem tem uma unidade só não
+   * paga nada a mais). Vínculo que não existe mais (tirado da equipe): volta pra "de casa".
+   */
+  private async naUnidade(user: User, storeId: string | null): Promise<User> {
+    if (!storeId || storeId === user.storeId) return user;
+    const vinculo = await this.prisma.storeMember.findFirst({
+      where: { userId: user.id, storeId, status: StoreMemberStatus.ACTIVE, deletedAt: null },
+      select: { storeId: true, role: true },
+    });
+    return vinculo ? { ...user, storeId: vinculo.storeId, role: vinculo.role } : user;
+  }
+
+  /** As unidades da pessoa (vínculos aceitos, de lojas que existem), pro seletor do menu da conta. */
+  async unidades(user: SafeUser): Promise<UnidadeDaConta[]> {
+    const vinculos = await this.prisma.storeMember.findMany({
+      where: {
+        userId: user.id,
+        status: StoreMemberStatus.ACTIVE,
+        deletedAt: null,
+        store: { deletedAt: null },
+      },
+      select: {
+        role: true,
+        store: {
+          select: { id: true, name: true, initials: true, logoUrl: true, city: true, state: true },
+        },
+      },
+      orderBy: { store: { name: "asc" } },
+    });
+    return vinculos.map((v) => ({
+      storeId: v.store.id,
+      nome: v.store.name,
+      iniciais: v.store.initials,
+      logoUrl: v.store.logoUrl,
+      cidade: v.store.city,
+      uf: v.store.state,
+      papel: v.role,
+      ativa: v.store.id === user.storeId,
+    }));
+  }
+
+  /**
+   * Troca a unidade deste aparelho (11/12/2026) e guarda como a "de casa" (abre nela no próximo login).
+   * Só pra unidade em que a pessoa está (vínculo aceito).
+   */
+  async trocarUnidade(userId: string, sessionId: string, storeId: string): Promise<SafeUser> {
+    const vinculo = await this.prisma.storeMember.findFirst({
+      where: {
+        userId,
+        storeId,
+        status: StoreMemberStatus.ACTIVE,
+        deletedAt: null,
+        store: { deletedAt: null },
+      },
+      select: { storeId: true, role: true },
+    });
+    if (!vinculo) {
+      throw new NotFoundException({
+        code: "UNIT_NOT_FOUND",
+        message: "Você não está nessa unidade.",
+      });
+    }
+    const [, user] = await this.prisma.$transaction([
+      this.prisma.session.update({ where: { id: sessionId }, data: { storeId: vinculo.storeId } }),
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { storeId: vinculo.storeId, role: vinculo.role },
+      }),
+    ]);
+    this.logger.log({ msg: "unidade.trocada", userId, storeId: vinculo.storeId });
+    return this.stripPassword(user);
+  }
+
+  /**
+   * Unidade nova pra quem já tem conta (11/12/2026): o admin convidou o e-mail de alguém que já é dono ou
+   * gestor; ele entra com a conta dele e só manda o CNPJ. Cria a loja (liberada pra vender, como no
+   * cadastro de lojista), o vínculo de dono e já abre o aparelho nela.
+   */
+  async registrarNovaUnidade(
+    user: SafeUser,
+    sessionId: string,
+    dto: { inviteToken: string; cnpj: string },
+  ): Promise<SafeUser> {
+    const convite = await this.storeInvites.conferir(dto.inviteToken);
+    if (convite.email.toLowerCase() !== user.email.toLowerCase()) {
+      throw new ForbiddenException({
+        code: "INVITE_OTHER_EMAIL",
+        message: "Esse convite é de outro e-mail. Entre com a conta do e-mail convidado.",
+      });
+    }
+    if (user.role !== UserRole.lojista && user.role !== UserRole.gestor) {
+      throw new ForbiddenException({
+        code: "NOT_A_STORE_OWNER",
+        message: "Só quem já é dono ou gestor numa unidade pode cadastrar outra com a mesma conta.",
+      });
+    }
+    const { cnpj, lookup } = await this.lojaPeloCnpj(dto.cnpj);
+
+    const store = await this.prisma.$transaction(async (tx) => {
+      await this.storeInvites.usar(convite.id, tx);
+      const loja = await tx.store.create({
+        data: {
+          sellingStatus: StoreSellingStatus.APPROVED,
+          name: lookup.tradeName ?? lookup.legalName,
+          legalName: lookup.legalName,
+          tradeName: lookup.tradeName,
+          cnpj,
+          initials: this.buildInitials(lookup.tradeName ?? lookup.legalName),
+          // o telefone da Receita; sem ele, o da pessoa (dá pra trocar depois na Loja)
+          phone: lookup.phone ?? user.phone ?? "",
+          whatsapp: user.phone ?? null,
+          email: lookup.email,
+          city: lookup.city,
+          state: lookup.state.toUpperCase(),
+          since: lookup.openedAt ? this.parseYear(lookup.openedAt) : new Date().getFullYear(),
+        },
+      });
+      await tx.storeMember.create({
+        data: {
+          userId: user.id,
+          storeId: loja.id,
+          role: UserRole.lojista,
+          status: StoreMemberStatus.ACTIVE,
+        },
+      });
+      return loja;
+    });
+
+    this.logger.log({ msg: "unidade.nova", userId: user.id, storeId: store.id });
+    return this.trocarUnidade(user.id, sessionId, store.id);
+  }
+
+  /** Confere o CNPJ (formato, já cadastrado, situação ATIVA na Receita e ramo automotivo) e devolve a consulta. */
+  private async lojaPeloCnpj(
+    cnpjBruto: string,
+  ): Promise<{ cnpj: string; lookup: Awaited<ReturnType<CnpjService["lookup"]>> }> {
+    const cnpj = CnpjValidator.normalize(cnpjBruto);
+    if (!CnpjValidator.isValid(cnpj)) {
+      throw new ConflictException({
+        code: "INVALID_CNPJ_FORMAT",
+        message: "CNPJ inválido.",
+      });
+    }
+
+    const existing = await this.prisma.store.findUnique({ where: { cnpj } });
+    if (existing) {
+      throw new ConflictException({
+        code: "CNPJ_ALREADY_EXISTS",
+        message: "Este CNPJ já está cadastrado no RadarAuto.",
+      });
+    }
+
+    const lookup = await this.cnpjService.lookup(cnpj);
+
+    if (lookup.status !== "ATIVA") {
+      throw new ConflictException({
+        code: "CNPJ_INACTIVE",
+        message: `Este CNPJ não está ativo na Receita Federal (situação: ${lookup.status}).`,
+      });
+    }
+
+    if (!isAutomotiveCnae(lookup.mainActivityCode, lookup.secondaryActivityCodes)) {
+      throw new ConflictException({
+        code: "CNPJ_NOT_AUTOMOTIVE",
+        message:
+          "Este CNPJ não pertence ao ramo automotivo. O RadarAuto é exclusivo para lojas e revendas de veículos.",
+      });
+    }
+    return { cnpj, lookup };
   }
 
   async listActiveSessions(userId: string): Promise<
@@ -390,6 +561,8 @@ export class AuthService {
         expiresAt,
         refreshTokenHash,
         refreshExpiresAt,
+        // o aparelho abre na unidade "de casa" (a última escolhida) — 11/12/2026
+        storeId: user.storeId ?? null,
       },
     });
 

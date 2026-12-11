@@ -1,17 +1,24 @@
 /**
  * EmployeesService
  *
- * Gestão da equipe da loja (o dono ou o gestor convida, a pessoa ativa).
+ * A equipe de cada unidade (o dono ou o gestor convida, a pessoa aceita).
  *
  * Regras:
- *  - O dono (lojista) e o gestor (11/12/2026) cuidam da equipe (role + storeId). O gestor convida,
- *    reenvia e remove FUNCIONÁRIOS; convidar gestor, trocar o papel e mexer em gestor é só do dono.
- *  - A lista traz todo mundo da loja menos quem pede (pro gestor, o dono aparece), com o papel.
- *  - Email único globalmente — se já existe outro user, recusa
- *  - Convite gera User com status=PENDING_ACTIVATION + EmployeeInvite (token 7 dias)
- *  - Reenvio invalida convites anteriores e cria novo (mantém histórico)
- *  - Ativação: cria senha + status=ACTIVE + marca usedAt no invite
- *  - Remoção: soft delete + revoga sessões + libera email pra reuso
+ *  - O dono (lojista) e o gestor cuidam da equipe da unidade aberta no aparelho (actor.storeId). O gestor
+ *    convida, reenvia e remove NEGOCIADORES (papel "funcionario"); convidar gestor, trocar o papel e mexer em
+ *    gestor é só do dono (11/12/2026).
+ *  - Quem está em cada unidade é o vínculo (StoreMember, 11/12/2026): o gestor e o dono podem estar em mais
+ *    de uma; o negociador, numa só. A lista traz os vínculos da unidade menos o de quem pede (pro gestor, o
+ *    dono aparece), com o papel de cada um.
+ *  - Convite pra e-mail novo: cria a pessoa (PENDING_ACTIVATION) + vínculo PENDING + EmployeeInvite (7 dias,
+ *    com a unidade); ela cria a senha no link e tudo vira ACTIVE.
+ *  - Convite pra quem já tem conta (só como gestor, e só pra quem já é dono ou gestor noutra unidade):
+ *    vínculo PENDING + EmployeeInvite com a unidade; ela entra com a conta dela e aceita
+ *    (POST /employees/invite/:token/aceitar) — o aparelho já abre na unidade nova.
+ *  - Reenvio invalida os convites abertos da mesma pessoa nesta unidade e cria outro.
+ *  - Remoção: tira o vínculo. Se era a última unidade da pessoa, desativa a conta como antes (soft delete,
+ *    libera o e-mail, revoga as sessões); se ela tem outras, só sai desta (as sessões abertas nesta unidade
+ *    caem e a unidade "de casa" passa pra outra).
  */
 import {
   BadRequestException,
@@ -23,7 +30,14 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { EmployeeInvite, User, UserRole, UserStatus } from "@prisma/client";
+import {
+  EmployeeInvite,
+  StoreMember,
+  StoreMemberStatus,
+  User,
+  UserRole,
+  UserStatus,
+} from "@prisma/client";
 import * as argon2 from "argon2";
 import { randomBytes } from "crypto";
 
@@ -40,14 +54,26 @@ export interface InvitedEmployee {
   id: string;
   email: string;
   name: string;
+  /** ACTIVE = está na equipe; PENDING_ACTIVATION = convite ainda não aceito. */
   status: UserStatus;
-  /** Papel na loja (11/12/2026): o dono (só aparece pro gestor), o gestor ou o funcionário. */
+  /** Papel nesta unidade (11/12/2026): o dono (só aparece pro gestor), o gestor ou o negociador. */
   role: UserRole;
   createdAt: Date;
   invite?: {
     expiresAt: Date;
     usedAt: Date | null;
   };
+}
+
+/** O que a página do convite recebe. */
+export interface ConviteDaEquipe {
+  email: string;
+  storeName: string;
+  expiresAt: Date;
+  /** O papel do convite nesta unidade. */
+  papel: UserRole;
+  /** A pessoa já tem conta (convite pra outra unidade, 11/12/2026): entra com ela e aceita, sem criar senha. */
+  contaExistente: boolean;
 }
 
 @Injectable()
@@ -60,42 +86,33 @@ export class EmployeesService {
     @Inject(EMAIL_SERVICE) private readonly email: IEmailService,
   ) {}
 
-  // ─── Lojista ────────────────────────────────────────────────────────────
+  // ─── O dono e o gestor ──────────────────────────────────────────────────
 
   async list(actor: SafeUser): Promise<InvitedEmployee[]> {
     this.assertCuidaDaEquipe(actor);
-    const employees = await this.prisma.user.findMany({
+    const storeId = actor.storeId!;
+    const vinculos = await this.prisma.storeMember.findMany({
       where: {
-        storeId: actor.storeId!,
-        // todo mundo da loja menos quem pede (pro gestor, o dono aparece) — 11/12/2026
-        role: { in: [UserRole.lojista, UserRole.gestor, UserRole.funcionario] },
-        id: { not: actor.id },
+        storeId,
         deletedAt: null,
+        userId: { not: actor.id },
+        user: { deletedAt: null },
       },
       include: {
-        employeeInvites: {
-          where: { usedAt: null },
-          orderBy: { createdAt: "desc" },
-          take: 1,
+        user: {
+          include: {
+            employeeInvites: {
+              // os convites desta unidade (os antigos, sem unidade, são da unidade "de casa")
+              where: { usedAt: null, OR: [{ storeId }, { storeId: null }] },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+            },
+          },
         },
       },
       orderBy: { createdAt: "desc" },
     });
-
-    return employees.map((u) => ({
-      id: u.id,
-      email: u.email,
-      name: u.name,
-      status: u.status,
-      role: u.role,
-      createdAt: u.createdAt,
-      invite: u.employeeInvites[0]
-        ? {
-            expiresAt: u.employeeInvites[0].expiresAt,
-            usedAt: u.employeeInvites[0].usedAt,
-          }
-        : undefined,
-    }));
+    return vinculos.map((v) => this.paraLista(v.user, v, v.user.employeeInvites[0]));
   }
 
   async invite(
@@ -107,183 +124,210 @@ export class EmployeesService {
     // gestor só o dono convida (11/12/2026)
     if (papel === "gestor") this.assertDono(actor);
     const normalized = email.trim().toLowerCase();
+    const storeId = actor.storeId!;
+    const role = papel === "gestor" ? UserRole.gestor : UserRole.funcionario;
 
-    // Email único globalmente
-    const existing = await this.prisma.user.findUnique({
-      where: { email: normalized },
-    });
+    const existing = await this.prisma.user.findUnique({ where: { email: normalized } });
     if (existing && !existing.deletedAt) {
-      throw new ConflictException({
-        code: "EMAIL_ALREADY_EXISTS",
-        message: "Este email já está cadastrado em outra conta.",
-      });
+      return this.convidarQuemJaTemConta(actor, existing, role);
     }
 
-    // Cria User PENDING + invite numa transação
+    // e-mail novo: cria a pessoa + o vínculo pendente + o convite, numa transação
     const token = generateToken();
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + INVITE_EXPIRATION_DAYS);
 
-    const { user, invite } = await this.prisma.$transaction(async (tx) => {
+    const { user, invite, vinculo } = await this.prisma.$transaction(async (tx) => {
       const u = await tx.user.create({
         data: {
           email: normalized,
-          name: normalized.split("@")[0]!, // placeholder, funcionário define no aceite
-          role: papel === "gestor" ? UserRole.gestor : UserRole.funcionario,
+          name: normalized.split("@")[0]!, // placeholder, a pessoa define no aceite
+          role,
           status: UserStatus.PENDING_ACTIVATION,
-          storeId: actor.storeId!,
+          storeId,
+          invitedById: actor.id,
+        },
+      });
+      const v = await tx.storeMember.create({
+        data: {
+          userId: u.id,
+          storeId,
+          role,
+          status: StoreMemberStatus.PENDING,
           invitedById: actor.id,
         },
       });
       const inv = await tx.employeeInvite.create({
-        data: { token, userId: u.id, expiresAt },
+        data: { token, userId: u.id, storeId, expiresAt },
       });
-      return { user: u, invite: inv };
+      return { user: u, invite: inv, vinculo: v };
     });
 
-    await this.sendInviteEmail(user, invite, actor);
-
-    this.logger.log({
-      msg: "employee.invited",
-      employeeId: user.id,
-      email: normalized,
-      invitedBy: actor.id,
-    });
-
-    return {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      status: user.status,
-      role: user.role,
-      createdAt: user.createdAt,
-      invite: { expiresAt: invite.expiresAt, usedAt: null },
-    };
+    await this.sendInviteEmail(user, invite, actor, { role, contaExistente: false });
+    this.logger.log({ msg: "employee.invited", employeeId: user.id, invitedBy: actor.id });
+    return this.paraLista(user, vinculo, invite);
   }
 
   async resendInvite(actor: SafeUser, employeeId: string): Promise<InvitedEmployee> {
     this.assertCuidaDaEquipe(actor);
-    const employee = await this.daEquipe(actor, employeeId);
-    if (employee.status !== UserStatus.PENDING_ACTIVATION) {
+    const { vinculo, user } = await this.daEquipe(actor, employeeId);
+    const storeId = actor.storeId!;
+    if (vinculo.status === StoreMemberStatus.ACTIVE && user.status === UserStatus.ACTIVE) {
       throw new BadRequestException({
         code: "EMPLOYEE_ALREADY_ACTIVE",
-        message: "Essa pessoa já ativou a conta.",
+        message: "Essa pessoa já aceitou o convite.",
       });
     }
 
-    // Invalida convites anteriores não usados (mantém histórico marcando usedAt)
+    // invalida os convites abertos desta pessoa nesta unidade (mantém histórico marcando usedAt)
     await this.prisma.employeeInvite.updateMany({
-      where: { userId: employee.id, usedAt: null },
+      where: { userId: user.id, usedAt: null, OR: [{ storeId }, { storeId: null }] },
       data: { usedAt: new Date() },
     });
 
     const token = generateToken();
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + INVITE_EXPIRATION_DAYS);
-
     const invite = await this.prisma.employeeInvite.create({
-      data: { token, userId: employee.id, expiresAt },
+      data: { token, userId: user.id, storeId, expiresAt },
     });
 
-    await this.sendInviteEmail(employee, invite, actor);
-
-    this.logger.log({
-      msg: "employee.invite.resent",
-      employeeId: employee.id,
-      invitedBy: actor.id,
+    await this.sendInviteEmail(user, invite, actor, {
+      role: vinculo.role,
+      contaExistente: this.temConta(user),
     });
-
-    return {
-      id: employee.id,
-      email: employee.email,
-      name: employee.name,
-      status: employee.status,
-      role: employee.role,
-      createdAt: employee.createdAt,
-      invite: { expiresAt: invite.expiresAt, usedAt: null },
-    };
+    this.logger.log({ msg: "employee.invite.resent", employeeId: user.id, invitedBy: actor.id });
+    return this.paraLista(user, vinculo, invite);
   }
 
-  /** Troca o papel (funcionário ⇄ gestor) de quem já está na equipe — só o dono (11/12/2026). */
+  /** Troca o papel (negociador ⇄ gestor) de quem está nesta unidade — só o dono (11/12/2026). */
   async changeRole(
     actor: SafeUser,
     employeeId: string,
     papel: "funcionario" | "gestor",
   ): Promise<InvitedEmployee> {
     this.assertDono(actor);
-    const employee = await this.daEquipe(actor, employeeId);
+    const { vinculo, user } = await this.daEquipe(actor, employeeId);
+    const storeId = actor.storeId!;
     const role = papel === "gestor" ? UserRole.gestor : UserRole.funcionario;
-    const atualizado =
-      employee.role === role
-        ? employee
-        : await this.prisma.user.update({ where: { id: employee.id }, data: { role } });
+    if (vinculo.role === role) return this.paraLista(user, vinculo);
 
+    if (role === UserRole.funcionario) {
+      // o negociador fica numa unidade só (11/12/2026)
+      const outras = await this.prisma.storeMember.count({
+        where: { userId: user.id, deletedAt: null, storeId: { not: storeId } },
+      });
+      if (outras > 0) {
+        throw new ConflictException({
+          code: "NEGOTIATOR_ONE_UNIT",
+          message: "Quem está em mais de uma unidade não pode ser negociador.",
+        });
+      }
+    }
+
+    const atualizado = await this.prisma.$transaction(async (tx) => {
+      const v = await tx.storeMember.update({ where: { id: vinculo.id }, data: { role } });
+      // se esta é a unidade "de casa", o papel guardado na pessoa acompanha
+      if (user.storeId === storeId)
+        await tx.user.update({ where: { id: user.id }, data: { role } });
+      return v;
+    });
     this.logger.log({ msg: "employee.role_changed", employeeId, role, by: actor.id });
-    return {
-      id: atualizado.id,
-      email: atualizado.email,
-      name: atualizado.name,
-      status: atualizado.status,
-      role: atualizado.role,
-      createdAt: atualizado.createdAt,
-    };
+    return this.paraLista(user, atualizado);
   }
 
   async remove(actor: SafeUser, employeeId: string): Promise<void> {
     this.assertCuidaDaEquipe(actor);
-    const employee = await this.daEquipe(actor, employeeId);
+    const { vinculo, user } = await this.daEquipe(actor, employeeId);
+    const storeId = actor.storeId!;
+    const agora = new Date();
 
-    // Soft delete + libera email pra reuso + revoga sessões
-    const archivedEmail = `${employee.email}+deleted-${Date.now()}@radar.archive`;
+    const outras = await this.prisma.storeMember.findMany({
+      where: { userId: user.id, deletedAt: null, id: { not: vinculo.id } },
+      orderBy: { createdAt: "asc" },
+    });
+
+    if (outras.length > 0) {
+      // está em outras unidades (ou era só um convite pra quem já tem conta): sai só desta
+      const casa = outras.find((o) => o.status === StoreMemberStatus.ACTIVE) ?? outras[0]!;
+      await this.prisma.$transaction(async (tx) => {
+        await tx.storeMember.update({ where: { id: vinculo.id }, data: { deletedAt: agora } });
+        await tx.session.updateMany({
+          where: {
+            userId: user.id,
+            revokedAt: null,
+            OR: [{ storeId }, ...(user.storeId === storeId ? [{ storeId: null }] : [])],
+          },
+          data: { revokedAt: agora },
+        });
+        await tx.employeeInvite.updateMany({
+          where: { userId: user.id, usedAt: null, storeId },
+          data: { usedAt: agora },
+        });
+        if (user.storeId === storeId) {
+          await tx.user.update({
+            where: { id: user.id },
+            data: { storeId: casa.storeId, role: casa.role },
+          });
+        }
+      });
+      this.logger.log({ msg: "employee.removed_from_unit", employeeId, storeId, by: actor.id });
+      return;
+    }
+
+    // era a última unidade: desativa a conta como antes (soft delete + libera o e-mail + revoga sessões)
+    const archivedEmail = `${user.email}+deleted-${Date.now()}@radar.archive`;
     await this.prisma.$transaction([
       this.prisma.user.update({
-        where: { id: employee.id },
-        data: {
-          deletedAt: new Date(),
-          email: archivedEmail,
-        },
+        where: { id: user.id },
+        data: { deletedAt: agora, email: archivedEmail },
       }),
       this.prisma.session.updateMany({
-        where: { userId: employee.id, revokedAt: null },
-        data: { revokedAt: new Date() },
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: agora },
       }),
-      // Invites pendentes ficam sem uso
       this.prisma.employeeInvite.updateMany({
-        where: { userId: employee.id, usedAt: null },
-        data: { usedAt: new Date() },
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: agora },
       }),
+      this.prisma.storeMember.update({ where: { id: vinculo.id }, data: { deletedAt: agora } }),
     ]);
-
-    this.logger.log({
-      msg: "employee.removed",
-      employeeId: employee.id,
-      removedBy: actor.id,
-    });
+    this.logger.log({ msg: "employee.removed", employeeId, removedBy: actor.id });
   }
 
-  // ─── Convite (público, sem auth) ────────────────────────────────────────
+  // ─── O convite (link do e-mail) ─────────────────────────────────────────
 
-  async getInviteByToken(token: string): Promise<{
-    email: string;
-    storeName: string;
-    expiresAt: Date;
-  }> {
+  async getInviteByToken(token: string): Promise<ConviteDaEquipe> {
     const invite = await this.findValidInvite(token);
-    const store = await this.prisma.store.findUnique({
-      where: { id: invite.user.storeId! },
-    });
+    const storeId = this.unidadeDoConvite(invite);
+    const [store, vinculo] = await Promise.all([
+      this.prisma.store.findUnique({ where: { id: storeId }, select: { name: true } }),
+      this.prisma.storeMember.findUnique({
+        where: { userId_storeId: { userId: invite.userId, storeId } },
+        select: { role: true },
+      }),
+    ]);
     return {
       email: invite.user.email,
       storeName: store?.name ?? "uma loja",
       expiresAt: invite.expiresAt,
+      papel: vinculo?.role ?? invite.user.role,
+      contaExistente: this.temConta(invite.user),
     };
   }
 
+  /** E-mail novo: cria a senha no link e entra na equipe. */
   async acceptInvite(
     token: string,
     payload: { name: string; password: string; phone?: string },
   ): Promise<{ userId: string }> {
     const invite = await this.findValidInvite(token);
+    if (this.temConta(invite.user)) {
+      throw new BadRequestException({
+        code: "INVITE_NEEDS_LOGIN",
+        message: "Você já tem conta: entre com ela pra aceitar o convite.",
+      });
+    }
 
     const name = payload.name.trim();
     if (name.length < 2) {
@@ -300,6 +344,7 @@ export class EmployeesService {
     }
 
     const passwordHash = await argon2.hash(payload.password);
+    const storeId = this.unidadeDoConvite(invite);
 
     await this.prisma.$transaction([
       this.prisma.user.update({
@@ -315,17 +360,179 @@ export class EmployeesService {
         where: { id: invite.id },
         data: { usedAt: new Date() },
       }),
+      this.prisma.storeMember.updateMany({
+        where: { userId: invite.userId, storeId, deletedAt: null },
+        data: { status: StoreMemberStatus.ACTIVE },
+      }),
     ]);
 
-    this.logger.log({
-      msg: "employee.invite.accepted",
-      employeeId: invite.userId,
-    });
-
+    this.logger.log({ msg: "employee.invite.accepted", employeeId: invite.userId });
     return { userId: invite.userId };
   }
 
+  /**
+   * Quem já tem conta aceita o convite pra outra unidade, logado com a conta do convite (11/12/2026). O
+   * aparelho já abre na unidade nova (e ela vira a "de casa").
+   */
+  async acceptWithAccount(
+    actor: SafeUser,
+    sessionId: string,
+    token: string,
+  ): Promise<{ storeId: string }> {
+    const invite = await this.findValidInvite(token);
+    if (invite.userId !== actor.id) {
+      throw new ForbiddenException({
+        code: "INVITE_OTHER_ACCOUNT",
+        message: "Esse convite é de outra conta. Entre com o e-mail convidado.",
+      });
+    }
+    const storeId = this.unidadeDoConvite(invite);
+    const vinculo = await this.prisma.storeMember.findUnique({
+      where: { userId_storeId: { userId: actor.id, storeId } },
+    });
+    if (!vinculo || vinculo.deletedAt) {
+      throw new NotFoundException({
+        code: "INVITE_NOT_FOUND",
+        message: "Convite inválido.",
+      });
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.storeMember.update({
+        where: { id: vinculo.id },
+        data: { status: StoreMemberStatus.ACTIVE },
+      }),
+      this.prisma.employeeInvite.update({
+        where: { id: invite.id },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.session.update({ where: { id: sessionId }, data: { storeId } }),
+      this.prisma.user.update({
+        where: { id: actor.id },
+        data: { storeId, role: vinculo.role },
+      }),
+    ]);
+
+    this.logger.log({
+      msg: "employee.invite.accepted_with_account",
+      employeeId: actor.id,
+      storeId,
+    });
+    return { storeId };
+  }
+
   // ─── Privados ──────────────────────────────────────────────────────────
+
+  /**
+   * Convite pra quem já tem conta (11/12/2026): só como GESTOR, e só pra quem já é dono ou gestor noutra
+   * unidade (o negociador fica numa só; comprador e admin não entram em loja).
+   */
+  private async convidarQuemJaTemConta(
+    actor: SafeUser,
+    pessoa: User,
+    role: UserRole,
+  ): Promise<InvitedEmployee> {
+    const storeId = actor.storeId!;
+    const jaNaUnidade = await this.prisma.storeMember.findUnique({
+      where: { userId_storeId: { userId: pessoa.id, storeId } },
+    });
+    if (jaNaUnidade && !jaNaUnidade.deletedAt) {
+      throw new ConflictException({
+        code: "ALREADY_IN_TEAM",
+        message: "Essa pessoa já está na equipe desta unidade.",
+      });
+    }
+    const podeOutraUnidade =
+      this.temConta(pessoa) &&
+      (pessoa.role === UserRole.lojista || pessoa.role === UserRole.gestor);
+    if (!podeOutraUnidade) {
+      throw new ConflictException({
+        code: "EMAIL_ALREADY_EXISTS",
+        message: "Esse e-mail já tem uma conta que não pode entrar em outra unidade.",
+      });
+    }
+    if (role !== UserRole.gestor) {
+      throw new ConflictException({
+        code: "ACCOUNT_ONLY_AS_MANAGER",
+        message: "Essa pessoa já tem conta: dá pra convidar só como gestor.",
+      });
+    }
+
+    const token = generateToken();
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + INVITE_EXPIRATION_DAYS);
+
+    const { vinculo, invite } = await this.prisma.$transaction(async (tx) => {
+      const v = jaNaUnidade
+        ? await tx.storeMember.update({
+            where: { id: jaNaUnidade.id },
+            data: {
+              role,
+              status: StoreMemberStatus.PENDING,
+              invitedById: actor.id,
+              deletedAt: null,
+            },
+          })
+        : await tx.storeMember.create({
+            data: {
+              userId: pessoa.id,
+              storeId,
+              role,
+              status: StoreMemberStatus.PENDING,
+              invitedById: actor.id,
+            },
+          });
+      const inv = await tx.employeeInvite.create({
+        data: { token, userId: pessoa.id, storeId, expiresAt },
+      });
+      return { vinculo: v, invite: inv };
+    });
+
+    await this.sendInviteEmail(pessoa, invite, actor, { role, contaExistente: true });
+    this.logger.log({
+      msg: "employee.invited_existing_account",
+      employeeId: pessoa.id,
+      storeId,
+      invitedBy: actor.id,
+    });
+    return this.paraLista(pessoa, vinculo, invite);
+  }
+
+  /** Como a pessoa aparece na lista da Equipe desta unidade. */
+  private paraLista(
+    user: User,
+    vinculo: StoreMember,
+    invite?: EmployeeInvite | null,
+  ): InvitedEmployee {
+    const naEquipe =
+      vinculo.status === StoreMemberStatus.ACTIVE && user.status === UserStatus.ACTIVE;
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      status: naEquipe ? UserStatus.ACTIVE : UserStatus.PENDING_ACTIVATION,
+      role: vinculo.role,
+      createdAt: vinculo.createdAt,
+      invite: invite ? { expiresAt: invite.expiresAt, usedAt: invite.usedAt } : undefined,
+    };
+  }
+
+  /** A pessoa já tem conta de verdade (criou a senha e está ativa). */
+  private temConta(user: User): boolean {
+    return user.status === UserStatus.ACTIVE && !!user.passwordHash;
+  }
+
+  /** A unidade do convite (os antigos, sem unidade, são da unidade "de casa" da pessoa). */
+  private unidadeDoConvite(invite: EmployeeInvite & { user: User }): string {
+    const storeId = invite.storeId ?? invite.user.storeId;
+    if (!storeId) {
+      throw new NotFoundException({
+        code: "INVITE_NOT_FOUND",
+        message: "Convite inválido.",
+      });
+    }
+    return storeId;
+  }
 
   private async findValidInvite(token: string): Promise<EmployeeInvite & { user: User }> {
     const invite = await this.prisma.employeeInvite.findUnique({
@@ -359,7 +566,7 @@ export class EmployeesService {
     return invite;
   }
 
-  /** Cuida da equipe: o dono e o gestor, com loja (11/12/2026). */
+  /** Cuida da equipe: o dono e o gestor, com unidade aberta (11/12/2026). */
   private assertCuidaDaEquipe(actor: SafeUser): void {
     if (!cuidaDaEquipe(actor.role) || !actor.storeId) {
       throw new ForbiddenException({
@@ -380,30 +587,38 @@ export class EmployeesService {
   }
 
   /**
-   * A pessoa da equipe (funcionário ou gestor) da loja de quem pede — nunca o dono. Se for gestor, só o
-   * dono pode mexer.
+   * O vínculo (e a pessoa) de alguém da equipe desta unidade — negociador ou gestor, nunca o dono. Se for
+   * gestor, só o dono pode mexer.
    */
-  private async daEquipe(actor: SafeUser, employeeId: string): Promise<User> {
-    const employee = await this.prisma.user.findUnique({ where: { id: employeeId } });
+  private async daEquipe(
+    actor: SafeUser,
+    employeeId: string,
+  ): Promise<{ vinculo: StoreMember; user: User }> {
+    const vinculo = await this.prisma.storeMember.findUnique({
+      where: { userId_storeId: { userId: employeeId, storeId: actor.storeId! } },
+      include: { user: true },
+    });
     if (
-      !employee ||
-      employee.storeId !== actor.storeId ||
-      employee.deletedAt ||
-      (employee.role !== UserRole.funcionario && employee.role !== UserRole.gestor)
+      !vinculo ||
+      vinculo.deletedAt ||
+      vinculo.user.deletedAt ||
+      (vinculo.role !== UserRole.funcionario && vinculo.role !== UserRole.gestor)
     ) {
       throw new NotFoundException({
         code: "EMPLOYEE_NOT_FOUND",
         message: "Pessoa da equipe não encontrada.",
       });
     }
-    if (employee.role === UserRole.gestor) this.assertDono(actor);
-    return employee;
+    if (vinculo.role === UserRole.gestor) this.assertDono(actor);
+    const { user, ...soVinculo } = vinculo;
+    return { vinculo: soVinculo, user };
   }
 
   private async sendInviteEmail(
     employee: User,
     invite: EmployeeInvite,
     actor: SafeUser,
+    opcoes: { role: UserRole; contaExistente: boolean },
   ): Promise<void> {
     const baseUrl = this.config.get<string>("WEB_BASE_URL") ?? "http://localhost:3000";
     const link = `${baseUrl}/convite/${invite.token}`;
@@ -413,13 +628,17 @@ export class EmployeesService {
     const storeName = store?.name ?? "uma loja";
 
     // na tela o funcionário se chama negociador (11/12/2026)
-    const comoGestor = employee.role === UserRole.gestor ? " como gestor" : " como negociador";
-    const subject = `Você foi convidado pra trabalhar na ${storeName}${comoGestor}`;
+    const comoPapel = opcoes.role === UserRole.gestor ? " como gestor" : " como negociador";
+    const subject = `Você foi convidado pra trabalhar na ${storeName}${comoPapel}`;
+    // quem já tem conta só entra e aceita; e-mail novo cria a senha (11/12/2026)
+    const oQueFazer = opcoes.contaExistente
+      ? "Você já tem conta na Flashcar: abra o link, entre com ela e aceite o convite"
+      : "Acesse o link abaixo pra criar sua senha e ativar sua conta";
     const text = `Olá!
 
-${actor.name} convidou você pra fazer parte da equipe da ${storeName}${comoGestor} no RadarAuto.
+${actor.name} convidou você pra fazer parte da equipe da ${storeName}${comoPapel} no RadarAuto.
 
-Acesse o link abaixo pra criar sua senha e ativar sua conta (válido por ${INVITE_EXPIRATION_DAYS} dias):
+${oQueFazer} (válido por ${INVITE_EXPIRATION_DAYS} dias):
 
 ${link}
 
@@ -433,10 +652,10 @@ Se você não esperava esse convite, pode ignorar este email.
   <div style="max-width: 560px; margin: 0 auto; background: white; border-radius: 12px; padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
     <h1 style="margin: 0 0 16px; font-size: 22px; color: #0f172a;">Você foi convidado pra ${storeName}</h1>
     <p style="margin: 0 0 16px; color: #475569; line-height: 1.6;">
-      <strong>${actor.name}</strong> convidou você pra fazer parte da equipe${comoGestor} no RadarAuto.
+      <strong>${actor.name}</strong> convidou você pra fazer parte da equipe${comoPapel} no RadarAuto.
     </p>
     <p style="margin: 0 0 24px; color: #475569; line-height: 1.6;">
-      Clique no botão abaixo pra criar sua senha e ativar sua conta. O link expira em ${INVITE_EXPIRATION_DAYS} dias.
+      ${opcoes.contaExistente ? "Você já tem conta na Flashcar: clique no botão, entre com ela e aceite." : "Clique no botão abaixo pra criar sua senha e ativar sua conta."} O link expira em ${INVITE_EXPIRATION_DAYS} dias.
     </p>
     <div style="text-align: center; margin: 28px 0;">
       <a href="${link}" style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">

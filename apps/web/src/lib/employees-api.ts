@@ -4,6 +4,7 @@
 import type {
   AcceptInviteRequest,
   AcceptInviteResponse,
+  AcceptWithAccountResponse,
   ChangeEmployeeRoleResponse,
   InviteEmployeeRequest,
   InviteEmployeeResponse,
@@ -52,6 +53,12 @@ export const employeesApi = {
     });
   },
 
+  /** Quem já tem conta aceita o convite pra outra unidade, logado (11/12/2026). */
+  async aceitarComConta(token: string): Promise<AcceptWithAccountResponse> {
+    return apiFetch<AcceptWithAccountResponse>(`/employees/invite/${token}/aceitar`, {
+      method: "POST",
+    });
+  },
   async acceptInvite(token: string, body: AcceptInviteRequest): Promise<AcceptInviteResponse> {
     return apiFetch<AcceptInviteResponse>(`/employees/invite/${token}`, {
       method: "POST",

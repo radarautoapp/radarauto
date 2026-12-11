@@ -15,16 +15,15 @@
 
 export const dynamic = "force-dynamic";
 
-import { ArrowLeft, Car } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import type { CatalogItem, SimilarVehicle, VehicleDetail } from "@radar/types";
-import { EmptyState } from "@radar/ui";
 
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { IconeDuo, type NomeIcone } from "@/features/flashcar/painel/IconeDuo";
+import { Vazio } from "@/features/flashcar/painel/Vazio";
 import { toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";
 import { usePageTime } from "@/lib/usePageTime";
@@ -223,21 +222,14 @@ export default function VehicleDetailPage() {
   if (error || !v) {
     return (
       <div className="cv">
-        <EmptyState
-          icon={Car}
-          title="Veículo indisponível"
-          description={error ?? "Este anúncio não está mais disponível."}
-          cta={{
-            label:
-              papel === "lojista" || papel === "gestor"
-                ? "Voltar aos seus veículos"
-                : "Voltar ao Radar",
-            onClick: () =>
-              router.push(
-                papel === "lojista" || papel === "gestor" ? "/app/meus-veiculos" : "/app/catalogo",
-              ),
-            icon: ArrowLeft,
-          }}
+        <Vazio
+          icone="car"
+          titulo="Esse carro não está mais disponível"
+          acao={
+            papel === "lojista" || papel === "gestor"
+              ? { rotulo: "Voltar aos seus veículos", icone: "voltar", href: "/app/meus-veiculos" }
+              : { rotulo: "Voltar ao Radar", icone: "voltar", href: "/app/catalogo" }
+          }
         />
       </div>
     );

@@ -1,7 +1,7 @@
 /**
  * StepPassword — senha + confirmação com validação de igualdade.
  */
-import { FormField, PasswordInput } from "@radar/ui";
+import { FormField, PasswordInput } from "@/features/flashcar/painel/campos";
 
 export interface StepPasswordProps {
   password: string;

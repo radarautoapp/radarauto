@@ -1,11 +1,11 @@
 /**
  * StepReview — revisa dados retornados da Receita Federal antes de prosseguir.
  */
-import { Building2, Check, Lock, MapPin, Phone } from "lucide-react";
 
 import type { CnpjLookupResponse } from "@radar/types";
 
 import { formatCnpj, titleCase } from "./masks";
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 
 export interface StepReviewProps {
   data: CnpjLookupResponse;
@@ -20,7 +20,7 @@ export function StepReview({ data }: StepReviewProps): JSX.Element {
       <div className="review-card">
         <div className="review-card-head">
           <div className="ic">
-            <Building2 size={22} />
+            <IconeDuo nome="loja" tamanho={26} />
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="legal">{data.legalName}</div>
@@ -38,11 +38,8 @@ export function StepReview({ data }: StepReviewProps): JSX.Element {
           <div className="item">
             <dt>Situação</dt>
             <dd>
-              <span
-                className="bdg"
-                style={{ background: "var(--success-t)", color: "var(--success)" }}
-              >
-                <Check size={12} />
+              <span className="fc-selo-ok">
+                <IconeDuo nome="check" tamanho={14} tom="verde" />
                 {data.status}
               </span>
             </dd>
@@ -50,7 +47,7 @@ export function StepReview({ data }: StepReviewProps): JSX.Element {
 
           <div className="item full">
             <dt>
-              <MapPin size={11} style={{ display: "inline", marginRight: 4, verticalAlign: -1 }} />
+              <IconeDuo nome="pin" tamanho={14} className="fc-dt-ic" />
               Endereço
             </dt>
             <dd className={address ? "" : "empty"}>
@@ -64,7 +61,7 @@ export function StepReview({ data }: StepReviewProps): JSX.Element {
           {data.phone && (
             <div className="item">
               <dt>
-                <Phone size={11} style={{ display: "inline", marginRight: 4, verticalAlign: -1 }} />
+                <IconeDuo nome="phone" tamanho={14} className="fc-dt-ic" />
                 Telefone
               </dt>
               <dd>{data.phone}</dd>
@@ -90,7 +87,7 @@ export function StepReview({ data }: StepReviewProps): JSX.Element {
         </dl>
 
         <div className="review-locked">
-          <Lock size={13} />
+          <IconeDuo nome="cadeado" tamanho={18} />
           <span>
             Esses dados são oficiais da Receita Federal. Se algo estiver desatualizado, atualize lá
             antes de prosseguir.

@@ -1,16 +1,16 @@
 /**
  * StepCnpj — input de CNPJ com debounce, consulta API, exibe erros tipados.
  */
-import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import type { CnpjLookupResponse } from "@radar/types";
-import { FormField, Input } from "@radar/ui";
+import { FormField, Input } from "@/features/flashcar/painel/campos";
 
 import { cnpjApi } from "@/lib/cnpj-api";
 import { resolveError } from "@/lib/error-messages";
 
 import { maskCnpj } from "./masks";
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 
 export interface CnpjStepError {
   title: string;
@@ -116,15 +116,17 @@ export function StepCnpj({
             autoFocus
           />
           <div className="cnpj-input-state">
-            {cnpjLoading && <Loader2 size={18} className="spin" />}
-            {cnpjData && !cnpjLoading && <Check size={18} color="var(--success)" />}
+            {cnpjLoading && (
+              <span className="fc-giro" role="status" aria-label="Consultando o CNPJ" />
+            )}
+            {cnpjData && !cnpjLoading && <IconeDuo nome="check" tamanho={20} tom="verde" />}
           </div>
         </div>
       </FormField>
 
       {cnpjError && !cnpjLoading && (
         <div className="cnpj-error" role="alert" style={{ marginTop: 14 }}>
-          <AlertCircle size={18} className="ic" />
+          <IconeDuo nome="alerta" tamanho={22} className="ic" />
           <div style={{ flex: 1 }}>
             <div className="cnpj-error-title">{cnpjError.title}</div>
             <div className="cnpj-error-msg">{cnpjError.message}</div>
@@ -133,21 +135,8 @@ export function StepCnpj({
       )}
 
       {cnpjData && !cnpjLoading && (
-        <div
-          style={{
-            marginTop: 14,
-            padding: "12px 14px",
-            background: "var(--success-t)",
-            borderRadius: 12,
-            color: "var(--success)",
-            fontSize: 13.5,
-            fontWeight: 600,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
-        >
-          <Check size={16} />
+        <div className="fc-ok-linha">
+          <IconeDuo nome="check" tamanho={18} tom="verde" />
           {cnpjData.legalName}
         </div>
       )}

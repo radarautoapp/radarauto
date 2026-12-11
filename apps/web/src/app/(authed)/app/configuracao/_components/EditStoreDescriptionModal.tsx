@@ -3,10 +3,9 @@
  */
 "use client";
 
-import { AlertCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Button, FormField } from "@radar/ui";
+import { AvisoErro, Button, FormField } from "@/features/flashcar/painel/campos";
 
 import { toFriendlyError } from "@/lib/error-messages";
 import { storesApi } from "@/lib/stores-api";
@@ -71,13 +70,7 @@ export function EditStoreDescriptionModal({
   };
 
   return (
-    <EditFieldModal
-      open={open}
-      title="Editar descrição"
-      description="Conte o que sua loja oferece (atendimento, especialidades, diferencial)."
-      onClose={onClose}
-      successState={success}
-    >
+    <EditFieldModal open={open} title="Editar descrição" onClose={onClose} successState={success}>
       <FormField
         label="Descrição"
         htmlFor="store-description"
@@ -85,7 +78,7 @@ export function EditStoreDescriptionModal({
       >
         <textarea
           id="store-description"
-          className="inp"
+          className="pn-entrada pn-entrada-texto"
           value={text}
           onChange={(e) => setText(e.target.value.slice(0, MAX + 50))}
           disabled={saving}
@@ -95,12 +88,7 @@ export function EditStoreDescriptionModal({
         />
       </FormField>
 
-      {error && (
-        <div key={error} className="auth-error" role="alert" style={{ marginTop: 12 }}>
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <AvisoErro key={error}>{error}</AvisoErro>}
 
       <div className="edit-modal-foot">
         <Button variant="ghost" onClick={onClose} disabled={saving}>

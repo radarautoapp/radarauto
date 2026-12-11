@@ -7,8 +7,11 @@ import type {
   AuthResponse,
   LoginRequest,
   MeResponse,
+  NovaUnidadeRequest,
   RegisterLojistaRequest,
   RegisterRevendedorRequest,
+  UnidadesResponse,
+  UnidadeTrocadaResponse,
 } from "@radar/types";
 
 import { apiFetch, tokenStorage } from "./api";
@@ -62,6 +65,24 @@ export const authApi = {
 
   async me(): Promise<MeResponse> {
     return apiFetch<MeResponse>("/auth/me");
+  },
+
+  /** As unidades da pessoa, pro seletor do menu da conta (11/12/2026). */
+  async unidades(): Promise<UnidadesResponse> {
+    return apiFetch<UnidadesResponse>("/auth/unidades");
+  },
+
+  /** Troca a unidade deste aparelho (11/12/2026). */
+  async trocarUnidade(storeId: string): Promise<UnidadeTrocadaResponse> {
+    return apiFetch<UnidadeTrocadaResponse>("/auth/unidade", { method: "POST", body: { storeId } });
+  },
+
+  /** Unidade nova pra quem já é dono ou gestor (convite de loja do admin), com a conta logada. */
+  async novaUnidade(input: NovaUnidadeRequest): Promise<UnidadeTrocadaResponse> {
+    return apiFetch<UnidadeTrocadaResponse>("/auth/register/nova-unidade", {
+      method: "POST",
+      body: input,
+    });
   },
 
   async logout(): Promise<void> {

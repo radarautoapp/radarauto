@@ -1,7 +1,7 @@
 /**
  * StepCpf — CPF com máscara + validação local de dígito verificador.
  */
-import { FormField, Input } from "@radar/ui";
+import { FormField, Input } from "@/features/flashcar/painel/campos";
 
 export interface StepCpfProps {
   value: string;

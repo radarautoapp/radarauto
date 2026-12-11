@@ -10,12 +10,11 @@
  */
 "use client";
 
-import { ChevronDown, LayoutGrid, List } from "lucide-react";
-
 import type { CatalogSort } from "@radar/types";
 
 import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
 import { usePopAberto } from "@/features/flashcar/painel/usePopAberto";
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 
 export interface OpcaoOrdem {
   id: CatalogSort;
@@ -52,7 +51,7 @@ export function RadarOrdem({
           onClick={() => setAberto((v) => !v)}
         >
           {atual}
-          <ChevronDown size={16} strokeWidth={2.8} aria-hidden="true" />
+          <IconeDuo nome="setaBaixo" tamanho={18} tom="tinta" />
         </button>
         <FolhaOuBalao
           aberto={aberto}
@@ -89,7 +88,7 @@ export function RadarOrdem({
           aria-label="Ver em grade"
           onClick={() => onVista("grid")}
         >
-          <LayoutGrid size={17} aria-hidden="true" />
+          <IconeDuo nome="grid" tamanho={20} tom={vista === "grid" ? "preto" : "cinza"} />
         </button>
         <button
           type="button"
@@ -98,7 +97,7 @@ export function RadarOrdem({
           aria-label="Ver em lista"
           onClick={() => onVista("list")}
         >
-          <List size={17} aria-hidden="true" />
+          <IconeDuo nome="lista" tamanho={20} tom={vista === "list" ? "preto" : "cinza"} />
         </button>
       </div>
     </div>

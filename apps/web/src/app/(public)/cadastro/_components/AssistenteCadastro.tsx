@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { CnpjLookupResponse } from "@radar/types";
-import { SuccessModal, useWizard } from "@radar/ui";
+import { useWizard } from "@radar/ui";
 
 import { authApi } from "@/lib/auth-api";
 import { DESTINO_PADRAO, destinoSeguro } from "@/lib/destino-seguro";
@@ -30,6 +30,7 @@ import { toFriendlyError } from "@/lib/error-messages";
 import { isValidCpf, maskCpf, normalizeCpf } from "@/lib/cpf";
 import { AssistenteFlashcar } from "@/features/flashcar/components/AssistenteFlashcar";
 import { AuthFlashcar } from "@/features/flashcar/components/AuthFlashcar";
+import { JanelaSucesso } from "@/features/flashcar/components/JanelaSucesso";
 import { openSans } from "@/features/flashcar/fonte";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { useAuthStore } from "@/stores/auth.store";
@@ -392,15 +393,12 @@ export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element 
       </AuthFlashcar>
 
       <div className={`fc-tema ${openSans.variable}`}>
-        <SuccessModal
-          open={success}
-          title="Conta criada!"
-          description={
-            (lojista ? "Sua loja já pode vender na Flashcar. " : "Bem-vindo à Flashcar. ") +
-            (vaiProAnuncio ? "Vamos te levar para o anúncio." : "Vamos te levar para o painel.")
-          }
-          ctaLabel={vaiProAnuncio ? "Ver o anúncio" : "Ir para o painel"}
-          onCta={() => router.push(destino)}
+        <JanelaSucesso
+          aberta={success}
+          titulo="Conta criada!"
+          texto={lojista ? "Sua loja já pode vender na Flashcar." : "Bem-vindo à Flashcar."}
+          rotulo={vaiProAnuncio ? "Ver o anúncio" : "Ir para o painel"}
+          onSeguir={() => router.push(destino)}
         />
       </div>
     </>

@@ -15,16 +15,15 @@
  */
 "use client";
 
-import { ArrowLeft, Store } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { CatalogItem, CatalogSort, LojaPublica } from "@radar/types";
-import { EmptyState } from "@radar/ui";
 
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { IconeWhatsApp } from "@/features/flashcar/painel/IconeWhatsApp";
+import { Vazio } from "@/features/flashcar/painel/Vazio";
 import { toFriendlyError } from "@/lib/error-messages";
 import { linkDaConversa } from "@/lib/whatsapp";
 
@@ -117,15 +116,10 @@ export default function CarrosDaLojaPage(): JSX.Element {
   if (erroLoja) {
     return (
       <div className="cl">
-        <EmptyState
-          icon={Store}
-          title="Loja indisponível"
-          description={erroLoja}
-          cta={{
-            label: "Voltar ao Radar",
-            onClick: () => router.push("/app/catalogo"),
-            icon: ArrowLeft,
-          }}
+        <Vazio
+          icone="loja"
+          titulo="Essa loja não está disponível"
+          acao={{ rotulo: "Voltar ao Radar", icone: "voltar", href: "/app/catalogo" }}
         />
       </div>
     );
@@ -137,7 +131,7 @@ export default function CarrosDaLojaPage(): JSX.Element {
     <div className="cl">
       <div className="cl-barra">
         <button type="button" className="cl-voltar" onClick={voltar}>
-          <ArrowLeft size={20} aria-hidden="true" />
+          <IconeDuo nome="voltar" tamanho={20} tom="tinta" />
           Voltar
         </button>
         <span className="cl-barra-fim">

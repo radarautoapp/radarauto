@@ -36,12 +36,15 @@ interface PainelShellProps {
   titulo: string;
   semCabecalho?: boolean;
   linkLoja?: string;
+  /** É da loja: o menu da conta mostra as unidades pra trocar (11/12/2026). */
+  comUnidades?: boolean;
   onSair: () => void;
   children: React.ReactNode;
 }
 
 export function PainelShell(props: PainelShellProps): JSX.Element {
-  const { itens, ativo, conta, titulo, semCabecalho, linkLoja, onSair, children } = props;
+  const { itens, ativo, conta, titulo, semCabecalho, linkLoja, comUnidades, onSair, children } =
+    props;
   return (
     <div className={`fc-tema fc-painel ${openSans.variable}`}>
       <header className="pn-topo-m">
@@ -50,7 +53,7 @@ export function PainelShell(props: PainelShellProps): JSX.Element {
         </Link>
         <div className="pn-topo-m-fim">
           <BotaoAvisos />
-          <MenuConta conta={conta} onSair={onSair} linkLoja={linkLoja} />
+          <MenuConta conta={conta} onSair={onSair} linkLoja={linkLoja} comUnidades={comUnidades} />
         </div>
       </header>
 
@@ -76,7 +79,13 @@ export function PainelShell(props: PainelShellProps): JSX.Element {
           })}
         </nav>
         <span className="pn-espaco" />
-        <MenuConta conta={conta} onSair={onSair} linkLoja={linkLoja} lado="cima" />
+        <MenuConta
+          conta={conta}
+          onSair={onSair}
+          linkLoja={linkLoja}
+          comUnidades={comUnidades}
+          lado="cima"
+        />
       </aside>
 
       <main className="pn-main">

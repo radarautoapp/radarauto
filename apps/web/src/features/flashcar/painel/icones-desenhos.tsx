@@ -40,7 +40,19 @@ export type NomeIcone =
   | "shield"
   | "mail"
   | "laptop"
-  | "share";
+  | "share"
+  // 11/12/2026: os que faltavam pra tirar os ícones do design antigo (lucide) do site
+  | "voltar"
+  | "setaEsquerda"
+  | "setaDireita"
+  | "setaBaixo"
+  | "fechar"
+  | "alerta"
+  | "recarregar"
+  | "lista"
+  | "fogo"
+  | "caminhao"
+  | "camera";
 
 type Desenho = (b: string, d: string, id: string) => JSX.Element;
 
@@ -522,6 +534,131 @@ export const DESENHOS: Record<NomeIcone, Desenho> = {
     <>
       <path d="M4.5 5.5a1.5 1.5 0 0 1 1.5-1.5h12a1.5 1.5 0 0 1 1.5 1.5v9h-15z" fill={b} />
       <path d="M2 16.5h20l-1.2 2.4a1.5 1.5 0 0 1-1.3.8H4.5a1.5 1.5 0 0 1-1.3-.8z" fill={d} />
+    </>
+  ),
+  // ── 11/12/2026: no mesmo traço dos outros (base clara + detalhe escuro; as setas só no escuro) ──
+  voltar: (_b, d) => (
+    <path
+      d="M19 12H5.5M11 6l-6 6 6 6"
+      fill="none"
+      stroke={d}
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  setaEsquerda: (_b, d) => (
+    <path
+      d="M14.5 5.5L8 12l6.5 6.5"
+      fill="none"
+      stroke={d}
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  setaDireita: (_b, d) => (
+    <path
+      d="M9.5 5.5L16 12l-6.5 6.5"
+      fill="none"
+      stroke={d}
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  setaBaixo: (_b, d) => (
+    <path
+      d="M5.5 9.5L12 16l6.5-6.5"
+      fill="none"
+      stroke={d}
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  fechar: (_b, d) => (
+    <path
+      d="M6.5 6.5l11 11M17.5 6.5l-11 11"
+      fill="none"
+      stroke={d}
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  alerta: (b, d) => (
+    <>
+      <path d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z" fill={b} />
+      <path d="M12 7v6" fill="none" stroke={d} strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M10.6 16.6a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z" fill={d} />
+    </>
+  ),
+  recarregar: (b, d) => (
+    <>
+      <path
+        d="M20 12a8 8 0 1 1-2.4-5.7"
+        fill="none"
+        stroke={b}
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M19.5 3.5v4.8h-4.8"
+        fill="none"
+        stroke={d}
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  lista: (b, d) => (
+    <>
+      <path
+        d="M9.5 6h10.5M9.5 12h10.5M9.5 18h10.5"
+        fill="none"
+        stroke={b}
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M3 6a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0zM3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0zM3 18a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0z"
+        fill={d}
+      />
+    </>
+  ),
+  fogo: (b, d) => (
+    <>
+      <path
+        d="M12.4 2.5c.5 3.1 2.6 4.6 4.3 6.8A7.6 7.6 0 1 1 4.6 10.6c.9 1.4 2.1 2.2 3.2 2.3-.5-4 1.5-7.6 4.6-10.4z"
+        fill={b}
+      />
+      <path
+        d="M12 21.2a3.7 3.7 0 0 1-3.7-3.7c0-2.3 1.9-3.5 2.7-5.6 1.3 1.4 4.7 3.1 4.7 5.7a3.7 3.7 0 0 1-3.7 3.6z"
+        fill={d}
+      />
+    </>
+  ),
+  caminhao: (b, d) => (
+    <>
+      <path
+        d="M2 6.5A1.5 1.5 0 0 1 3.5 5H13a1.5 1.5 0 0 1 1.5 1.5V16H2zM14.5 9h3.7a1.5 1.5 0 0 1 1.2.6l2.1 2.8a1.5 1.5 0 0 1 .3.9V16h-7.3z"
+        fill={b}
+      />
+      <path
+        d="M4.6 17.2a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0zM15.1 17.2a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0z"
+        fill={d}
+      />
+    </>
+  ),
+  camera: (b, d) => (
+    <>
+      <path
+        d="M2.5 8.5A1.5 1.5 0 0 1 4 7h3.1l1.5-2.2a1 1 0 0 1 .8-.4h5.2a1 1 0 0 1 .8.4L16.9 7H20a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5z"
+        fill={b}
+      />
+      <path d="M8.2 13.4a3.8 3.8 0 1 0 7.6 0a3.8 3.8 0 1 0 -7.6 0z" fill={d} />
     </>
   ),
 };

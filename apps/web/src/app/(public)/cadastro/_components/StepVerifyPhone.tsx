@@ -1,7 +1,6 @@
 /**
  * StepVerifyPhone — wrapper sobre OtpStep configurado pro canal phone.
  */
-import { ShieldCheck } from "lucide-react";
 
 import { verificationApi } from "@/lib/verification-api";
 
@@ -21,7 +20,7 @@ export function StepVerifyPhone({ phone, token, onVerified }: StepVerifyPhonePro
       channel="phone"
       target={digits}
       maskedTarget={maskPhone(digits)}
-      icon={ShieldCheck}
+      icone="shield"
       title="Confirme seu telefone"
       tokenAlreadySet={token !== null}
       onVerified={onVerified}

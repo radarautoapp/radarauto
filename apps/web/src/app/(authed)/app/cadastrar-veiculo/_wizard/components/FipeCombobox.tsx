@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { Check, ChevronDown } from "lucide-react";
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { useEffect, useState } from "react";
 
 export interface FipeOption {
@@ -81,17 +81,9 @@ export function FipeCombobox({
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
         />
-        <ChevronDown
-          size={16}
-          style={{
-            position: "absolute",
-            right: 12,
-            top: "50%",
-            transform: "translateY(-50%)",
-            color: "var(--muted)",
-            pointerEvents: "none",
-          }}
-        />
+        <span className="cbx-seta" aria-hidden="true">
+          <IconeDuo nome="setaBaixo" tamanho={20} tom="tinta" />
+        </span>
       </div>
       {open && !disabled && !loading && (
         <div className="cbx-pop">
@@ -107,7 +99,7 @@ export function FipeCombobox({
                 }}
               >
                 {o.name}
-                {o.code === value && <Check size={15} />}
+                {o.code === value && <IconeDuo nome="check" tamanho={18} tom="tinta" />}
               </button>
             ))
           ) : (

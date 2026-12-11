@@ -150,6 +150,418 @@
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
+/* ── peças compartilhadas do design novo (11/12/2026: no lugar do EmptyState, do ConfirmModal e dos
+   botões do design antigo) ── */
+/* lista vazia (Vazio): o mesmo desenho das Visualizações — cartão branco, ícone cinza, título, botão */
+.fc-painel .pn-vazio {
+  box-sizing: border-box;
+  padding: 48px 24px;
+  border-radius: 28px;
+  background: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.fc-painel .pn-vazio-botao {
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-vermelho);
+  color: var(--fc-branco);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 17px var(--fc-fonte);
+  text-decoration: none;
+  cursor: pointer;
+}
+/* erro de carregar (ErroDaLista) */
+.fc-painel .pn-erro-lista {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.fc-painel .pn-erro {
+  margin: 0;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: #fce9e8;
+  color: #b32424;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.fc-painel .pn-de-novo {
+  min-height: 48px;
+  padding: 0 22px 0 18px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 15px var(--fc-fonte);
+  cursor: pointer;
+}
+/* botões de janela: o forte (vermelho; .pn-botao-tinta = preto) e o claro (contorno) */
+.fc-painel .pn-botao-forte,
+.fc-painel .pn-botao-claro {
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 0 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 800 16px var(--fc-fonte);
+  text-decoration: none;
+  cursor: pointer;
+}
+.fc-painel .pn-botao-forte {
+  border: 0;
+  background: var(--fc-vermelho);
+  color: var(--fc-branco);
+}
+.fc-painel .pn-botao-forte.pn-botao-tinta {
+  background: var(--fc-tinta);
+}
+.fc-painel .pn-botao-claro {
+  border: 2px solid #edebe6;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+}
+.fc-painel .pn-botao-claro:hover:not(:disabled) {
+  background: var(--fc-areia);
+}
+.fc-painel .pn-botao-forte:disabled,
+.fc-painel .pn-botao-claro:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* campos das janelas de editar (painel/campos.tsx): o mesmo jeito do cadastro de carro */
+.fc-painel .pn-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fc-painel .pn-rotulo {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--fc-tinta);
+}
+.fc-painel .pn-entrada {
+  width: 100%;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border: 2px solid #edebe6;
+  border-radius: 16px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: 600 16px var(--fc-fonte);
+  transition: border-color 0.2s;
+}
+.fc-painel .pn-entrada::placeholder {
+  color: #9a9a9a;
+  font-weight: 400;
+}
+.fc-painel .pn-entrada:focus {
+  outline: none;
+  border-color: var(--fc-tinta);
+}
+.fc-painel .pn-entrada.com-erro {
+  border-color: var(--fc-vermelho-texto);
+}
+.fc-painel .pn-entrada:disabled {
+  background: var(--fc-areia);
+  color: #6b6b6b;
+}
+.fc-painel .pn-entrada-texto {
+  min-height: 132px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.fc-painel .pn-dica {
+  font-size: 13px;
+  color: #6b6b6b;
+}
+.fc-painel .pn-campo-erro {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fc-vermelho-texto);
+}
+.fc-painel .pn-senha {
+  position: relative;
+}
+.fc-painel .pn-senha .pn-entrada {
+  padding-right: 56px;
+}
+.fc-painel .pn-senha-olho {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.fc-painel .pn-botao-largo {
+  width: 100%;
+}
+.fc-painel .pn-aviso-erro {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fce9e8;
+  color: #b32424;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.fc-painel .pn-aviso-erro > svg {
+  flex-shrink: 0;
+}
+/* a janela de editar (EditFieldModal) */
+.fc-painel .pn-editar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 6px 4px;
+}
+.fc-painel .pn-editar-texto {
+  margin: -4px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #4a4a4a;
+}
+.fc-painel .pn-editar .edit-modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+.fc-painel .pn-editar .edit-modal-foot > button {
+  flex: 1;
+}
+.fc-painel .pn-folha .pn-editar .edit-modal-foot {
+  flex-direction: column-reverse;
+}
+.fc-painel .pn-editar-ok {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 6px 24px;
+  text-align: center;
+}
+.fc-painel .pn-editar-ok-ic {
+  width: 88px;
+  height: 88px;
+  border-radius: 999px;
+  background: var(--fc-amarelo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-painel .pn-editar-ok-titulo {
+  font: italic 800 22px var(--fc-fonte);
+  letter-spacing: -0.02em;
+}
+/* o código do WhatsApp (EditPhoneModal/EditStorePhoneModal): os quadradinhos do cadastro */
+.fc-painel .pn-editar .otp-grid {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0;
+}
+.fc-painel .pn-editar .otp-input {
+  width: 48px;
+  height: 58px;
+  box-sizing: border-box;
+  border: 2px solid var(--fc-areia);
+  border-radius: 14px;
+  background: var(--fc-areia);
+  color: var(--fc-tinta);
+  text-align: center;
+  font: 800 24px var(--fc-fonte);
+  outline: none;
+}
+.fc-painel .pn-editar .otp-input.filled {
+  background: var(--fc-branco);
+  border-color: #dddad3;
+}
+.fc-painel .pn-editar .otp-input:focus {
+  background: var(--fc-branco);
+  border-color: var(--fc-tinta);
+  box-shadow: none;
+}
+.fc-painel .pn-editar .otp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+  color: #6b6b6b;
+}
+.fc-painel .pn-editar .otp-resend {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: 700 14px var(--fc-fonte);
+  cursor: pointer;
+}
+.fc-painel .pn-editar .otp-cooldown {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fc-painel .pn-editar .otp-dev-hint {
+  margin: 0;
+  padding: 12px 14px;
+  border: 2px dashed #e6cf3a;
+  border-radius: 14px;
+  background: #fff9d6;
+  color: #5c4b00;
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* a logo da loja (EditLogoModal) */
+.fc-painel .pn-editar .logo-upload-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 16px;
+  border: 2px dashed #dddad3;
+  border-radius: 20px;
+  background: var(--fc-areia);
+  text-align: center;
+}
+.fc-painel .pn-editar .logo-upload-empty p {
+  margin: 0;
+  font-size: 14px;
+  color: #6b6b6b;
+}
+.fc-painel .pn-editar .logo-crop-area {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border-radius: 20px;
+  background: var(--fc-areia);
+  overflow: hidden;
+}
+.fc-painel .pn-editar .logo-crop-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.fc-painel .pn-editar .logo-crop-label {
+  min-width: 48px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--fc-tinta);
+}
+.fc-painel .pn-editar .logo-crop-range {
+  flex: 1;
+  accent-color: var(--fc-vermelho);
+}
+
+/* carregando genérico (a entrada /app enquanto vai pro início do papel) */
+.fc-painel .pn-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.fc-painel .pn-esqueleto-titulo,
+.fc-painel .pn-esqueleto-bloco {
+  display: block;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ece9e3 25%, #f5f3ef 50%, #ece9e3 75%);
+  background-size: 200% 100%;
+  animation: pn-esq-brilho 1.2s ease-in-out infinite;
+}
+.fc-painel .pn-esqueleto-titulo {
+  width: 220px;
+  max-width: 60%;
+  height: 34px;
+}
+.fc-painel .pn-esqueleto-bloco {
+  height: 240px;
+  border-radius: 28px;
+}
+@keyframes pn-esq-brilho {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* janela de confirmar (JanelaConfirmar) */
+.fc-painel .pn-confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 6px 4px;
+}
+.fc-painel .pn-confirmar-texto {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #4a4a4a;
+}
+.fc-painel .pn-confirmar-erro {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fce9e8;
+  color: #b32424;
+  font-size: 14px;
+  font-weight: 700;
+}
+.fc-painel .pn-confirmar-acoes {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.fc-painel .pn-confirmar-acoes > button {
+  flex: 1;
+}
+/* na folha do celular: o botão de confirmar em cima, os dois na largura toda */
+.fc-painel .pn-folha .pn-confirmar-acoes {
+  flex-direction: column-reverse;
+}
+
 .fc-painel .pn-botao {
   height: 52px;
   padding: 0 24px;
@@ -240,6 +652,94 @@
   margin-bottom: 6px;
   font-size: 13px;
   color: #6b6b6b;
+}
+/* as unidades no menu da conta (11/12/2026), no jeito do seletor de contas do Instagram */
+.fc-painel .pn-unidades {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 4px;
+  padding: 6px 0;
+  border-top: 1px solid #edebe6;
+  border-bottom: 1px solid #edebe6;
+}
+/* com 2+ unidades a lista já diz quem está aberta (o ✓): o nome e o papel de cima saem, como no
+   seletor de contas do Instagram (no computador é o balão; no celular, a folha) */
+.fc-painel :is(.pn-pop-conta, .pn-folha-corpo):has(> .pn-unidades) > :is(.pn-pop-nome, .pn-pop-papel) {
+  display: none;
+}
+.fc-painel :is(.pn-pop-conta, .pn-folha-corpo):has(> .pn-unidades) > .pn-unidades {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.fc-painel .pn-unidade {
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font: inherit;
+  color: var(--fc-tinta);
+  cursor: pointer;
+}
+.fc-painel .pn-unidade:hover:not(:disabled):not(.ativa) {
+  background: var(--fc-areia);
+}
+.fc-painel .pn-unidade.ativa,
+.fc-painel .pn-unidade:disabled {
+  cursor: default;
+}
+.fc-painel .pn-unidade-logo {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--fc-amarelo);
+  color: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  font-style: italic;
+}
+.fc-painel .pn-unidade-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fc-painel .pn-unidade-txt {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.fc-painel .pn-unidade-txt strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 800;
+}
+.fc-painel .pn-unidade-txt span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #6b6b6b;
+}
+.fc-painel .pn-unidades-erro {
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--fc-vermelho);
 }
 .fc-painel .pn-pop-item {
   height: 44px;
@@ -1148,6 +1648,199 @@
 .fc-painel .pv-esq-preco {
   width: 40%;
   height: 22px;
+}
+
+/* ── filtros do Radar (CatalogFilterRail na gaveta; 11/12/2026: saiu o desenho do design antigo).
+   Ganham do catalog.css (sem .fc-painel) pela especificidade. ── */
+.fc-painel .catalog-drawer-back {
+  background: rgba(18, 18, 18, 0.45);
+}
+.fc-painel .crail.crail-drawer {
+  width: 380px;
+  max-width: 92vw;
+  box-sizing: border-box;
+  padding: 18px 20px calc(24px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 0 28px 28px 0;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font-family: var(--fc-fonte);
+  box-shadow: 16px 0 48px rgba(18, 18, 18, 0.18);
+}
+.fc-painel .crail-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.fc-painel .crail-drawer-title {
+  flex: 1;
+  margin: 0;
+  font: italic 800 24px var(--fc-fonte);
+  letter-spacing: -0.02em;
+}
+.fc-painel .crail-clear {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: 700 14px var(--fc-fonte);
+  cursor: pointer;
+}
+.fc-painel .crail-clear:hover {
+  background: var(--fc-areia);
+}
+.fc-painel .crail-fechar {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.fc-painel .crail-fechar:hover {
+  background: var(--fc-areia);
+}
+.fc-painel .crail-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.fc-painel .crail-group,
+.fc-painel .crail-group:first-of-type,
+.fc-painel .crail-group:last-of-type {
+  padding: 14px 0;
+  border-bottom: 0;
+}
+.fc-painel .crail .lbl {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fc-tinta);
+}
+.fc-painel .crail .inp {
+  width: 100%;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border: 2px solid #edebe6;
+  border-radius: 16px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: 600 16px var(--fc-fonte);
+  transition: border-color 0.2s;
+}
+.fc-painel .crail .inp::placeholder {
+  color: #9a9a9a;
+  font-weight: 400;
+}
+.fc-painel .crail .inp:focus {
+  outline: none;
+  border-color: var(--fc-tinta);
+}
+.fc-painel .crail select.inp {
+  appearance: none;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 9.5L12 16l6.5-6.5' fill='none' stroke='%23121212' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  cursor: pointer;
+}
+.fc-painel .crail-row {
+  gap: 10px;
+}
+.fc-painel .crail-colors {
+  gap: 10px;
+}
+.fc-painel .crail-cchip {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 3px solid var(--fc-branco);
+  box-shadow: 0 0 0 2px #edebe6;
+}
+.fc-painel .crail-cchip.on {
+  border-color: var(--fc-branco);
+  box-shadow: 0 0 0 3px var(--fc-tinta);
+}
+.fc-painel .crail-toggle-row {
+  gap: 14px;
+}
+.fc-painel .crail-toggle-title {
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.fc-painel .crail-toggle-sub {
+  margin: 2px 0 0 30px;
+  font-size: 13px;
+  color: #6b6b6b;
+}
+/* a chave: a mesma do admin (Ativo/Inativo) */
+.fc-painel .crail .tg {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #e3e0da;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.fc-painel .crail .tg span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  box-shadow: 0 2px 4px rgba(18, 18, 18, 0.2);
+  transform: none;
+  transition: left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fc-painel .crail .tg.on {
+  background: var(--fc-vermelho);
+}
+.fc-painel .crail .tg.on span {
+  left: 25px;
+  transform: none;
+}
+/* opcionais: pílulas (marcada = preta) */
+.fc-painel .crail-optionals {
+  gap: 8px;
+}
+.fc-painel .crail-opt {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: 700 14px var(--fc-fonte);
+  cursor: pointer;
+}
+.fc-painel .crail-opt:hover {
+  border-color: var(--fc-tinta);
+  color: var(--fc-tinta);
+}
+.fc-painel .crail-opt.on {
+  border-color: var(--fc-tinta);
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
 }
 
 /* ── paginação do Radar ── */

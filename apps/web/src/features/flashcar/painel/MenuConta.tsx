@@ -2,7 +2,8 @@
  * MenuConta
  *
  * Propósito: a bolinha da conta (logo da loja ou iniciais) que abre um menu curto com o nome, o
- *   papel, Minha conta (os seus dados, 11/12/2026), o atalho pra loja e o Sair.
+ *   papel, as unidades (quem está em mais de uma troca aqui, 11/12/2026), Minha conta (os seus dados), o
+ *   atalho pra loja e o Sair.
  * Contexto: pé do menu de ícones (computador) e topo do celular, dentro do PainelShell.
  * Regras importantes: o Sair só pede a confirmação (quem desloga é o layout, com o modal de sempre).
  * A11y: botão com aria-expanded; o menu fecha com Esc ou clique fora.
@@ -12,6 +13,7 @@
 import Link from "next/link";
 
 import { IconeDuo } from "./IconeDuo";
+import { UnidadesNoMenu } from "./UnidadesNoMenu";
 import { usePopAberto } from "./usePopAberto";
 import { FolhaOuBalao } from "./FolhaOuBalao";
 
@@ -27,6 +29,8 @@ interface MenuContaProps {
   onSair: () => void;
   linkLoja?: string;
   lado?: "cima" | "baixo";
+  /** É da loja: mostra as unidades pra trocar (só aparece com mais de uma). */
+  comUnidades?: boolean;
 }
 
 export function MenuConta({
@@ -34,6 +38,7 @@ export function MenuConta({
   onSair,
   linkLoja,
   lado = "baixo",
+  comUnidades = false,
 }: MenuContaProps): JSX.Element {
   const { aberto, setAberto, raiz } = usePopAberto();
 
@@ -63,6 +68,7 @@ export function MenuConta({
         <>
           <span className="pn-pop-nome">{conta.nome}</span>
           <span className="pn-pop-papel">{conta.papel}</span>
+          {comUnidades && <UnidadesNoMenu aberto={aberto} />}
           {/* os dados da pessoa (nome, WhatsApp, senha, aparelhos) — pra todo mundo (11/12/2026) */}
           <Link
             href="/app/conta"

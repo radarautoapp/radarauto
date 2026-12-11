@@ -15,16 +15,16 @@
 
 export const dynamic = "force-dynamic";
 
-import { AlertCircle, Car, Plus, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { VehicleListItem } from "@radar/types";
-import { ConfirmModal, EmptyState } from "@radar/ui";
 
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
+import { JanelaConfirmar } from "@/features/flashcar/painel/JanelaConfirmar";
+import { ErroDaLista, Vazio } from "@/features/flashcar/painel/Vazio";
 import { toFriendlyError } from "@/lib/error-messages";
 import { storesApi } from "@/lib/stores-api";
 import { useAuthStore } from "@/stores/auth.store";
@@ -206,23 +206,10 @@ export default function MeusVeiculosPage(): JSX.Element {
           </div>
         </>
       ) : error ? (
-        <EmptyState
-          icon={AlertCircle}
-          title="Não foi possível carregar seus veículos"
-          description={error}
-          cta={{ label: "Tentar novamente", onClick: () => void load(), icon: RotateCcw }}
-        />
+        <ErroDaLista mensagem={error} onTentar={() => void load()} />
       ) : !vehicles || vehicles.length === 0 ? (
-        <EmptyState
-          icon={Car}
-          title="Você ainda não tem veículos cadastrados"
-          description="Cadastre seu primeiro veículo com fotos, ficha técnica e preço. Ele aparece aqui pra você gerenciar."
-          cta={{
-            label: "Cadastrar veículo",
-            onClick: () => router.push("/app/cadastrar-veiculo"),
-            icon: Plus,
-          }}
-        />
+        // sem o botão no cartão: o "Cadastrar veículo" do topo já está logo acima
+        <Vazio icone="car" titulo="Nenhum carro cadastrado" />
       ) : (
         <>
           <VitrineLoja veiculos={vehicles} linkVisitas="/app/interessados" />
@@ -291,20 +278,17 @@ export default function MeusVeiculosPage(): JSX.Element {
         onFechar={() => setPublicar(null)}
       />
 
-      <ConfirmModal
-        open={!!deleteTarget}
-        title="Excluir veículo?"
-        description={
+      <JanelaConfirmar
+        aberta={!!deleteTarget}
+        titulo="Excluir veículo?"
+        texto={
           deleteTarget
-            ? `"${deleteTarget.brand} ${deleteTarget.model}" será removido dos seus anúncios. Esta ação não pode ser desfeita.`
+            ? `"${deleteTarget.brand} ${deleteTarget.model}" sai dos seus anúncios. Não dá pra desfazer.`
             : ""
         }
-        confirmLabel="Excluir"
-        cancelLabel="Cancelar"
-        variant="danger"
-        icon={Trash2}
-        onConfirm={() => void onConfirmDelete()}
-        onCancel={() => setDeleteTarget(null)}
+        rotuloConfirmar="Excluir"
+        onConfirmar={() => void onConfirmDelete()}
+        onCancelar={() => setDeleteTarget(null)}
       />
     </div>
   );

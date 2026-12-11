@@ -11,14 +11,13 @@
 
 export const dynamic = "force-dynamic";
 
-import { AlertCircle, ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { CatalogResponse, CatalogSort } from "@radar/types";
-import { EmptyState } from "@radar/ui";
 
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
+import { ErroDaLista, Vazio } from "@/features/flashcar/painel/Vazio";
 import { toFriendlyError } from "@/lib/error-messages";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -256,18 +255,12 @@ export default function CatalogPage() {
           ))}
         </div>
       ) : error ? (
-        <EmptyState
-          icon={AlertCircle}
-          title="Não foi possível carregar o radar"
-          description={error}
-          cta={{ label: "Tentar novamente", onClick: load, icon: RotateCcw }}
-        />
+        <ErroDaLista mensagem={error} onTentar={() => void load()} />
       ) : total === 0 ? (
-        <EmptyState
-          icon={Search}
-          title="Nenhum carro no radar"
-          description="Tente ajustar ou limpar os filtros para ver mais carros."
-          cta={{ label: "Limpar filtros", onClick: resetFilters }}
+        <Vazio
+          icone="search"
+          titulo="Nenhum carro com esses filtros"
+          acao={{ rotulo: "Limpar filtros", icone: "filtro", onClick: resetFilters }}
         />
       ) : (
         <>
@@ -323,7 +316,7 @@ function Pagination({
         disabled={page === 1}
         aria-label="Página anterior"
       >
-        <ChevronLeft size={16} />
+        <IconeDuo nome="setaEsquerda" tamanho={20} tom="tinta" />
       </button>
       {pages.map((p, i) =>
         p === "…" ? (
@@ -347,7 +340,7 @@ function Pagination({
         disabled={page === totalPages}
         aria-label="Próxima página"
       >
-        <ChevronRight size={16} />
+        <IconeDuo nome="setaDireita" tamanho={20} tom="tinta" />
       </button>
     </nav>
   );

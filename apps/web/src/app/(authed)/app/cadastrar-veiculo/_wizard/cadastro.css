@@ -829,3 +829,79 @@
     font-size: 28px;
   }
 }
+
+/* ── 11/12/2026: o que ainda era do design antigo no cadastro ── */
+/* busca da FIPE (FipeCombobox): a seta e a lista no jeito do painel */
+.fc-painel .cad .cbx-seta {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  display: flex;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.fc-painel .cad .cbx-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 300px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 2px solid #edebe6;
+  border-radius: 18px;
+  background: var(--fc-branco);
+  box-shadow: 0 16px 40px rgba(18, 18, 18, 0.14);
+}
+.fc-painel .cad .cbx-opt {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font: 600 15px var(--fc-fonte);
+  cursor: pointer;
+}
+.fc-painel .cad .cbx-opt:hover,
+.fc-painel .cad .cbx-opt.on {
+  background: var(--fc-areia);
+}
+.fc-painel .cad .cbx-opt.on {
+  font-weight: 800;
+}
+.fc-painel .cad .cbx-empty {
+  padding: 14px 12px;
+  font-size: 15px;
+  color: #6b6b6b;
+}
+/* tirar a foto (o X no canto da miniatura): bolinha preta com o X amarelo */
+.fc-painel .vwz-photo-remove {
+  width: 30px;
+  height: 30px;
+  background: var(--fc-tinta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-painel .vwz-photo-remove:hover {
+  background: var(--fc-vermelho);
+}
+/* recorte da foto (PhotoCropperModal, na janela do painel) */
+.fc-painel .vwz-cropper-area {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 20px;
+  background: var(--fc-areia);
+  overflow: hidden;
+}

@@ -1,17 +1,20 @@
 /**
  * CatalogFilterRail — painel lateral de filtros do catálogo.
  *
- * Filtros completos: marca, categoria, estado e cidade, preço (R$), ano, km máximo,
+ * Filtros completos: estado e cidade (primeiro, pedido de 11/12/2026), marca, categoria, preço (R$),
+ * ano, km máximo,
  * combustível, cor (swatches), delivery, opcionais e "só oportunidades".
  * Estado e cidade (10/12/2026): a cidade lista só as do estado escolhido; as duas listas vêm de
  * facets.states/citiesByState (sem o filtro de local, pra não sumirem as outras opções).
  * Alimentado pelas facetas vindas do backend. Vira drawer no mobile.
+ * Visual (11/12/2026): no design novo — título, Limpar e o X em cima; campos, chaves e pílulas da Flashcar
+ *   (estilo no painel.css, `.fc-painel .crail…`); ícones de duas cores no lugar dos do design antigo.
  */
 "use client";
 
-import { Flame, Truck, X } from "lucide-react";
-
 import type { CatalogFilters, CatalogResponse } from "@radar/types";
+
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 
 /** Estado de filtros em string para os inputs (preço/ano/km como texto). */
 export interface FilterFormState {
@@ -98,50 +101,23 @@ export function CatalogFilterRail({ f, set, reset, facets, drawer, onClose }: Fi
 
   return (
     <aside className={`crail${drawer ? " crail-drawer" : ""}`}>
-      {drawer && (
-        <div className="crail-drawer-head">
-          <div className="crail-drawer-title">Filtros</div>
-          <button className="icon-btn" onClick={onClose} aria-label="Fechar filtros">
-            <X size={18} />
-          </button>
-        </div>
-      )}
-      <div className="crail-card">
-        <div className="crail-top">
-          <span className="micro">Filtros</span>
-          <button className="btn btn-ghost crail-clear" onClick={reset}>
-            Limpar
-          </button>
-        </div>
-
-        <div className="crail-group">
-          <label className="lbl">Marca</label>
-          <select className="inp" value={f.brand} onChange={(e) => set("brand", e.target.value)}>
-            <option value="">Todas</option>
-            {facets?.brands.map((b) => (
-              <option key={b.brand} value={b.brand}>
-                {b.brand} ({b.count})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="crail-group">
-          <label className="lbl">Categoria</label>
-          <select
-            className="inp"
-            value={f.category}
-            onChange={(e) => set("category", e.target.value)}
+      <div className="crail-drawer-head">
+        <h2 className="crail-drawer-title">Filtros</h2>
+        <button type="button" className="crail-clear" onClick={reset}>
+          Limpar
+        </button>
+        {drawer && (
+          <button
+            type="button"
+            className="crail-fechar"
+            onClick={onClose}
+            aria-label="Fechar filtros"
           >
-            <option value="">Todas</option>
-            {facets?.categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-
+            <IconeDuo nome="fechar" tamanho={22} tom="tinta" />
+          </button>
+        )}
+      </div>
+      <div className="crail-card">
         <div className="crail-group">
           <label className="lbl">Estado</label>
           <select
@@ -170,6 +146,34 @@ export function CatalogFilterRail({ f, set, reset, facets, drawer, onClose }: Fi
           <select className="inp" value={f.city} onChange={(e) => set("city", e.target.value)}>
             <option value="">Todas</option>
             {cidades.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="crail-group">
+          <label className="lbl">Marca</label>
+          <select className="inp" value={f.brand} onChange={(e) => set("brand", e.target.value)}>
+            <option value="">Todas</option>
+            {facets?.brands.map((b) => (
+              <option key={b.brand} value={b.brand}>
+                {b.brand} ({b.count})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="crail-group">
+          <label className="lbl">Categoria</label>
+          <select
+            className="inp"
+            value={f.category}
+            onChange={(e) => set("category", e.target.value)}
+          >
+            <option value="">Todas</option>
+            {facets?.categories.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
@@ -262,7 +266,7 @@ export function CatalogFilterRail({ f, set, reset, facets, drawer, onClose }: Fi
           <div className="crail-toggle-row">
             <div>
               <div className="crail-toggle-title">
-                <Truck size={15} />
+                <IconeDuo nome="caminhao" tamanho={22} />
                 Aceita delivery
               </div>
               <div className="crail-toggle-sub">Entrega o veículo</div>
@@ -270,6 +274,8 @@ export function CatalogFilterRail({ f, set, reset, facets, drawer, onClose }: Fi
             <button
               type="button"
               className={`tg${f.delivery ? " on" : ""}`}
+              role="switch"
+              aria-checked={f.delivery}
               onClick={() => set("delivery", !f.delivery)}
               aria-label="Filtrar por delivery"
             >
@@ -282,7 +288,7 @@ export function CatalogFilterRail({ f, set, reset, facets, drawer, onClose }: Fi
           <div className="crail-toggle-row">
             <div>
               <div className="crail-toggle-title">
-                <Flame size={15} color="var(--trending)" />
+                <IconeDuo nome="fogo" tamanho={22} />
                 Só oportunidades
               </div>
               <div className="crail-toggle-sub">20%+ abaixo da FIPE</div>
@@ -290,6 +296,8 @@ export function CatalogFilterRail({ f, set, reset, facets, drawer, onClose }: Fi
             <button
               type="button"
               className={`tg${f.opportunitiesOnly ? " on" : ""}`}
+              role="switch"
+              aria-checked={f.opportunitiesOnly}
               onClick={() => set("opportunitiesOnly", !f.opportunitiesOnly)}
               aria-label="Filtrar só oportunidades"
             >

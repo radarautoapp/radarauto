@@ -1,7 +1,7 @@
 /**
  * StepName — nome completo (pelo menos 2 palavras).
  */
-import { FormField, Input } from "@radar/ui";
+import { FormField, Input } from "@/features/flashcar/painel/campos";
 
 export interface StepNameProps {
   value: string;

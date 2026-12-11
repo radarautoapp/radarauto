@@ -1,20 +1,19 @@
 /**
  * EditFieldModal
  *
- * Modal genérico pra edição de campo do perfil.
- * Desktop: centrado 480px. Mobile (≤640px): bottom-sheet.
- *
- * Features:
- *  - Backdrop clicável fecha (desabilitado em successState)
- *  - ESC fecha (desabilitado em successState)
- *  - Body scroll lock
- *  - successState: substitui body por splash de sucesso com check animado
+ * Propósito: a janela de editar um dado (nome, WhatsApp, senha, dados da loja, logo).
+ * Visual (11/12/2026): no design novo — a mesma janela do "⋯" do carro (FolhaOuBalao): no meio da tela
+ *   no computador, folha que sobe de baixo no celular; título em itálico, o X novo; o texto de apoio
+ *   (quando tem) vai no começo do corpo, em cinza. Antes era o modal do design antigo.
+ * Regras importantes: fecha no fundo, no Esc e no X — menos na tela de "deu certo" (successState), que
+ *   fecha sozinha. O foco vai pro primeiro campo ao abrir.
+ * A11y: role="dialog" com o título como nome (FolhaOuBalao).
  */
 "use client";
 
-import { Check, X } from "lucide-react";
-import { useEffect } from "react";
 import type { ReactNode } from "react";
+
+import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
 
 export interface EditFieldModalSuccess {
   title: string;
@@ -39,66 +38,39 @@ export function EditFieldModal({
   children,
 }: EditFieldModalProps): JSX.Element | null {
   const inSuccess = !!successState;
-
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape" && !inSuccess) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, onClose, inSuccess]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="edit-modal-backdrop"
-      onClick={() => {
+    <FolhaOuBalao
+      aberto={open}
+      onFechar={() => {
         if (!inSuccess) onClose();
       }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="edit-modal-title"
+      titulo={title}
+      classeBalao=""
+      papel="dialog"
+      noComputador="janela"
     >
-      <div className="edit-modal" onClick={(e) => e.stopPropagation()}>
-        {inSuccess ? (
-          <div className="edit-modal-success">
-            <div className="edit-modal-success-ic">
-              <Check size={36} strokeWidth={3} />
-            </div>
-            <h2 className="edit-modal-success-title">{successState.title}</h2>
-            {successState.description && (
-              <p className="edit-modal-success-desc">{successState.description}</p>
-            )}
-          </div>
-        ) : (
-          <>
-            <header className="edit-modal-head">
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <h2 id="edit-modal-title" className="edit-modal-title">
-                  {title}
-                </h2>
-                {description && <p className="edit-modal-desc">{description}</p>}
-              </div>
-              <button
-                type="button"
-                className="edit-modal-close"
-                onClick={onClose}
-                aria-label="Fechar"
-              >
-                <X size={18} />
-              </button>
-            </header>
-            <div className="edit-modal-body">{children}</div>
-          </>
-        )}
-      </div>
-    </div>
+      {inSuccess ? (
+        <div className="pn-editar-ok" role="status">
+          <span className="pn-editar-ok-ic" aria-hidden="true">
+            <svg width="44" height="44" viewBox="0 0 24 24">
+              <path
+                d="M5 12.5l4.5 4.5L19 7.5"
+                fill="none"
+                stroke="#121212"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <strong className="pn-editar-ok-titulo">{successState.title}</strong>
+        </div>
+      ) : (
+        <div className="pn-editar">
+          {description && <p className="pn-editar-texto">{description}</p>}
+          {children}
+        </div>
+      )}
+    </FolhaOuBalao>
   );
 }

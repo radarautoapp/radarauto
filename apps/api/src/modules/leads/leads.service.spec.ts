@@ -17,12 +17,14 @@ type AnyMock = jest.Mock;
 interface LeadsPrismaMock {
   vehicle: { findMany: AnyMock };
   user: { findFirst: AnyMock; findMany: AnyMock };
+  storeMember: { findFirst: AnyMock };
 }
 
 function createLeadsPrismaMock(): LeadsPrismaMock {
   return {
     vehicle: { findMany: jest.fn().mockResolvedValue([]) },
     user: { findFirst: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
+    storeMember: { findFirst: jest.fn() },
   };
 }
 
@@ -66,25 +68,25 @@ describe("LeadsService — gating Premium", () => {
 
   it("dono da loja é free → PREMIUM_REQUIRED", async () => {
     // owner lookup retorna lojista free
-    prisma.user.findFirst.mockResolvedValue({ plan: "free" });
+    prisma.storeMember.findFirst.mockResolvedValue({ user: { plan: "free" } });
     await expect(service.listForStore(lojistaFreeStore)).rejects.toMatchObject({
       response: { code: "PREMIUM_REQUIRED" },
     });
   });
 
   it("lojista premium → acessa (sem lançar)", async () => {
-    prisma.user.findFirst.mockResolvedValue({ plan: "premium" });
+    prisma.storeMember.findFirst.mockResolvedValue({ user: { plan: "premium" } });
     const res = await service.listForStore(lojistaPremiumStore);
     expect(res).toBeDefined();
   });
 
   it("funcionário de loja premium → acessa (herda o plano da loja)", async () => {
     // o owner lookup encontra o lojista premium da mesma loja
-    prisma.user.findFirst.mockResolvedValue({ plan: "premium" });
+    prisma.storeMember.findFirst.mockResolvedValue({ user: { plan: "premium" } });
     const res = await service.listForStore(funcionarioPremiumStore);
     expect(res).toBeDefined();
     // confirma que o gating consultou o DONO (lojista) da loja, não o próprio user
-    expect(prisma.user.findFirst).toHaveBeenCalledWith(
+    expect(prisma.storeMember.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ storeId: "store-2", role: "lojista" }),
       }),
@@ -105,7 +107,7 @@ describe("LeadsService — cobrança desligada (liberado pra todos, 09/12/2026)"
   it("loja com dono free acessa, sem nem consultar o plano", async () => {
     const res = await service.listForStore(lojistaFreeStore);
     expect(res).toBeDefined();
-    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+    expect(prisma.storeMember.findFirst).not.toHaveBeenCalled();
   });
 
   it("sem loja continua NO_STORE", async () => {
@@ -156,7 +158,7 @@ describe("LeadsService.track — só o revendedor vira interessado (loja só ven
 describe("LeadsService — preço do carro na lista de interessados (10/12/2026)", () => {
   it("o funcionário recebe o preço do cliente; o dono, o de venda", async () => {
     const prisma = createLeadsPrismaMock();
-    prisma.user.findFirst.mockResolvedValue({ plan: "premium" });
+    prisma.storeMember.findFirst.mockResolvedValue({ user: { plan: "premium" } });
     prisma.vehicle.findMany.mockResolvedValue([
       {
         id: "v-1",

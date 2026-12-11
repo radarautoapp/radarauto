@@ -39,6 +39,16 @@ export interface PrismaMock {
     update: jest.Mock;
     count: jest.Mock;
   };
+  /** Os vínculos pessoa ↔ unidade (11/12/2026). */
+  storeMember: {
+    findFirst: jest.Mock;
+    findMany: jest.Mock;
+    findUnique: jest.Mock;
+    create: jest.Mock;
+    update: jest.Mock;
+    updateMany: jest.Mock;
+    count: jest.Mock;
+  };
   $transaction: jest.Mock;
 }
 
@@ -74,6 +84,15 @@ export function createPrismaMock(): PrismaMock {
       create: jest.fn(),
       update: jest.fn(),
       count: jest.fn(),
+    },
+    storeMember: {
+      findFirst: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     $transaction: jest.fn((callback: (tx: PrismaMock) => Promise<unknown>) =>
       callback(mock),

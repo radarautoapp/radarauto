@@ -1,7 +1,7 @@
 /**
  * StepPhone — telefone com máscara e validação de comprimento mínimo.
  */
-import { FormField, Input } from "@radar/ui";
+import { FormField, Input } from "@/features/flashcar/painel/campos";
 
 export interface StepPhoneProps {
   value: string;

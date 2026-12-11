@@ -42,9 +42,14 @@ function criar(opcoes: { site?: string | undefined; from?: string } = {}) {
 const sha256 = (s: string): string => createHash("sha256").update(s).digest("hex");
 
 describe("StoreInvitesService.convidar", () => {
-  it("e-mail que já tem conta não recebe convite", async () => {
+  it("e-mail que já tem conta (e não é dono nem gestor) não recebe convite", async () => {
     const { prisma, email, service } = criar();
-    prisma.user.findUnique.mockResolvedValueOnce({ id: "u1" });
+    prisma.user.findUnique.mockResolvedValueOnce({
+      id: "u1",
+      role: "revendedor",
+      deletedAt: null,
+      passwordHash: "hash",
+    });
 
     await expect(service.convidar("Dono@Loja.com", "admin-1")).rejects.toMatchObject({
       response: { code: "EMAIL_IN_USE" },
@@ -123,7 +128,11 @@ describe("StoreInvitesService — o link do lojista", () => {
     expect(prisma.storeInvite.findUnique).toHaveBeenCalledWith({
       where: { tokenHash: sha256("token-do-link") },
     });
-    expect(res).toEqual({ email: "dono@loja.com", expiresAt: aberto.expiresAt });
+    expect(res).toEqual({
+      email: "dono@loja.com",
+      expiresAt: aberto.expiresAt,
+      contaExistente: false,
+    });
   });
 
   it.each([

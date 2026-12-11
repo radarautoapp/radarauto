@@ -9,13 +9,16 @@
  *
  * O backend ainda reprocessa pra webp 1280x960, mas cortar no client dá
  * controle de enquadramento ao usuário.
+ * Visual (11/12/2026): a janela do design novo (FolhaOuBalao: janela no computador, folha no celular),
+ *   com os botões e o zoom das janelas de editar. Antes era o modal do design antigo.
  */
 "use client";
 
 import { useCallback, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 
-import { Button } from "@radar/ui";
+import { Button } from "@/features/flashcar/painel/campos";
+import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
 
 export interface PhotoCropperModalProps {
   /** dataURL da imagem a cortar */
@@ -50,13 +53,18 @@ export function PhotoCropperModal({
   };
 
   return (
-    <div className="vwz-cropper-backdrop" role="dialog" aria-modal="true">
-      <div className="vwz-cropper-modal">
-        <div className="vwz-cropper-head">
-          <h3>Enquadre a foto</h3>
-          <p className="muted">Arraste, dê zoom e ajuste no formato 4:3.</p>
-        </div>
-
+    <FolhaOuBalao
+      aberto
+      onFechar={() => {
+        if (!working) onCancel();
+      }}
+      titulo="Enquadre a foto"
+      classeBalao=""
+      papel="dialog"
+      noComputador="janela"
+    >
+      <div className="pn-editar">
+        <p className="pn-editar-texto">Arraste e dê zoom pra enquadrar no formato 4:3.</p>
         <div className="vwz-cropper-area">
           <Cropper
             image={imageSrc}
@@ -70,9 +78,8 @@ export function PhotoCropperModal({
             onCropComplete={onCropComplete}
           />
         </div>
-
-        <div className="vwz-cropper-controls">
-          <label htmlFor="photo-zoom" className="micro">
+        <div className="logo-crop-controls">
+          <label htmlFor="photo-zoom" className="logo-crop-label">
             Zoom
           </label>
           <input
@@ -84,11 +91,10 @@ export function PhotoCropperModal({
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
             disabled={working}
-            className="vwz-cropper-range"
+            className="logo-crop-range"
           />
         </div>
-
-        <div className="vwz-cropper-foot">
+        <div className="edit-modal-foot">
           <Button variant="ghost" onClick={onCancel} disabled={working}>
             Cancelar
           </Button>
@@ -98,11 +104,11 @@ export function PhotoCropperModal({
             disabled={!croppedAreaPixels || working}
             loading={working}
           >
-            {working ? "Processando..." : "Adicionar foto"}
+            {working ? "Processando…" : "Adicionar foto"}
           </Button>
         </div>
       </div>
-    </div>
+    </FolhaOuBalao>
   );
 }
 

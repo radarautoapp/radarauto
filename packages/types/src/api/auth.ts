@@ -63,3 +63,31 @@ export interface CheckCpfRequest {
 export interface AvailabilityResponse {
   available: boolean;
 }
+
+/** Uma unidade da pessoa, pro seletor do menu da conta (11/12/2026: o gestor e o dono podem ter várias). */
+export interface UnidadeDaConta {
+  storeId: string;
+  nome: string;
+  iniciais: string;
+  logoUrl: string | null;
+  cidade: string;
+  uf: string;
+  papel: "lojista" | "gestor" | "funcionario";
+  /** É a unidade aberta neste aparelho. */
+  ativa: boolean;
+}
+
+export interface UnidadesResponse {
+  unidades: UnidadeDaConta[];
+}
+
+/** Trocar a unidade do aparelho / cadastrar unidade nova: a pessoa já como ela está na unidade. */
+export interface UnidadeTrocadaResponse {
+  user: User;
+}
+
+/** Unidade nova pra quem já é dono ou gestor (convite de loja do admin). */
+export interface NovaUnidadeRequest {
+  inviteToken: string;
+  cnpj: string;
+}

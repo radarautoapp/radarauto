@@ -94,6 +94,8 @@ model User {
   invitedBy          User?               @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
   invitedUsers       User[]              @relation("InvitedBy")
   employeeInvites    EmployeeInvite[]
+  /// As unidades em que a pessoa trabalha, com o papel em cada uma (11/12/2026).
+  memberships        StoreMember[]
   storeInvitesSent   StoreInvite[]    @relation("StoreInvitesSent")
   createdListings    Listing[]           @relation("CreatedListings")
   approvedListings   Listing[]           @relation("ApprovedListings")
@@ -131,6 +133,9 @@ model Session {
 
   createdAt    DateTime @default(now())
   revokedAt    DateTime?
+
+  /// A unidade escolhida neste aparelho (11/12/2026); null = a unidade "de casa" (User.storeId).
+  storeId      String?
 
   @@index([userId])
   @@index([expiresAt])
@@ -175,6 +180,8 @@ model Store {
   users       User[]
   vehicles    Vehicle[]
   services    StoreService[]
+  /// Quem trabalha nesta unidade (11/12/2026): o dono, os gestores e os negociadores.
+  members     StoreMember[]
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -329,6 +336,8 @@ model EmployeeInvite {
   id        String    @id @default(uuid())
   token     String    @unique
   userId    String
+  /// A unidade do convite (11/12/2026: quem já tem conta pode ser convidado pra outra); null = a do User.storeId.
+  storeId   String?
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
@@ -411,3 +420,31 @@ model StoreService {
 
   @@index([storeId])
 }
+
+enum StoreMemberStatus {
+  PENDING
+  ACTIVE
+}
+
+/// Quem trabalha em cada unidade (loja), com o papel nela (11/12/2026, pedido do Matheus: o gestor "pode ser
+/// gerente de mais de uma unidade" e o dono também). O negociador fica numa só. User.storeId/role continuam
+/// sendo a unidade "de casa" (a última escolhida); a de cada aparelho fica em Session.storeId.
+model StoreMember {
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeId     String
+  store       Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  role        UserRole
+  /// PENDING = convidado e ainda não aceitou; ACTIVE = está na equipe.
+  status      StoreMemberStatus @default(ACTIVE)
+  invitedById String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  deletedAt   DateTime?
+
+  @@unique([userId, storeId])
+  @@index([storeId])
+  @@index([deletedAt])
+}
+

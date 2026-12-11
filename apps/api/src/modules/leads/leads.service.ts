@@ -134,10 +134,12 @@ export class LeadsService {
     // (common/paywall.ts; desligada desde 09/12/2026 = liberado pra todos). O acesso
     // vale para toda a loja: olhamos o plano do lojista dono (funcionário herda o da loja).
     if (paywallLigado()) {
-      const owner = await this.prisma.user.findFirst({
+      // o dono da unidade pelos vínculos (11/12/2026: o dono pode ter várias unidades)
+      const vinculoDoDono = await this.prisma.storeMember.findFirst({
         where: { storeId: user.storeId, role: "lojista", deletedAt: null },
-        select: { plan: true },
+        select: { user: { select: { plan: true } } },
       });
+      const owner = vinculoDoDono?.user ?? null;
       if (!temAcessoCompleto(owner?.plan)) {
         throw new ForbiddenException({
           code: "PREMIUM_REQUIRED",

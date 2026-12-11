@@ -22,7 +22,7 @@ import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Public } from "../../common/decorators/public.decorator";
 import { Roles } from "../../common/decorators/roles.decorator";
 import { RoleGuard } from "../../common/guards/role.guard";
-import { AuthContext, AuthService } from "./auth.service";
+import { AuthContext, AuthService, SafeUser, UnidadeDaConta } from "./auth.service";
 import { CheckCpfDto } from "./dto/check-cpf.dto";
 import { CheckEmailDto } from "./dto/check-email.dto";
 import { LoginDto } from "./dto/login.dto";
@@ -30,6 +30,7 @@ import { RegisterFuncionarioDto } from "./dto/register-funcionario.dto";
 import { RegisterLojistaDto } from "./dto/register-lojista.dto";
 import { RegisterRevendedorDto } from "./dto/register-revendedor.dto";
 import { RefreshDto } from "./dto/refresh.dto";
+import { NovaUnidadeDto, TrocarUnidadeDto } from "./dto/unidades.dto";
 import { AuthenticatedRequestUser } from "./jwt.strategy";
 
 @Controller("auth")
@@ -111,6 +112,35 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async logoutAll(@CurrentUser() user: AuthenticatedRequestUser): Promise<{ revoked: number }> {
     return this.auth.logoutAll(user.id);
+  }
+
+  /** As unidades da pessoa, pro seletor do menu da conta (11/12/2026). */
+  @Get("unidades")
+  async unidades(
+    @CurrentUser() user: AuthenticatedRequestUser,
+  ): Promise<{ unidades: UnidadeDaConta[] }> {
+    return { unidades: await this.auth.unidades(user) };
+  }
+
+  /** Troca a unidade deste aparelho (11/12/2026). */
+  @Post("unidade")
+  @HttpCode(HttpStatus.OK)
+  async trocarUnidade(
+    @CurrentUser() user: AuthenticatedRequestUser,
+    @Body() dto: TrocarUnidadeDto,
+  ): Promise<{ user: SafeUser }> {
+    return { user: await this.auth.trocarUnidade(user.id, user.sessionId, dto.storeId) };
+  }
+
+  /** Unidade nova pra quem já é dono ou gestor (convite de loja do admin), com a conta dele (11/12/2026). */
+  @Post("register/nova-unidade")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async novaUnidade(
+    @CurrentUser() user: AuthenticatedRequestUser,
+    @Body() dto: NovaUnidadeDto,
+  ): Promise<{ user: SafeUser }> {
+    return { user: await this.auth.registrarNovaUnidade(user, user.sessionId, dto) };
   }
 
   @Get("me")

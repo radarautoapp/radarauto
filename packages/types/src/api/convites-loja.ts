@@ -30,4 +30,6 @@ export interface ConviteLojaResponse {
 export interface ConviteLojaPublico {
   email: string;
   expiresAt: string;
+  /** O e-mail já tem conta de dono ou gestor (11/12/2026): entra e só manda o CNPJ da unidade nova. */
+  contaExistente: boolean;
 }

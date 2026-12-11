@@ -6,11 +6,10 @@
  */
 "use client";
 
-import { AlertCircle, Check } from "lucide-react";
-import type { ComponentType, CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import { toFriendlyError } from "@/lib/error-messages";
+import { IconeDuo, type NomeIcone } from "@/features/flashcar/painel/IconeDuo";
 
 const IS_DEV = process.env.NODE_ENV !== "production";
 
@@ -18,7 +17,8 @@ export interface OtpStepProps {
   channel: "email" | "phone";
   target: string;
   maskedTarget: string;
-  icon: ComponentType<{ size?: number; color?: string; style?: CSSProperties }>;
+  /** Ícone de duas cores do título (mail, shield…). */
+  icone: NomeIcone;
   title: string;
   tokenAlreadySet: boolean;
   onVerified: (token: string) => void;
@@ -31,7 +31,7 @@ export function OtpStep({
   channel,
   target,
   maskedTarget,
-  icon: Icon,
+  icone,
   title,
   tokenAlreadySet,
   onVerified,
@@ -133,11 +133,7 @@ export function OtpStep({
   return (
     <>
       <h1 className="wiz-title">
-        <Icon
-          size={20}
-          color="var(--primary)"
-          style={{ display: "inline", marginRight: 6, verticalAlign: -2 }}
-        />
+        <IconeDuo nome={icone} tamanho={24} className="fc-titulo-ic" />
         {title}
       </h1>
       <p className="wiz-sub" style={{ marginBottom: 14 }}>
@@ -166,27 +162,14 @@ export function OtpStep({
 
       {error && (
         <div className="auth-error" role="alert" style={{ marginTop: 10 }}>
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+          <IconeDuo nome="alerta" tamanho={20} />
           <span>{error}</span>
         </div>
       )}
 
       {tokenAlreadySet && (
-        <div
-          style={{
-            marginTop: 14,
-            padding: "10px 14px",
-            background: "var(--success-t)",
-            borderRadius: 12,
-            color: "var(--success)",
-            fontSize: 13.5,
-            fontWeight: 600,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
-        >
-          <Check size={16} />
+        <div className="fc-ok-linha">
+          <IconeDuo nome="check" tamanho={18} tom="verde" />
           {channel === "email" ? "Email verificado!" : "Telefone verificado!"}
         </div>
       )}

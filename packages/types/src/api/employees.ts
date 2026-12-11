@@ -54,6 +54,14 @@ export interface InviteInfoResponse {
   email: string;
   storeName: string;
   expiresAt: string;
+  /** O papel do convite nesta unidade (11/12/2026). */
+  papel: "lojista" | PapelDaEquipe;
+  /** A pessoa já tem conta (convite pra outra unidade): entra com ela e aceita, sem criar senha. */
+  contaExistente: boolean;
+}
+
+export interface AcceptWithAccountResponse {
+  storeId: string;
 }
 
 export interface AcceptInviteRequest {

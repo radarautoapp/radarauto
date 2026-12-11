@@ -30,6 +30,8 @@ export function emailConviteLoja(opcoes: {
   diasValidade: number;
   /** Endereço do site (WEB_BASE_URL), de onde vem a logo. */
   site: string;
+  /** O e-mail já tem conta de dono ou gestor (11/12/2026): é uma unidade nova, com a mesma conta. */
+  contaExistente?: boolean;
 }): EmailConviteLoja {
   const subject = "Sua loja foi convidada pra Flashcar";
   const link = escaparHtml(opcoes.link);
@@ -39,6 +41,9 @@ export function emailConviteLoja(opcoes: {
   const text =
     `Flashcar\n\n` +
     `Sua loja foi convidada pra Flashcar.\n\n` +
+    (opcoes.contaExistente
+      ? `Você já tem conta: é só entrar com ela e enviar o CNPJ da unidade nova.\n`
+      : "") +
     `Cadastre a loja pelo link (vale ${opcoes.diasValidade} dias e só funciona uma vez):\n` +
     `${opcoes.link}\n\n` +
     `O convite é pra ${opcoes.email}. Se você não esperava, pode ignorar este e-mail.\n`;
@@ -64,7 +69,7 @@ export function emailConviteLoja(opcoes: {
             <td style="padding:36px 32px 28px; text-align:center;">
               <h1 style="margin:0 0 14px; font-size:24px; font-weight:800; font-style:italic; color:#121212;">Sua loja foi convidada</h1>
               <p style="margin:0 0 28px; font-size:15px; line-height:1.55; color:#4a4a4a;">
-                Cadastre a loja e ela já entra pronta pra vender na Flashcar.
+                ${opcoes.contaExistente ? "Você já tem conta: é só entrar com ela e enviar o CNPJ da unidade nova." : "Cadastre a loja e ela já entra pronta pra vender na Flashcar."}
               </p>
               <a href="${link}" style="display:inline-block; background-color:#fce61e; color:#121212; padding:15px 30px; border-radius:999px; text-decoration:none; font-size:16px; font-weight:800;">Cadastrar minha loja</a>
               <p style="margin:28px 0 0; font-size:13px; line-height:1.6; color:#8a8a8a;">

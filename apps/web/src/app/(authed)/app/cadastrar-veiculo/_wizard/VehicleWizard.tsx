@@ -24,12 +24,12 @@
  */
 "use client";
 
-import { Check, ImagePlus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Brand, FipeBrandYear } from "@radar/types";
 import { useWizard } from "@radar/ui";
 
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { apelidoModelo } from "@/lib/apelido-modelo";
 import { brandsApi } from "@/lib/brands-api";
@@ -936,7 +936,11 @@ export function VehicleWizard({
                         className={form.optionals.includes(o) ? "on" : ""}
                         onClick={() => toggleOpt(o)}
                       >
-                        {form.optionals.includes(o) ? <Check size={14} /> : <Plus size={14} />}
+                        <IconeDuo
+                          nome={form.optionals.includes(o) ? "check" : "plus"}
+                          tamanho={18}
+                          tom="tinta"
+                        />
                         {o}
                       </button>
                     ))}
@@ -994,7 +998,7 @@ export function VehicleWizard({
                         onClick={() => removePhoto(i)}
                         aria-label="Remover foto"
                       >
-                        <X size={14} />
+                        <IconeDuo nome="fechar" tamanho={16} tom="preto" />
                       </button>
                     </div>
                   ))}
@@ -1005,7 +1009,7 @@ export function VehicleWizard({
                       className="vwz-photo-add"
                       onClick={() => photoInputRef.current?.click()}
                     >
-                      <ImagePlus size={24} />
+                      <IconeDuo nome="camera" tamanho={28} />
                       <span>{photoFiles.length === 0 ? "Adicionar fotos" : "Adicionar"}</span>
                       <span className="cad-fotos-conta">{photoFiles.length} de 8</span>
                     </button>

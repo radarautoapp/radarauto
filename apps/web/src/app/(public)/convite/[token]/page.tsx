@@ -9,6 +9,9 @@
  * Fluxo (o mesmo de antes): GET /employees/invite/:token → e-mail + loja; POST /employees/invite/:token
  * com nome e senha → conta ativada → /login?activated=1. Convite inválido, vencido ou já usado mostra o
  * erro do backend e o caminho pro login.
+ * Quem já tem conta (11/12/2026, gestor em mais de uma unidade): sem nome nem senha — entra com a conta
+ * (o login volta pra cá) e toca em "Aceitar convite" (POST /employees/invite/:token/aceitar); o painel
+ * abre já na unidade nova.
  * A11y: <label> em cada campo, olhinho com aria-label/aria-pressed, erros com role="alert".
  */
 "use client";
@@ -20,6 +23,8 @@ import { useEffect, useState } from "react";
 import type { InviteInfoResponse } from "@radar/types";
 
 import { AuthFlashcar } from "@/features/flashcar/components/AuthFlashcar";
+import { ComContaDoConvite } from "@/features/flashcar/convite/ComContaDoConvite";
+import { ConviteOk } from "@/features/flashcar/convite/ConviteOk";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { toFriendlyError } from "@/lib/error-messages";
 import { employeesApi } from "@/lib/employees-api";
@@ -62,6 +67,7 @@ export default function ConvitePage(): JSX.Element {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [activated, setActivated] = useState(false);
+  const [aceito, setAceito] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,6 +108,20 @@ export default function ConvitePage(): JSX.Element {
     }
   };
 
+  /** Quem já tem conta aceita logado; o painel abre na unidade nova (recarrega inteiro). */
+  const aceitarComConta = async (): Promise<void> => {
+    setSaveError(null);
+    setSaving(true);
+    try {
+      await employeesApi.aceitarComConta(token);
+      setAceito(true);
+      setTimeout(() => window.location.assign("/app"), 1200);
+    } catch (err) {
+      setSaveError(toFriendlyError(err));
+      setSaving(false);
+    }
+  };
+
   return (
     <AuthFlashcar compacto>
       {loading ? (
@@ -119,20 +139,54 @@ export default function ConvitePage(): JSX.Element {
             <span className="lv-brilho-f" aria-hidden="true" />
           </Link>
         </div>
+      ) : aceito ? (
+        <div className="fc-form fc-convite-estado" role="status">
+          <ConviteOk />
+          <h1 className="fc-titulo">Você entrou na equipe da {info.storeName}!</h1>
+        </div>
+      ) : info.contaExistente ? (
+        <div className="fc-form">
+          <span className="fc-convite-chip">
+            <IconeDuo nome="loja" tamanho={18} tom="amarelo" />
+            Convite da {info.storeName}
+          </span>
+          <h1 className="fc-titulo">Entre pra equipe da {info.storeName}</h1>
+          <div className="fc-campo">
+            <label className="fc-rotulo" htmlFor="convite-email">
+              E-mail
+            </label>
+            <div className="fc-caixa fc-caixa-travada">
+              <input id="convite-email" type="email" value={info.email} readOnly />
+              <span className="fc-cadeado" title="Vem do convite" aria-hidden="true">
+                <IconeDuo nome="cadeado" tamanho={20} tom="cinza" />
+              </span>
+            </div>
+          </div>
+          {saveError && (
+            <div key={saveError} className="auth-error" role="alert">
+              <span>{saveError}</span>
+            </div>
+          )}
+          <ComContaDoConvite
+            email={info.email}
+            volta={`/convite/${token}`}
+            rotuloEntrar="Entrar e aceitar"
+          >
+            <button
+              type="button"
+              className="fc-botao lv-brilho"
+              onClick={() => void aceitarComConta()}
+              disabled={saving}
+              aria-busy={saving || undefined}
+            >
+              {saving ? "Aceitando…" : "Aceitar convite"}
+              <span className="lv-brilho-f" aria-hidden="true" />
+            </button>
+          </ComContaDoConvite>
+        </div>
       ) : activated ? (
         <div className="fc-form fc-convite-estado" role="status">
-          <span className="fc-convite-ok" aria-hidden="true">
-            <svg width="64" height="64" viewBox="0 0 24 24">
-              <path
-                d="M5 12.5l4.5 4.5L19 7.5"
-                fill="none"
-                stroke="#121212"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
+          <ConviteOk />
           <h1 className="fc-titulo">Conta ativada!</h1>
           <Link href="/login?activated=1" className="fc-botao lv-brilho">
             Entrar agora

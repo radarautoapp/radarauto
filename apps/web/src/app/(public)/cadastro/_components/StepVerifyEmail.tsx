@@ -1,7 +1,6 @@
 /**
  * StepVerifyEmail — wrapper sobre OtpStep configurado pro canal email.
  */
-import { Mail } from "lucide-react";
 
 import { verificationApi } from "@/lib/verification-api";
 
@@ -20,7 +19,7 @@ export function StepVerifyEmail({ email, token, onVerified }: StepVerifyEmailPro
       channel="email"
       target={email}
       maskedTarget={maskEmail(email)}
-      icon={Mail}
+      icone="mail"
       title="Confirme seu e-mail"
       tokenAlreadySet={token !== null}
       onVerified={onVerified}

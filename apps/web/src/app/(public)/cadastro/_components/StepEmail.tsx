@@ -1,7 +1,7 @@
 /**
  * StepEmail — email com pré-check de duplicidade no goNext.
  */
-import { FormField, Input } from "@radar/ui";
+import { FormField, Input } from "@/features/flashcar/painel/campos";
 
 export interface StepEmailProps {
   value: string;

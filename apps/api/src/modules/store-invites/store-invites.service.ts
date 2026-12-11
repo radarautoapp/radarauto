@@ -49,6 +49,20 @@ export interface ConviteLojaResumo {
 export interface ConviteLojaPublico {
   email: string;
   expiresAt: Date;
+  /**
+   * O e-mail já tem conta de dono ou gestor (11/12/2026, várias unidades): a página pede pra entrar e só
+   * manda o CNPJ da unidade nova (POST /auth/register/nova-unidade), sem criar outra conta.
+   */
+  contaExistente: boolean;
+}
+
+/** Quem já tem conta e pode ganhar uma unidade nova: o dono e o gestor (11/12/2026). */
+function podeTerOutraUnidade(u: {
+  role: string;
+  deletedAt: Date | null;
+  passwordHash: string | null;
+}): boolean {
+  return !u.deletedAt && !!u.passwordHash && (u.role === "lojista" || u.role === "gestor");
 }
 
 export function hashDoToken(token: string): string {
@@ -72,7 +86,8 @@ export class StoreInvitesService {
     const site = this.siteObrigatorio();
 
     const jaTemConta = await this.prisma.user.findUnique({ where: { email } });
-    if (jaTemConta) {
+    // dono ou gestor que já tem conta pode ganhar outra unidade (11/12/2026); os outros não
+    if (jaTemConta && !podeTerOutraUnidade(jaTemConta)) {
       throw new ConflictException({
         code: "EMAIL_IN_USE",
         message: "Esse e-mail já tem conta na Flashcar.",
@@ -100,6 +115,7 @@ export class StoreInvitesService {
       email,
       diasValidade: CONVITE_LOJA_DIAS,
       site,
+      contaExistente: !!jaTemConta,
     });
     try {
       await this.email.send({ to: email, ...conteudo, from: this.remetente() });
@@ -141,10 +157,18 @@ export class StoreInvitesService {
 
   // ─── Lojista (link) ─────────────────────────────────────────────────
 
-  /** Página do link: confere o convite e devolve só o e-mail e a validade. */
+  /** Página do link: confere o convite e devolve o e-mail, a validade e se a conta já existe. */
   async verPorToken(token: string): Promise<ConviteLojaPublico> {
     const convite = await this.validoPorToken(token, this.prisma);
-    return { email: convite.email, expiresAt: convite.expiresAt };
+    const conta = await this.prisma.user.findUnique({
+      where: { email: convite.email.toLowerCase() },
+      select: { role: true, deletedAt: true, passwordHash: true },
+    });
+    return {
+      email: convite.email,
+      expiresAt: convite.expiresAt,
+      contaExistente: !!conta && podeTerOutraUnidade(conta),
+    };
   }
 
   /** Confere o convite (mesmas regras da página do link) — usado antes de criar a loja. */
