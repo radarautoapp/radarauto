@@ -32,15 +32,17 @@ type Step = "input" | "otp";
 
 export interface EditPhoneModalProps {
   open: boolean;
-  currentPhone: string;
+  /** null = a pessoa ainda não tem WhatsApp (ex.: negociador convidado que não informou): a janela abre vazia. */
+  currentPhone: string | null;
   onClose: () => void;
 }
 
 export function EditPhoneModal({ open, currentPhone, onClose }: EditPhoneModalProps): JSX.Element {
+  const atual = currentPhone ?? "";
   const setSession = useAuthStore((s) => s.setSession);
   const sessionId = useAuthStore((s) => s.sessionId);
 
-  const [phone, setPhone] = useState(maskPhone(currentPhone));
+  const [phone, setPhone] = useState(maskPhone(atual));
   const [step, setStep] = useState<Step>("input");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export function EditPhoneModal({ open, currentPhone, onClose }: EditPhoneModalPr
 
   useEffect(() => {
     if (open) {
-      setPhone(maskPhone(currentPhone));
+      setPhone(maskPhone(atual));
       setStep("input");
       setError(null);
       setSuccess(null);
@@ -56,7 +58,7 @@ export function EditPhoneModal({ open, currentPhone, onClose }: EditPhoneModalPr
     }
   }, [open, currentPhone]);
 
-  const originalDigits = currentPhone.replace(/\D/g, "");
+  const originalDigits = atual.replace(/\D/g, "");
   const newDigits = phone.replace(/\D/g, "");
   const changed = newDigits !== originalDigits;
   const isValid = newDigits.length >= 10;

@@ -1,19 +1,21 @@
 /**
- * /app/configuracao — Loja: os dados da loja, os seus e os aparelhos conectados.
+ * /app/configuracao — Loja: só os dados da EMPRESA (11/12/2026, pedido do Matheus: "os dados pessoais
+ * do dono não precisam estar vinculados ali, apenas da empresa"). Os da pessoa (nome, WhatsApp, e-mail,
+ * CPF, senha) e os aparelhos conectados foram pra /app/conta (Minha conta, no menu do avatar).
  *
- * Visual: "Loja · A · Vitrine ao vivo" (quadro, 08/12). Uma página só, em blocos: Sua loja, Dados da
- * Receita (cadeado), Você e Aparelhos conectados; do lado, a prévia de como a loja aparece no anúncio
- * (PreviaLoja). Sem subtítulos e sem abas.
+ * Visual: "Loja · A · Vitrine ao vivo" (quadro, 08/12). Uma página só, em blocos: Sua loja, Freteiros e
+ * Dados da Receita (cadeado); do lado, a prévia de como a loja aparece no anúncio (PreviaLoja). Sem
+ * subtítulos e sem abas.
  *
- * Lógica: a mesma de antes — os blocos da loja só pro lojista com loja (user.role === "lojista" e
- * storeId); editar abre as mesmas janelas (EditStore*, EditName, EditPhone, EditPassword, EditLogo);
- * CNPJ, razão social, nome fantasia e cidade vêm da Receita e não mudam; e-mail e CPF da pessoa também
- * não. Aparelhos = sessionsApi (sair de um ou de todos os outros).
+ * Lógica: só o dono da loja (user.role === "lojista" e storeId) — quem não é vai pra Minha conta;
+ * editar abre as mesmas janelas (EditStore*, EditLogo); CNPJ, razão social, nome fantasia e cidade
+ * vêm da Receita e não mudam.
  */
 "use client";
 
 export const dynamic = "force-dynamic";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import type { PublicStore } from "@radar/types";
@@ -22,10 +24,6 @@ import { toFriendlyError } from "@/lib/error-messages";
 import { storesApi } from "@/lib/stores-api";
 import { useAuthStore } from "@/stores/auth.store";
 
-import { AparelhosConectados } from "./_components/AparelhosConectados";
-import { EditNameModal } from "./_components/EditNameModal";
-import { EditPasswordModal } from "./_components/EditPasswordModal";
-import { EditPhoneModal } from "./_components/EditPhoneModal";
 import { EditStoreDescriptionModal } from "./_components/EditStoreDescriptionModal";
 import { EditStoreEmailModal } from "./_components/EditStoreEmailModal";
 import { EditStoreNameModal } from "./_components/EditStoreNameModal";
@@ -37,9 +35,6 @@ import { PreviaLoja } from "./_components/PreviaLoja";
 
 type Editando =
   | null
-  | "nome"
-  | "whatsapp"
-  | "senha"
   | "loja-nome"
   | "loja-telefone"
   | "loja-whatsapp"
@@ -61,14 +56,6 @@ function cnpj(raw: string): string {
   return `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}`;
 }
 
-/** CPF com o meio escondido (LGPD): 123.***.***-09. */
-function cpfEscondido(raw: string | null): string | null {
-  if (!raw) return null;
-  const c = raw.replace(/\D/g, "");
-  if (c.length !== 11) return raw;
-  return `${c.slice(0, 3)}.***.***-${c.slice(9)}`;
-}
-
 function resumo(texto: string | null, max = 90): string | null {
   if (!texto) return null;
   return texto.length > max ? `${texto.slice(0, max)}…` : texto;
@@ -82,6 +69,12 @@ export default function LojaPage(): JSX.Element {
   const [erroLoja, setErroLoja] = useState<string | null>(null);
 
   const temLoja = !!user && user.role === "lojista" && !!user.storeId;
+  const router = useRouter();
+
+  // a Loja é só do dono; quem não é vai pros dados dele (Minha conta)
+  useEffect(() => {
+    if (user && !temLoja) router.replace("/app/conta");
+  }, [user, temLoja, router]);
 
   const carregarLoja = useCallback(async (opts?: { silent?: boolean }): Promise<void> => {
     if (!opts?.silent) setCarregandoLoja(true);
@@ -100,7 +93,7 @@ export default function LojaPage(): JSX.Element {
     if (temLoja) void carregarLoja();
   }, [temLoja, carregarLoja]);
 
-  if (!user) return <div />;
+  if (!user || !temLoja) return <div />;
 
   const fechar = (): void => setEditando(null);
   const atualizou = (): void => void carregarLoja({ silent: true });
@@ -197,34 +190,6 @@ export default function LojaPage(): JSX.Element {
             )}
           </>
         )}
-
-        <section className="lj-secao" aria-labelledby="lj-voce">
-          <h2 id="lj-voce" className="lj-secao-titulo">
-            Você
-          </h2>
-          <LinhaDado
-            icone="user"
-            rotulo="Nome"
-            valor={user.name}
-            onEditar={() => setEditando("nome")}
-          />
-          <LinhaDado
-            icone="chat"
-            rotulo="WhatsApp"
-            valor={telefone(user.phone)}
-            onEditar={() => setEditando("whatsapp")}
-          />
-          <LinhaDado icone="mail" rotulo="E-mail" valor={user.email} />
-          <LinhaDado icone="shield" rotulo="CPF" valor={cpfEscondido(user.cpf)} />
-          <LinhaDado
-            icone="cadeado"
-            rotulo="Senha"
-            valor="••••••••"
-            onEditar={() => setEditando("senha")}
-          />
-        </section>
-
-        <AparelhosConectados />
       </div>
 
       {temLoja && loja && (
@@ -237,9 +202,6 @@ export default function LojaPage(): JSX.Element {
         </aside>
       )}
 
-      <EditNameModal open={editando === "nome"} currentName={user.name} onClose={fechar} />
-      <EditPhoneModal open={editando === "whatsapp"} currentPhone={user.phone} onClose={fechar} />
-      <EditPasswordModal open={editando === "senha"} onClose={fechar} />
       {loja && (
         <>
           <EditStoreNameModal

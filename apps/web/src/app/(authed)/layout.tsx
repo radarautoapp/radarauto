@@ -71,7 +71,9 @@ export default function AuthedLayout({
 
   // Lojista e funcionário exibem o nome/logo da loja no rodapé da sidebar, e
   // usam o sellingStatus dela pra decidir o menu (ver navForRole).
-  const hasStore = !!user?.storeId && (user.role === "lojista" || user.role === "funcionario");
+  const hasStore =
+    !!user?.storeId &&
+    (user.role === "lojista" || user.role === "gestor" || user.role === "funcionario");
   useEffect(() => {
     if (!hasStore) {
       setStore(null);

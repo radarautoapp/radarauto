@@ -4,11 +4,16 @@
 
 export type EmployeeStatus = "PENDING_ACTIVATION" | "ACTIVE";
 
+/** Quem trabalha na loja (11/12/2026): o funcionário e o gestor. */
+export type PapelDaEquipe = "funcionario" | "gestor";
+
 export interface Employee {
   id: string;
   email: string;
   name: string;
   status: EmployeeStatus;
+  /** Papel na loja: o dono (só aparece pro gestor), o gestor ou o funcionário (11/12/2026). */
+  role: "lojista" | PapelDaEquipe;
   createdAt: string;
   invite?: {
     expiresAt: string;
@@ -22,6 +27,17 @@ export interface ListEmployeesResponse {
 
 export interface InviteEmployeeRequest {
   email: string;
+  /** Funcionário (padrão) ou gestor — gestor só o dono convida. */
+  role?: PapelDaEquipe;
+}
+
+/** Trocar o papel (funcionário ⇄ gestor): só o dono da loja. */
+export interface ChangeEmployeeRoleRequest {
+  role: PapelDaEquipe;
+}
+
+export interface ChangeEmployeeRoleResponse {
+  employee: Employee;
 }
 
 export interface InviteEmployeeResponse {

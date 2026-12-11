@@ -128,6 +128,11 @@
   background: #e8f5e0;
   color: var(--fc-verde-texto);
 }
+/* o gestor (11/12/2026): selo amarelo-escuro com a coroa */
+.fc-painel .eq-selo-gestor {
+  background: #fff6c7;
+  color: var(--fc-tinta);
+}
 .fc-painel .eq-selo-convite {
   background: var(--fc-amarelo);
   color: var(--fc-tinta);
@@ -331,4 +336,26 @@
   .fc-painel .eq-convidar {
     order: -1;
   }
+}
+
+/* convidar: o dono escolhe funcionário ou gestor (11/12/2026) */
+.fc-painel .eq-papeis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.fc-painel .eq-papeis button {
+  height: 40px;
+  box-sizing: border-box;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  font: 700 14px var(--fc-fonte);
+  cursor: pointer;
+}
+.fc-painel .eq-papeis button.on {
+  border-color: var(--fc-tinta);
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
 }

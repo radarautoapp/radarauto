@@ -57,7 +57,8 @@ export class StoresService {
   ) {}
 
   async getMine(user: SafeUser): Promise<Store> {
-    this.assertCanManage(user);
+    // ler a loja: o dono e o gestor (11/12/2026); mudar (nome, logo, freteiros) continua só do dono
+    this.assertCanRead(user);
     const store = await this.prisma.store.findUnique({
       where: { id: user.storeId! },
     });
@@ -599,6 +600,16 @@ export class StoresService {
     }
     this.logger.log({ msg: "store.frete.removed", storeId: user.storeId, by: user.id });
     return this.listarFretes(user);
+  }
+
+  /** Ler a loja (GET /stores/me): o dono e o gestor (11/12/2026). */
+  private assertCanRead(user: SafeUser): void {
+    if ((user.role !== "lojista" && user.role !== "gestor") || !user.storeId) {
+      throw new ForbiddenException({
+        code: "STORE_ACCESS_DENIED",
+        message: "Apenas o dono da loja ou o gestor pode ver a loja.",
+      });
+    }
   }
 
   private assertCanManage(user: SafeUser): void {

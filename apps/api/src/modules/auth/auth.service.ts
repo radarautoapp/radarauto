@@ -363,7 +363,8 @@ export class AuthService {
     // em varios dispositivos). Ao logar, revoga as sessoes ativas anteriores; como
     // o JwtStrategy e o refresh validam revokedAt a cada chamada, o dispositivo
     // antigo cai na proxima requisicao.
-    if (user.role !== "lojista") {
+    // o gestor (11/12/2026) usa vários aparelhos como o dono
+    if (user.role !== "lojista" && user.role !== "gestor") {
       await this.prisma.session.updateMany({
         where: { userId: user.id, revokedAt: null },
         data: { revokedAt: new Date() },

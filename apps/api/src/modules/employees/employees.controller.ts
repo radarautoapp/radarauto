@@ -19,6 +19,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   UseGuards,
 } from "@nestjs/common";
@@ -28,14 +29,14 @@ import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Public } from "../../common/decorators/public.decorator";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { SafeUser } from "../auth/auth.service";
-import { AcceptInviteDto, InviteEmployeeDto } from "./dto/employees.dto";
+import { AcceptInviteDto, ChangeEmployeeRoleDto, InviteEmployeeDto } from "./dto/employees.dto";
 import { EmployeesService, InvitedEmployee } from "./employees.service";
 
 @Controller("employees")
 export class EmployeesController {
   constructor(private readonly employees: EmployeesService) {}
 
-  // ─── Autenticadas (lojista) ──────────────────────────────────────────
+  // ─── Autenticadas (o dono e o gestor) ──────────────────────────────────────────
 
   @Get()
   @UseGuards(JwtAuthGuard)
@@ -51,7 +52,7 @@ export class EmployeesController {
     @CurrentUser() user: SafeUser,
     @Body() dto: InviteEmployeeDto,
   ): Promise<{ employee: InvitedEmployee }> {
-    const employee = await this.employees.invite(user, dto.email);
+    const employee = await this.employees.invite(user, dto.email, dto.role);
     return { employee };
   }
 
@@ -64,6 +65,18 @@ export class EmployeesController {
     @Param("id") id: string,
   ): Promise<{ employee: InvitedEmployee }> {
     const employee = await this.employees.resendInvite(user, id);
+    return { employee };
+  }
+
+  /** Funcionário ⇄ gestor (só o dono, 11/12/2026). */
+  @Patch(":id/role")
+  @UseGuards(JwtAuthGuard)
+  async changeRole(
+    @CurrentUser() user: SafeUser,
+    @Param("id") id: string,
+    @Body() dto: ChangeEmployeeRoleDto,
+  ): Promise<{ employee: InvitedEmployee }> {
+    const employee = await this.employees.changeRole(user, id, dto.role);
     return { employee };
   }
 

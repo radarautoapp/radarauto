@@ -62,7 +62,8 @@ export default function MeusVeiculosPage(): JSX.Element {
       vivo = false;
     };
   }, [user?.storeId]);
-  const canApprove = user?.role === "lojista" || user?.role === "admin";
+  // o dono, o gestor (11/12/2026) e o admin aprovam
+  const canApprove = user?.role === "lojista" || user?.role === "gestor" || user?.role === "admin";
 
   const [vehicles, setVehicles] = useState<VehicleListItem[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -273,7 +274,7 @@ export default function MeusVeiculosPage(): JSX.Element {
                   onToggleSold={() => void onToggleSold(v)}
                   onDelete={() => setDeleteTarget(v)}
                   loja={nomeDaLoja}
-                  abreAnuncio={user?.role === "lojista"}
+                  abreAnuncio={user?.role === "lojista" || user?.role === "gestor"}
                 />
               ))}
             </div>

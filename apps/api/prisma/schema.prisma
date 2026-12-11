@@ -15,6 +15,9 @@ enum UserRole {
   funcionario
   revendedor
   admin
+  /// O gestor (11/12/2026): tudo o que o dono faz, menos as configurações da Loja (common/papeis-da-loja.ts).
+  /// No fim da lista porque o ALTER TYPE ... ADD VALUE do banco põe o valor novo no fim.
+  gestor
 }
 
 enum Plan {

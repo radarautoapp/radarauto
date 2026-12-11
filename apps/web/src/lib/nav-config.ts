@@ -128,6 +128,8 @@ export const NAV_ITEMS: Record<string, NavConfigItem> = {
 export const NAV_BY_ROLE: Record<UserRole, string[]> = {
   lojista: ["mine", "leads", "team", "settings"],
   funcionario: ["mine", "leads"],
+  // o gestor (11/12/2026): tudo do dono menos a Loja (configurações)
+  gestor: ["mine", "leads", "team"],
   revendedor: ["vehicles", "favorites"],
   admin: ["adminDashboard", "adminCars", "adminStores", "adminResellers"],
 };
@@ -137,7 +139,9 @@ export const ROLE_META: Record<
   { label: string; icon: ComponentType<{ size?: number; color?: string }> }
 > = {
   lojista: { label: "Lojista", icon: Crown },
-  funcionario: { label: "Funcionário", icon: UserIcon },
+  // na tela o funcionário se chama Negociador (11/12/2026)
+  funcionario: { label: "Negociador", icon: UserIcon },
+  gestor: { label: "Gestor", icon: UserIcon },
   revendedor: { label: "Revendedor", icon: UserIcon },
   admin: { label: "Admin", icon: Crown },
 };
@@ -153,6 +157,8 @@ export const SUB_ROUTES: { prefix: string; parentId: string; title: string }[] =
   { prefix: "/app/catalogo", parentId: "vehicles", title: "Carro" },
   // Fora do menu, mas o "Desbloquear" dos cards trancados do Radar ainda leva pra cá.
   { prefix: "/app/planos", parentId: "vehicles", title: "Planos" },
+  // Minha conta (11/12/2026): os dados da pessoa, pelo menu do avatar; não acende nenhum item do menu.
+  { prefix: "/app/conta", parentId: "conta", title: "Minha conta" },
   // Aviso da loja inativa (fora do menu).
   { prefix: "/app/loja-inativa", parentId: "mine", title: "Loja inativa" },
 ];
@@ -165,9 +171,11 @@ export const SUB_ROUTES: { prefix: string; parentId: string; title: string }[] =
 const REDUCED_NAV: Partial<Record<UserRole, string[]>> = {
   lojista: ["settings"],
   funcionario: [],
+  gestor: [],
 };
 
-const ehLoja = (role: UserRole): boolean => role === "lojista" || role === "funcionario";
+const ehLoja = (role: UserRole): boolean =>
+  role === "lojista" || role === "gestor" || role === "funcionario";
 const lojaInativa = (role: UserRole, sellingStatus?: StoreSellingStatus | null): boolean =>
   ehLoja(role) && !!sellingStatus && sellingStatus !== "APPROVED";
 
@@ -205,9 +213,11 @@ export function destinoSeNaoPode(
 ): string | null {
   if (!ehLoja(role)) return null;
   const inicio = inicioDoPapel(role, sellingStatus);
-  // O dono da loja abre o próprio anúncio "como o comprador vê" (/app/catalogo/<id>, 10/12/2026): a
-  // API só entrega carro da loja dele. O funcionário não abre (só o dono vê o preço de venda).
-  if (role === "lojista" && /^\/app\/catalogo\/[^/]+$/.test(pathname)) return null;
+  // O dono da loja (e o gestor, 11/12/2026) abre o próprio anúncio "como o comprador vê"
+  // (/app/catalogo/<id>, 10/12/2026): a API só entrega carro da loja dele. O funcionário não abre (só o
+  // dono e o gestor veem o preço de venda).
+  if ((role === "lojista" || role === "gestor") && /^\/app\/catalogo\/[^/]+$/.test(pathname))
+    return null;
   if (dentro(pathname, ROTAS_DE_COMPRA)) return inicio;
   if (lojaInativa(role, sellingStatus) && dentro(pathname, ROTAS_DE_VENDA)) return inicio;
   if (!lojaInativa(role, sellingStatus) && sellingStatus && pathname === "/app/loja-inativa")

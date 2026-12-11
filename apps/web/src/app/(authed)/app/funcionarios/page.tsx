@@ -6,9 +6,11 @@
  * (cinza, com os dias que faltam pro convite vencer). O último crachá é o de convidar, com o e-mail
  * ali mesmo (CrachaConvidar). Sem subtítulos.
  *
- * Lógica: a mesma de antes — só o lojista entra (os outros voltam pro /app); GET /employees lista;
- * convidar, reenviar, cancelar convite e remover chamam o employeesApi; cancelar e remover pedem
- * confirmação (ConfirmModal).
+ * Lógica: entram o dono e o gestor (11/12/2026; os outros voltam pro /app); GET /employees lista todo
+ * mundo da loja menos quem vê (pro gestor, o dono aparece), com o papel; convidar, reenviar, cancelar
+ * convite, remover e trocar o papel chamam o employeesApi; cancelar e remover pedem confirmação
+ * (ConfirmModal). O gestor mexe só nos negociadores; gestor (convidar, trocar o papel, remover) é só
+ * com o dono — a API confere de novo. Na tela o papel "funcionario" se chama NEGOCIADOR (11/12/2026).
  */
 "use client";
 
@@ -17,7 +19,7 @@ export const dynamic = "force-dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { Employee } from "@radar/types";
+import type { Employee, PapelDaEquipe } from "@radar/types";
 
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { toFriendlyError } from "@/lib/error-messages";
@@ -84,6 +86,9 @@ export default function EquipePage(): JSX.Element {
   const [erroRemocao, setErroRemocao] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const timerAviso = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // o dono e o gestor cuidam da equipe; gestor (convidar, trocar o papel, remover) é só com o dono
+  const souDono = user?.role === "lojista";
+  const cuidaDaEquipe = souDono || user?.role === "gestor";
 
   const avisar = useCallback((texto: string): void => {
     if (timerAviso.current) clearTimeout(timerAviso.current);
@@ -111,8 +116,8 @@ export default function EquipePage(): JSX.Element {
   }, []);
 
   useEffect(() => {
-    // Só o lojista entra aqui.
-    if (user && user.role !== "lojista") {
+    // Só o dono e o gestor entram aqui.
+    if (user && user.role !== "lojista" && user.role !== "gestor") {
       router.replace("/app");
       return;
     }
@@ -138,6 +143,16 @@ export default function EquipePage(): JSX.Element {
     }
   };
 
+  const trocarPapel = async (pessoa: Employee, papel: PapelDaEquipe): Promise<void> => {
+    try {
+      await employeesApi.changeRole(pessoa.id, papel);
+      avisar(`${pessoa.name} agora é ${papel === "gestor" ? "gestor" : "negociador"}.`);
+      void load({ silent: true });
+    } catch (err) {
+      setError(toFriendlyError(err));
+    }
+  };
+
   const reenviar = async (pessoa: Employee): Promise<void> => {
     try {
       await employeesApi.resend(pessoa.id);
@@ -148,10 +163,15 @@ export default function EquipePage(): JSX.Element {
     }
   };
 
-  if (user && user.role !== "lojista") return <div />;
+  if (user && !cuidaDaEquipe) return <div />;
 
-  const ativos = pessoas?.filter((p) => p.status === "ACTIVE") ?? [];
-  const convites = pessoas?.filter((p) => p.status === "PENDING_ACTIVATION") ?? [];
+  // pro gestor, o dono vem na lista (crachá preto, sem ações)
+  const donos = pessoas?.filter((p) => p.role === "lojista") ?? [];
+  const ativos = pessoas?.filter((p) => p.role !== "lojista" && p.status === "ACTIVE") ?? [];
+  const convites =
+    pessoas?.filter((p) => p.role !== "lojista" && p.status === "PENDING_ACTIVATION") ?? [];
+  /** O gestor mexe só em funcionário; o dono em todo mundo da equipe. */
+  const podeMexer = (p: Employee): boolean => souDono || p.role === "funcionario";
 
   return (
     <div className="eq">
@@ -185,10 +205,22 @@ export default function EquipePage(): JSX.Element {
                 nome={user.name}
                 email={user.email}
                 iniciais={iniciaisDe(user.name)}
-                selo={<span className="eq-selo-dono">Dono da loja</span>}
+                selo={<span className="eq-selo-dono">{souDono ? "Dono da loja" : "Gestor"}</span>}
                 rodape="Você"
               />
             )}
+            {donos.map((p) => (
+              <Cracha
+                key={p.id}
+                tipo="dono"
+                loja={loja}
+                nome={p.name}
+                email={p.email}
+                iniciais={iniciaisDe(p.name)}
+                selo={<span className="eq-selo-dono">Dono da loja</span>}
+                rodape={`Entrou ${haQuanto(p.createdAt)}`}
+              />
+            ))}
             {ativos.map((p) => (
               <Cracha
                 key={p.id}
@@ -198,25 +230,50 @@ export default function EquipePage(): JSX.Element {
                 email={p.email}
                 iniciais={iniciaisDe(p.name)}
                 selo={
-                  <span className="eq-selo-ativo">
-                    <IconeDuo nome="check" tamanho={14} tom="verde" />
-                    Ativo
+                  <span className={p.role === "gestor" ? "eq-selo-gestor" : "eq-selo-ativo"}>
+                    <IconeDuo
+                      nome={p.role === "gestor" ? "crown" : "check"}
+                      tamanho={14}
+                      tom={p.role === "gestor" ? "amarelo" : "verde"}
+                    />
+                    {p.role === "gestor" ? "Gestor" : "Negociador"}
                   </span>
                 }
                 rodape={`Entrou ${haQuanto(p.createdAt)}`}
                 acoes={
-                  <button
-                    type="button"
-                    className="eq-redondo"
-                    aria-label={`Remover ${p.name}`}
-                    title="Remover"
-                    onClick={() => {
-                      setErroRemocao(null);
-                      setRemocao({ tipo: "remover", pessoa: p });
-                    }}
-                  >
-                    <IconeDuo nome="trash" tamanho={20} />
-                  </button>
+                  podeMexer(p) ? (
+                    <>
+                      {souDono && (
+                        <button
+                          type="button"
+                          className="eq-redondo"
+                          aria-label={
+                            p.role === "gestor"
+                              ? `Tornar ${p.name} negociador`
+                              : `Tornar ${p.name} gestor`
+                          }
+                          title={p.role === "gestor" ? "Tornar negociador" : "Tornar gestor"}
+                          onClick={() =>
+                            void trocarPapel(p, p.role === "gestor" ? "funcionario" : "gestor")
+                          }
+                        >
+                          <IconeDuo nome={p.role === "gestor" ? "user" : "crown"} tamanho={20} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="eq-redondo"
+                        aria-label={`Remover ${p.name}`}
+                        title="Remover"
+                        onClick={() => {
+                          setErroRemocao(null);
+                          setRemocao({ tipo: "remover", pessoa: p });
+                        }}
+                      >
+                        <IconeDuo nome="trash" tamanho={20} />
+                      </button>
+                    </>
+                  ) : undefined
                 }
               />
             ))}
@@ -232,7 +289,11 @@ export default function EquipePage(): JSX.Element {
                   nome={p.email.split("@")[0] ?? p.email}
                   email={p.email}
                   iniciais={p.email.slice(0, 2).toUpperCase()}
-                  selo={<span className="eq-selo-convite">Convite enviado</span>}
+                  selo={
+                    <span className="eq-selo-convite">
+                      {p.role === "gestor" ? "Convite de gestor" : "Convite enviado"}
+                    </span>
+                  }
                   rodape={
                     dias === null ? (
                       `Convidado ${haQuanto(p.createdAt)}`
@@ -246,44 +307,51 @@ export default function EquipePage(): JSX.Element {
                     )
                   }
                   acoes={
-                    <>
-                      <button
-                        type="button"
-                        className="eq-redondo"
-                        aria-label={`Reenviar convite pra ${p.email}`}
-                        title="Reenviar convite"
-                        onClick={() => void reenviar(p)}
-                      >
-                        <IconeDuo nome="bolt" tamanho={20} tom="amarelo" />
-                      </button>
-                      <button
-                        type="button"
-                        className="eq-redondo"
-                        aria-label={`Cancelar convite de ${p.email}`}
-                        title="Cancelar convite"
-                        onClick={() => {
-                          setErroRemocao(null);
-                          setRemocao({ tipo: "cancelar", pessoa: p });
-                        }}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                          <path
-                            d="M6 6l12 12M18 6L6 18"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.6"
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                      </button>
-                    </>
+                    !podeMexer(p) ? undefined : (
+                      <>
+                        <button
+                          type="button"
+                          className="eq-redondo"
+                          aria-label={`Reenviar convite pra ${p.email}`}
+                          title="Reenviar convite"
+                          onClick={() => void reenviar(p)}
+                        >
+                          <IconeDuo nome="bolt" tamanho={20} tom="amarelo" />
+                        </button>
+                        <button
+                          type="button"
+                          className="eq-redondo"
+                          aria-label={`Cancelar convite de ${p.email}`}
+                          title="Cancelar convite"
+                          onClick={() => {
+                            setErroRemocao(null);
+                            setRemocao({ tipo: "cancelar", pessoa: p });
+                          }}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                              d="M6 6l12 12M18 6L6 18"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.6"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </button>
+                      </>
+                    )
                   }
                 />
               );
             })}
             <CrachaConvidar
-              onConvidado={(email) => {
-                avisar(`Convite enviado pra ${email}.`);
+              podeConvidarGestor={souDono}
+              onConvidado={(email, papel) => {
+                avisar(
+                  papel === "gestor"
+                    ? `Convite de gestor enviado pra ${email}.`
+                    : `Convite enviado pra ${email}.`,
+                );
                 void load({ silent: true });
               }}
             />
@@ -302,14 +370,14 @@ export default function EquipePage(): JSX.Element {
         title={
           remocao?.tipo === "cancelar"
             ? "Cancelar convite?"
-            : `Remover ${remocao?.pessoa.name ?? "funcionário"}?`
+            : `Remover ${remocao?.pessoa.name ?? "da equipe"}?`
         }
         description={
           remocao?.tipo === "cancelar"
             ? "O convite será invalidado. Você pode convidar essa pessoa novamente depois."
-            : "O funcionário perderá acesso imediato. Sessões ativas serão encerradas. Essa ação não pode ser desfeita."
+            : "A pessoa perde o acesso na hora e as sessões abertas são encerradas. Essa ação não pode ser desfeita."
         }
-        confirmLabel={remocao?.tipo === "cancelar" ? "Cancelar convite" : "Remover funcionário"}
+        confirmLabel={remocao?.tipo === "cancelar" ? "Cancelar convite" : "Remover da equipe"}
         confirmVariant="danger"
         loading={removendo}
         error={erroRemocao}

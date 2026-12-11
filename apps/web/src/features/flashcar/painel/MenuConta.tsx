@@ -2,7 +2,7 @@
  * MenuConta
  *
  * Propósito: a bolinha da conta (logo da loja ou iniciais) que abre um menu curto com o nome, o
- *   papel, o atalho pra loja e o Sair.
+ *   papel, Minha conta (os seus dados, 11/12/2026), o atalho pra loja e o Sair.
  * Contexto: pé do menu de ícones (computador) e topo do celular, dentro do PainelShell.
  * Regras importantes: o Sair só pede a confirmação (quem desloga é o layout, com o modal de sempre).
  * A11y: botão com aria-expanded; o menu fecha com Esc ou clique fora.
@@ -63,6 +63,16 @@ export function MenuConta({
         <>
           <span className="pn-pop-nome">{conta.nome}</span>
           <span className="pn-pop-papel">{conta.papel}</span>
+          {/* os dados da pessoa (nome, WhatsApp, senha, aparelhos) — pra todo mundo (11/12/2026) */}
+          <Link
+            href="/app/conta"
+            role="menuitem"
+            className="pn-pop-item"
+            onClick={() => setAberto(false)}
+          >
+            <IconeDuo nome="user" tamanho={20} />
+            Minha conta
+          </Link>
           {linkLoja && (
             <Link
               href={linkLoja}

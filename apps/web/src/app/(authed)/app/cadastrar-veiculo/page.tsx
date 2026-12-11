@@ -93,7 +93,8 @@ export default function CadastrarVeiculoPage(): JSX.Element {
   const editId = searchParams.get("id");
 
   const papel = useAuthStore((st) => st.user?.role);
-  const donoDoPreco = papel === "lojista" || papel === "admin";
+  // dono, gestor (11/12/2026) e admin cuidam do preço de venda
+  const donoDoPreco = papel === "lojista" || papel === "gestor" || papel === "admin";
   const [storeCity, setStoreCity] = useState<string>();
   // a entrega é automática (a loja tem freteiro): só pra prévia do card (10/12/2026)
   const [temFrete, setTemFrete] = useState(false);

@@ -1,10 +1,12 @@
 /**
  * EmployeesService
  *
- * Gestão de funcionários da loja (lojista convida, funcionário ativa).
+ * Gestão da equipe da loja (o dono ou o gestor convida, a pessoa ativa).
  *
  * Regras:
- *  - Só lojista (role + storeId) pode convidar/remover funcionários
+ *  - O dono (lojista) e o gestor (11/12/2026) cuidam da equipe (role + storeId). O gestor convida,
+ *    reenvia e remove FUNCIONÁRIOS; convidar gestor, trocar o papel e mexer em gestor é só do dono.
+ *  - A lista traz todo mundo da loja menos quem pede (pro gestor, o dono aparece), com o papel.
  *  - Email único globalmente — se já existe outro user, recusa
  *  - Convite gera User com status=PENDING_ACTIVATION + EmployeeInvite (token 7 dias)
  *  - Reenvio invalida convites anteriores e cria novo (mantém histórico)
@@ -26,6 +28,7 @@ import * as argon2 from "argon2";
 import { randomBytes } from "crypto";
 
 import { PrismaService } from "../../prisma/prisma.service";
+import { cuidaDaEquipe } from "../../common/papeis-da-loja";
 import { SafeUser } from "../auth/auth.service";
 import { EMAIL_SERVICE, IEmailService } from "../email/email.interface";
 
@@ -38,6 +41,8 @@ export interface InvitedEmployee {
   email: string;
   name: string;
   status: UserStatus;
+  /** Papel na loja (11/12/2026): o dono (só aparece pro gestor), o gestor ou o funcionário. */
+  role: UserRole;
   createdAt: Date;
   invite?: {
     expiresAt: Date;
@@ -58,11 +63,13 @@ export class EmployeesService {
   // ─── Lojista ────────────────────────────────────────────────────────────
 
   async list(actor: SafeUser): Promise<InvitedEmployee[]> {
-    this.assertIsOwner(actor);
+    this.assertCuidaDaEquipe(actor);
     const employees = await this.prisma.user.findMany({
       where: {
         storeId: actor.storeId!,
-        role: UserRole.funcionario,
+        // todo mundo da loja menos quem pede (pro gestor, o dono aparece) — 11/12/2026
+        role: { in: [UserRole.lojista, UserRole.gestor, UserRole.funcionario] },
+        id: { not: actor.id },
         deletedAt: null,
       },
       include: {
@@ -80,6 +87,7 @@ export class EmployeesService {
       email: u.email,
       name: u.name,
       status: u.status,
+      role: u.role,
       createdAt: u.createdAt,
       invite: u.employeeInvites[0]
         ? {
@@ -90,8 +98,14 @@ export class EmployeesService {
     }));
   }
 
-  async invite(actor: SafeUser, email: string): Promise<InvitedEmployee> {
-    this.assertIsOwner(actor);
+  async invite(
+    actor: SafeUser,
+    email: string,
+    papel: "funcionario" | "gestor" = "funcionario",
+  ): Promise<InvitedEmployee> {
+    this.assertCuidaDaEquipe(actor);
+    // gestor só o dono convida (11/12/2026)
+    if (papel === "gestor") this.assertDono(actor);
     const normalized = email.trim().toLowerCase();
 
     // Email único globalmente
@@ -115,7 +129,7 @@ export class EmployeesService {
         data: {
           email: normalized,
           name: normalized.split("@")[0]!, // placeholder, funcionário define no aceite
-          role: UserRole.funcionario,
+          role: papel === "gestor" ? UserRole.gestor : UserRole.funcionario,
           status: UserStatus.PENDING_ACTIVATION,
           storeId: actor.storeId!,
           invitedById: actor.id,
@@ -141,32 +155,19 @@ export class EmployeesService {
       email: user.email,
       name: user.name,
       status: user.status,
+      role: user.role,
       createdAt: user.createdAt,
       invite: { expiresAt: invite.expiresAt, usedAt: null },
     };
   }
 
   async resendInvite(actor: SafeUser, employeeId: string): Promise<InvitedEmployee> {
-    this.assertIsOwner(actor);
-
-    const employee = await this.prisma.user.findUnique({
-      where: { id: employeeId },
-    });
-    if (
-      !employee ||
-      employee.storeId !== actor.storeId ||
-      employee.deletedAt ||
-      employee.role !== UserRole.funcionario
-    ) {
-      throw new NotFoundException({
-        code: "EMPLOYEE_NOT_FOUND",
-        message: "Funcionário não encontrado.",
-      });
-    }
+    this.assertCuidaDaEquipe(actor);
+    const employee = await this.daEquipe(actor, employeeId);
     if (employee.status !== UserStatus.PENDING_ACTIVATION) {
       throw new BadRequestException({
         code: "EMPLOYEE_ALREADY_ACTIVE",
-        message: "Esse funcionário já ativou a conta.",
+        message: "Essa pessoa já ativou a conta.",
       });
     }
 
@@ -197,28 +198,40 @@ export class EmployeesService {
       email: employee.email,
       name: employee.name,
       status: employee.status,
+      role: employee.role,
       createdAt: employee.createdAt,
       invite: { expiresAt: invite.expiresAt, usedAt: null },
     };
   }
 
-  async remove(actor: SafeUser, employeeId: string): Promise<void> {
-    this.assertIsOwner(actor);
+  /** Troca o papel (funcionário ⇄ gestor) de quem já está na equipe — só o dono (11/12/2026). */
+  async changeRole(
+    actor: SafeUser,
+    employeeId: string,
+    papel: "funcionario" | "gestor",
+  ): Promise<InvitedEmployee> {
+    this.assertDono(actor);
+    const employee = await this.daEquipe(actor, employeeId);
+    const role = papel === "gestor" ? UserRole.gestor : UserRole.funcionario;
+    const atualizado =
+      employee.role === role
+        ? employee
+        : await this.prisma.user.update({ where: { id: employee.id }, data: { role } });
 
-    const employee = await this.prisma.user.findUnique({
-      where: { id: employeeId },
-    });
-    if (
-      !employee ||
-      employee.storeId !== actor.storeId ||
-      employee.deletedAt ||
-      employee.role !== UserRole.funcionario
-    ) {
-      throw new NotFoundException({
-        code: "EMPLOYEE_NOT_FOUND",
-        message: "Funcionário não encontrado.",
-      });
-    }
+    this.logger.log({ msg: "employee.role_changed", employeeId, role, by: actor.id });
+    return {
+      id: atualizado.id,
+      email: atualizado.email,
+      name: atualizado.name,
+      status: atualizado.status,
+      role: atualizado.role,
+      createdAt: atualizado.createdAt,
+    };
+  }
+
+  async remove(actor: SafeUser, employeeId: string): Promise<void> {
+    this.assertCuidaDaEquipe(actor);
+    const employee = await this.daEquipe(actor, employeeId);
 
     // Soft delete + libera email pra reuso + revoga sessões
     const archivedEmail = `${employee.email}+deleted-${Date.now()}@radar.archive`;
@@ -346,13 +359,45 @@ export class EmployeesService {
     return invite;
   }
 
-  private assertIsOwner(actor: SafeUser): void {
-    if (actor.role !== UserRole.lojista || !actor.storeId) {
+  /** Cuida da equipe: o dono e o gestor, com loja (11/12/2026). */
+  private assertCuidaDaEquipe(actor: SafeUser): void {
+    if (!cuidaDaEquipe(actor.role) || !actor.storeId) {
       throw new ForbiddenException({
         code: "STORE_ACCESS_DENIED",
-        message: "Apenas o lojista pode gerenciar funcionários.",
+        message: "Apenas o dono da loja ou o gestor cuida da equipe.",
       });
     }
+  }
+
+  /** Gestor (convidar, trocar o papel, reenviar e remover) é só com o dono. */
+  private assertDono(actor: SafeUser): void {
+    if (actor.role !== UserRole.lojista || !actor.storeId) {
+      throw new ForbiddenException({
+        code: "ONLY_OWNER_MANAGES_MANAGERS",
+        message: "Só o dono da loja mexe com gestores.",
+      });
+    }
+  }
+
+  /**
+   * A pessoa da equipe (funcionário ou gestor) da loja de quem pede — nunca o dono. Se for gestor, só o
+   * dono pode mexer.
+   */
+  private async daEquipe(actor: SafeUser, employeeId: string): Promise<User> {
+    const employee = await this.prisma.user.findUnique({ where: { id: employeeId } });
+    if (
+      !employee ||
+      employee.storeId !== actor.storeId ||
+      employee.deletedAt ||
+      (employee.role !== UserRole.funcionario && employee.role !== UserRole.gestor)
+    ) {
+      throw new NotFoundException({
+        code: "EMPLOYEE_NOT_FOUND",
+        message: "Pessoa da equipe não encontrada.",
+      });
+    }
+    if (employee.role === UserRole.gestor) this.assertDono(actor);
+    return employee;
   }
 
   private async sendInviteEmail(
@@ -367,10 +412,12 @@ export class EmployeesService {
     });
     const storeName = store?.name ?? "uma loja";
 
-    const subject = `Você foi convidado pra trabalhar na ${storeName}`;
+    // na tela o funcionário se chama negociador (11/12/2026)
+    const comoGestor = employee.role === UserRole.gestor ? " como gestor" : " como negociador";
+    const subject = `Você foi convidado pra trabalhar na ${storeName}${comoGestor}`;
     const text = `Olá!
 
-${actor.name} convidou você pra fazer parte da equipe da ${storeName} no RadarAuto.
+${actor.name} convidou você pra fazer parte da equipe da ${storeName}${comoGestor} no RadarAuto.
 
 Acesse o link abaixo pra criar sua senha e ativar sua conta (válido por ${INVITE_EXPIRATION_DAYS} dias):
 
@@ -386,7 +433,7 @@ Se você não esperava esse convite, pode ignorar este email.
   <div style="max-width: 560px; margin: 0 auto; background: white; border-radius: 12px; padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
     <h1 style="margin: 0 0 16px; font-size: 22px; color: #0f172a;">Você foi convidado pra ${storeName}</h1>
     <p style="margin: 0 0 16px; color: #475569; line-height: 1.6;">
-      <strong>${actor.name}</strong> convidou você pra fazer parte da equipe no RadarAuto.
+      <strong>${actor.name}</strong> convidou você pra fazer parte da equipe${comoGestor} no RadarAuto.
     </p>
     <p style="margin: 0 0 24px; color: #475569; line-height: 1.6;">
       Clique no botão abaixo pra criar sua senha e ativar sua conta. O link expira em ${INVITE_EXPIRATION_DAYS} dias.

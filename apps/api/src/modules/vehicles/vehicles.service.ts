@@ -8,8 +8,8 @@
  *  - Fotos: upload pro bucket "vehicles" (Supabase), normalizadas com sharp
  *    (canvas 4:3, otimizadas em webp).
  *  - Aprovação por role (Regra 3.4):
- *      funcionario → Listing PENDING (aguarda lojista aprovar)
- *      lojista/admin → Listing ACTIVE direto
+ *      funcionario → Listing PENDING (aguarda o dono ou o gestor aprovar)
+ *      lojista/gestor/admin → Listing ACTIVE direto
  *  - Vehicle + Listing criados em transação.
  *  - Preço e FIPE em centavos.
  *  - Quem vê e mexe (10/12/2026, common/quem-mexe-no-carro.ts): o lojista, todos os carros da loja; o
@@ -35,6 +35,7 @@ import { SafeUser } from "../auth/auth.service";
 
 import { computeRankingScore } from "../../common/ranking";
 import { listingExpiresAt } from "../../common/listing-ttl";
+import { mandaComoDono } from "../../common/papeis-da-loja";
 import { filtroDosCarrosQueVe, garantirQuePodeMexer } from "../../common/quem-mexe-no-carro";
 
 import { PrismaService } from "../../prisma/prisma.service";
@@ -67,9 +68,9 @@ export class VehiclesService {
    * Exige que a loja esteja aprovada para vender (sellingStatus === APPROVED).
    * Loja nova comeca como NONE; pede aprovacao via POST /stores/me/request-selling.
    */
-  /** Lojista e admin cuidam do preço de venda; o funcionário só vê e edita o preço do cliente (09/12/2026). */
+  /** Dono, gestor (11/12/2026) e admin cuidam do preço de venda; o funcionário só vê e edita o preço do cliente. */
   private cuidaDoPrecoDeVenda(user: SafeUser): boolean {
-    return user.role === "lojista" || user.role === "admin";
+    return mandaComoDono(user.role);
   }
 
   /**
@@ -190,7 +191,8 @@ export class VehiclesService {
     }
 
     // 2. Status do listing por role
-    const isStaff = user.role === "lojista" || user.role === "admin";
+    // dono, gestor e admin publicam direto; o funcionário manda pra aprovação
+    const isStaff = mandaComoDono(user.role);
     const listingStatus = isStaff ? "ACTIVE" : "PENDING";
     const now = new Date();
 
@@ -337,10 +339,10 @@ export class VehiclesService {
    * Aprova um veículo PENDING → ACTIVE. Só o lojista (dono) da loja pode.
    */
   async approve(user: SafeUser, vehicleId: string, dto: { price: number }) {
-    if (user.role !== "lojista" && user.role !== "admin") {
+    if (!mandaComoDono(user.role)) {
       throw new ForbiddenException({
         code: "NOT_ALLOWED",
-        message: "Apenas o lojista pode aprovar veículos.",
+        message: "Apenas o dono da loja ou o gestor pode aprovar veículos.",
       });
     }
 

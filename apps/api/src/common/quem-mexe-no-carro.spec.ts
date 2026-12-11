@@ -68,3 +68,17 @@ describe("quem mexe no carro", () => {
     expect(() => garantirQuePodeMexer(funcionario, daAna, "x")).not.toThrow();
   });
 });
+
+describe("quem mexe no carro — o gestor (11/12/2026)", () => {
+  const gestor = { id: "u-gestor", role: UserRole.gestor, storeId: "loja-1" };
+
+  it("o gestor vê e mexe em todos os carros da loja, como o dono", () => {
+    expect(veTodosOsCarrosDaLoja(gestor)).toBe(true);
+    expect(filtroDosCarrosQueVe(gestor)).toEqual({});
+    expect(podeMexerNoCarro(gestor, doBeto)).toBe(true);
+    expect(podeMexerNoCarro(gestor, doDono)).toBe(true);
+    expect(
+      podeMexerNoCarro(gestor, { storeId: "loja-2", listing: { createdById: "u-gestor" } }),
+    ).toBe(false);
+  });
+});

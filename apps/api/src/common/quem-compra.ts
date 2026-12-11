@@ -5,7 +5,7 @@
  *   de outra loja e os sinais de interesse que viram lead).
  * Regras importantes:
  *  - Compra: o revendedor. O admin também abre o Radar (pra conferir a vitrine), mas não gera lead.
- *  - Loja não compra: lojista e funcionário (o funcionário segue a loja) recebem STORE_DOES_NOT_BUY.
+ *  - Loja não compra: lojista, gestor e funcionário (seguem a loja) recebem STORE_DOES_NOT_BUY.
  * Usado em: CatalogService (lista e página do carro) e LeadsService.track (eventos do comprador).
  */
 import { ForbiddenException } from "@nestjs/common";

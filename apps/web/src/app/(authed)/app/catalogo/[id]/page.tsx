@@ -228,9 +228,14 @@ export default function VehicleDetailPage() {
           title="Veículo indisponível"
           description={error ?? "Este anúncio não está mais disponível."}
           cta={{
-            label: papel === "lojista" ? "Voltar aos seus veículos" : "Voltar ao Radar",
+            label:
+              papel === "lojista" || papel === "gestor"
+                ? "Voltar aos seus veículos"
+                : "Voltar ao Radar",
             onClick: () =>
-              router.push(papel === "lojista" ? "/app/meus-veiculos" : "/app/catalogo"),
+              router.push(
+                papel === "lojista" || papel === "gestor" ? "/app/meus-veiculos" : "/app/catalogo",
+              ),
             icon: ArrowLeft,
           }}
         />

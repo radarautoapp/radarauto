@@ -135,7 +135,7 @@ export function VehicleWizard({
   // Dois preços (10/12/2026): o dono da loja (lojista/admin) digita o do cliente e o de venda; o
   // funcionário só o do cliente (o de venda ele nem vê).
   const papel = useAuthStore((st) => st.user?.role);
-  const donoDoPreco = papel === "lojista" || papel === "admin";
+  const donoDoPreco = papel === "lojista" || papel === "gestor" || papel === "admin";
 
   const set = <K extends keyof VehicleFormState>(key: K, value: VehicleFormState[K]): void =>
     setForm((p) => ({ ...p, [key]: value }));

@@ -395,7 +395,8 @@ export class CatalogService {
     // (no ar, aguardando, pausado, vendido), sem contar visualização, sem parecidos e sem virar
     // interessado. Carro de outra loja continua fora (loja só vende). O funcionário não abre: só o dono
     // vê o preço de venda.
-    const souDono = user.role === "lojista" && !!user.storeId;
+    // o gestor (11/12/2026) abre os carros da loja como o dono
+    const souDono = (user.role === "lojista" || user.role === "gestor") && !!user.storeId;
     if (!souDono) garantirQueCompra(user);
     const v = await this.prisma.vehicle.findFirst({
       where: souDono ? { id, storeId: user.storeId!, deletedAt: null } : { id, ...NA_VITRINE },

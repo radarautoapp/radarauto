@@ -46,8 +46,9 @@ export const MESSAGES: Record<string, string> = {
   VERIFICATION_NOT_FOUND: "Código não encontrado. Peça um novo.",
 
   // ===== Funcionarios / Convites =====
-  EMPLOYEE_NOT_FOUND: "Funcionário não encontrado.",
-  EMPLOYEE_ALREADY_ACTIVE: "Esse funcionário já ativou a conta.",
+  EMPLOYEE_NOT_FOUND: "Pessoa da equipe não encontrada.",
+  EMPLOYEE_ALREADY_ACTIVE: "Essa pessoa já ativou a conta.",
+  ONLY_OWNER_MANAGES_MANAGERS: "Só o dono da loja mexe com gestores.",
   INVITE_NOT_FOUND: "Convite inválido ou expirado.",
   INVITE_ALREADY_USED: "Este convite já foi usado.",
   INVITE_EXPIRED: "Este convite expirou. Peça pra loja enviar um novo.",

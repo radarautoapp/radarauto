@@ -5,7 +5,7 @@
  * Propósito: um lugar só pra essa regra, usada na lista de Meus veículos, na edição, em pausar/vender/excluir
  *   e na lista de interessados (Visualizações).
  * Regras importantes:
- *  - Lojista (e admin): todos os carros da loja.
+ *  - Lojista, gestor (11/12/2026) e admin: todos os carros da loja (common/papeis-da-loja.ts).
  *  - Funcionário: só os que ele cadastrou. Quem cadastrou fica no anúncio (Listing.createdById), que nasce
  *    junto com o carro (um pra um), então não precisa de coluna nova. Carro sem anúncio: só o lojista.
  *  - Carro de outra loja: ninguém (como antes).
@@ -14,12 +14,14 @@
 import { ForbiddenException } from "@nestjs/common";
 import { Prisma, UserRole } from "@prisma/client";
 
+import { mandaComoDono } from "./papeis-da-loja";
+
 type QuemPede = { id: string; role: UserRole; storeId?: string | null };
 type Carro = { storeId: string; listing: { createdById: string } | null };
 
-/** Lojista e admin enxergam todos os carros da loja; o funcionário, só os dele. */
+/** Dono, gestor e admin enxergam todos os carros da loja; o funcionário, só os dele. */
 export function veTodosOsCarrosDaLoja(user: { role: UserRole }): boolean {
-  return user.role === UserRole.lojista || user.role === UserRole.admin;
+  return mandaComoDono(user.role);
 }
 
 /** Pedaço do `where` (em Vehicle) que deixa só os carros que a pessoa pode ver. Junta com o filtro da loja. */

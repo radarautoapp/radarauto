@@ -244,3 +244,20 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   dois carros de teste com as fotos que sobraram em `apps/api/uploads`.
 - Ajuste no mesmo dia: "remove o Avaliação e o desde, por favor, deixa mais compacto possível" — no celular o cartão virou
   uma linha (~63 px sem selos, ~97 px com Verificada/Entrega); Avaliação e "desde" ficam só no computador.
+- Publicado com o OK dele: 858fe8f (só o site; sem migração). Conferido no ar: a página do carro com o cartão compacto e a
+  ordem Avaliação → Opcionais → Observações; a landing no celular (375 px) com Entrar e Cadastrar numa linha (topo de 72 px).
+
+## 11/12/2026 — O gestor, o Negociador e a Minha conta
+
+- "Quero mais uma função de funcionário, a de gestor: ele tem tudo o que o dono da loja tem, menos a parte de configurações
+  (alterar nomes da loja e essas coisas)". Feito com um papel novo no banco (`gestor`, migração `20261211120000_papel_gestor`)
+  e a regra central em `common/papeis-da-loja.ts`. Decisões que tomei pra proteger o dono (ele pode mudar): o gestor convida e
+  remove só negociadores; convidar gestor, trocar o papel e remover gestor é só do dono; o gestor fica logado em vários
+  aparelhos como o dono.
+- "As 2 funções que o dono pode convidar: negociador (a que já existe) e gestor": o funcionário passou a se chamar Negociador na
+  tela (no código continua `funcionario`).
+- "Os dados pessoais do dono não precisam estar vinculados ali [na Loja], apenas da empresa": a Loja ficou só com a empresa; os
+  dados da pessoa e os aparelhos foram pra Minha conta (menu do avatar), pra todo mundo. De quebra, a janela do WhatsApp parou de
+  quebrar pra quem não tem telefone (negociador convidado sem telefone quebrava a tela).
+- Conferido na prévia com a API de verdade (gestor de teste criado no banco local): menus, Equipe pelos dois lados, aprovar,
+  trocar o papel e as recusas (mudar a loja, convidar gestor, trocar papel, comprar). Testes: 286.

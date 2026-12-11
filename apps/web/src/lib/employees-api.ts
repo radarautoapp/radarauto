@@ -4,9 +4,11 @@
 import type {
   AcceptInviteRequest,
   AcceptInviteResponse,
+  ChangeEmployeeRoleResponse,
   InviteEmployeeRequest,
   InviteEmployeeResponse,
   InviteInfoResponse,
+  PapelDaEquipe,
   ListEmployeesResponse,
   ResendInviteResponse,
 } from "@radar/types";
@@ -31,6 +33,13 @@ export const employeesApi = {
     });
   },
 
+  /** Funcionário ⇄ gestor (só o dono da loja). */
+  async changeRole(id: string, role: PapelDaEquipe): Promise<ChangeEmployeeRoleResponse> {
+    return apiFetch<ChangeEmployeeRoleResponse>(`/employees/${id}/role`, {
+      method: "PATCH",
+      body: { role },
+    });
+  },
   async remove(id: string): Promise<void> {
     await apiFetch(`/employees/${id}`, { method: "DELETE" });
   },

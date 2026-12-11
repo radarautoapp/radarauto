@@ -5,7 +5,8 @@
  * Roles definem permissões (Regra 10), plan define paywall (Regra 8).
  */
 
-export type UserRole = "lojista" | "funcionario" | "revendedor" | "admin";
+/** gestor (11/12/2026): tudo o que o dono da loja faz, menos as configurações da Loja. */
+export type UserRole = "lojista" | "funcionario" | "gestor" | "revendedor" | "admin";
 
 export type Plan = "free" | "premium";
 
