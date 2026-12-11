@@ -65,7 +65,7 @@ export function PainelShell(props: PainelShellProps): JSX.Element {
               <Link
                 key={item.id}
                 href={item.href}
-                className={`pn-item${on ? " on" : ""}`}
+                className={`pn-item${on ? " on" : ""}${(item.curto ?? item.label).length > 10 ? " pn-item-longo" : ""}`}
                 aria-current={on ? "page" : undefined}
                 title={item.curto ? item.label : undefined}
               >

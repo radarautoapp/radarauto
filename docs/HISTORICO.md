@@ -261,3 +261,11 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   quebrar pra quem não tem telefone (negociador convidado sem telefone quebrava a tela).
 - Conferido na prévia com a API de verdade (gestor de teste criado no banco local): menus, Equipe pelos dois lados, aprovar,
   trocar o papel e as recusas (mudar a loja, convidar gestor, trocar papel, comprar). Testes: 286.
+- Publicado com o OK dele: 2e39353. Antes, a migração `20261211120000_papel_gestor` foi aplicada no Supabase (o enum ganhou
+  `gestor` no fim da lista — o schema.prisma foi reordenado igual; checksum registrado; RLS segue em todas as tabelas).
+  Conferido no ar: a rota de trocar o papel existe (pede login), Minha conta abre, a Equipe tem Negociador/Gestor e a Loja
+  não tem mais o bloco "Você".
+- Painel do admin (print dele): o quadrado "lojistas ativos" virou "unidades ativas" (e o do lado, "inativas", pra concordar;
+  com 1, singular). Depois ele pediu também o menu: "Lojistas" virou "Unidades" (o endereço continua /app/admin/lojistas).
+- E "Revendas muda para Compradores": o menu do admin (e o título da página) virou "Compradores" (endereço /app/admin/revendedores).
+  No menu lateral do computador (72 px) a palavra usa letra 10,5 px (`pn-item-longo`, nome com mais de 10 letras) pra caber.

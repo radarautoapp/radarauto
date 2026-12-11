@@ -107,15 +107,17 @@ export const NAV_ITEMS: Record<string, NavConfigItem> = {
   },
   adminStores: {
     id: "adminStores",
-    label: "Lojistas",
+    // "Unidades" no lugar de "Lojistas" (11/12/2026, pedido dele); o endereço continua /app/admin/lojistas
+    label: "Unidades",
     icon: Building2,
     icone: "loja",
     href: "/app/admin/lojistas",
   },
   adminResellers: {
     id: "adminResellers",
-    label: "Revendedores",
-    curto: "Revenda",
+    // "Compradores" no lugar de "Revendedores"/"Revenda" (11/12/2026, pedido dele); o endereço continua
+    // /app/admin/revendedores. No menu lateral do computador a palavra usa a letra menor (pn-item-longo).
+    label: "Compradores",
     icon: UserIcon,
     icone: "user",
     href: "/app/admin/revendedores",

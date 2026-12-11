@@ -2,7 +2,7 @@
  * /app/admin/dashboard — [ADMIN] Painel: a visão geral da plataforma.
  *
  * Visual: desenho aprovado "Admin · A · Torre de controle" — o radar vermelho com os carros no ar e
- * três quadrados (lojistas ativos, inativos, interessados na semana); embaixo os cartões Crescimento,
+ * três quadrados (unidades ativas, inativas, interessados na semana); embaixo os cartões Crescimento,
  * Interessados por temperatura, Lojas com mais carros, Onde estão os carros e Vendas. O cartão de Receita
  * (assinaturas) saiu em 09/12/2026: a cobrança está desligada, ninguém paga.
  * Dados: os mesmos do AdminOverview (GET /stores/admin/overview); só leitura. "Inativos" = lojas
@@ -85,11 +85,14 @@ function Heroi({ o }: { o: AdminOverview }): JSX.Element {
       <div className="ad-tiles">
         <Link href="/app/admin/lojistas?filtro=ativos" className="ad-tile">
           <span className="ad-tile-n">{num(o.storesApproved)}</span>
-          <span className="ad-tile-rot">lojistas ativos</span>
+          {/* "unidades" no lugar de "lojistas" (11/12/2026, pedido dele) */}
+          <span className="ad-tile-rot">
+            {o.storesApproved === 1 ? "unidade ativa" : "unidades ativas"}
+          </span>
         </Link>
         <Link href="/app/admin/lojistas?filtro=inativos" className="ad-tile ad-tile-destaque">
           <span className="ad-tile-n">{num(inativos)}</span>
-          <span className="ad-tile-rot">inativos</span>
+          <span className="ad-tile-rot">{inativos === 1 ? "inativa" : "inativas"}</span>
         </Link>
         <div className="ad-tile">
           <span className="ad-tile-n">{num(o.leadsNew7d)}</span>

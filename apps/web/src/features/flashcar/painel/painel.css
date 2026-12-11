@@ -77,6 +77,11 @@
   text-decoration: none;
   transition: background 0.2s;
 }
+/* nome comprido no menu de 72 px (ex.: "Compradores", 11/12/2026): letra um pouco menor pra caber */
+.fc-painel .pn-item.pn-item-longo {
+  font-size: 10.5px;
+  letter-spacing: -0.01em;
+}
 .fc-painel .pn-item:hover {
   background: var(--fc-areia);
 }

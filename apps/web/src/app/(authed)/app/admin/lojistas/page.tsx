@@ -183,7 +183,7 @@ export default function AdminStoresPage(): JSX.Element {
     <div className="ad">
       <div className="rd-cab">
         <div className="rd-cab-txt">
-          <h1 className="pn-h1">Lojistas</h1>
+          <h1 className="pn-h1">Unidades</h1>
         </div>
         <label className="rd-busca">
           <IconeDuo nome="search" tamanho={20} />

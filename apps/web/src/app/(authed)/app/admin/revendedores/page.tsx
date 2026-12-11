@@ -159,7 +159,7 @@ export default function AdminRevendedoresPage(): JSX.Element {
     <div className="ad">
       <div className="rd-cab">
         <div className="rd-cab-txt">
-          <h1 className="pn-h1">Revendedores</h1>
+          <h1 className="pn-h1">Compradores</h1>
         </div>
         <label className="rd-busca">
           <IconeDuo nome="search" tamanho={20} />
