@@ -41,11 +41,11 @@ export function Topo(): JSX.Element {
             </nav>
             <div className="fc-hero-div9" />
             <div className="fc-hero-div10">
-              <span className="lv-hide">
-                <Link className="fc-hero-ink11" href="/login">
-                  Entrar
-                </Link>
-              </span>
+              {/* o Entrar aparece também no celular (11/12/2026, pedido dele: "na landing no mobile não tem o
+                  botão entrar, precisa ter") */}
+              <Link className="fc-hero-ink11" href="/login">
+                Entrar
+              </Link>
               <Link className="fc-hero-ink12" href="/cadastro">
                 Cadastrar
               </Link>

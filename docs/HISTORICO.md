@@ -226,3 +226,21 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - "No preço sugerido damos 10% abaixo da FIPE né? Dá pra colocar 25%–30%?" — sem parecidos no ar, o Recomendado virou a faixa
   25% a 30% abaixo da FIPE (ex.: FIPE R$ 79.000 → R$ 55.300 a 59.300); o "Usar" preenche o de 25%. Com 3+ parecidos segue a
   média deles, como antes. Testes: 274.
+- Publicado com o OK dele: c1005f5 (~17h38). Antes, a migração `20261210200000_avaliacao_e_local_da_loja` foi aplicada no
+  Supabase: os 2 carros que existiam passaram de Blumenau/SC pra JOINVILLE/SC (a cidade da loja, gravada em maiúsculas);
+  checksum registrado; RLS segue em todas as tabelas. Conferido no ar: API e site no c1005f5, rotas protegidas pedem login,
+  e as marcas novas (radar baixo, Filtrar, aba Avaliação, faixa do Recomendado, Avaliação na página do carro) estão lá.
+
+## 11/12/2026 — Cartão da loja menor no celular, ordem da página do carro e Entrar na landing
+
+- "Pessoal tá reclamando que esse card preto da loja ficou muito grande, tem que ser pelo menos a metade desse tamanho no
+  mobile" (print da página do carro no celular): o cartão virou uma faixa — ~200 → ~97 px sem selos (~135 px com Verificada e
+  Entrega). No computador nada mudou.
+- "Tem que vir antes do opcionais avaliação, depois opcionais e depois observação": a página do carro ficou Ficha técnica →
+  Avaliação → Opcionais → Observações.
+- "Na landing no mobile não tem o botão Entrar, precisa ter": o Entrar estava escondido no celular; voltou, com logo e botões
+  menores no topo pra caber numa linha (72 px).
+- O ambiente de teste local foi recriado (a pasta temporária foi limpa à noite): banco novo na porta 54330, migrações, seed e
+  dois carros de teste com as fotos que sobraram em `apps/api/uploads`.
+- Ajuste no mesmo dia: "remove o Avaliação e o desde, por favor, deixa mais compacto possível" — no celular o cartão virou
+  uma linha (~63 px sem selos, ~97 px com Verificada/Entrega); Avaliação e "desde" ficam só no computador.

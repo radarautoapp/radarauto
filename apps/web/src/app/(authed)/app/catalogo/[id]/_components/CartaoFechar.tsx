@@ -10,6 +10,10 @@
  *   (seller = null): o cartão mostra o nome público da loja, o cadeado e "Desbloquear". O clique
  *   no WhatsApp registra o lead (onWhatsApp) como antes. "Carros da loja" abre a página da loja
  *   (/app/catalogo/loja/<id>, 10/12/2026).
+ * Celular (11/12/2026, "o cartão preto da loja ficou muito grande… pelo menos a metade" e "remove o
+ *   Avaliação e o desde… mais compacto possível"): uma linha com logo, nome, cidade e "Carros da loja";
+ *   os selos, se houver, numa segunda linha; os números (Avaliação, desde) só no computador
+ *   (cv-loja-info; no computador o embrulho não muda nada).
  * A11y: WhatsApp é link real (abre em nova aba); os outros são botões.
  */
 "use client";
@@ -130,7 +134,7 @@ export function CartaoFechar(props: CartaoFecharProps): JSX.Element {
           </span>
         </span>
         {s ? (
-          <>
+          <span className="cv-loja-info">
             {(s.verified || v.delivery) && (
               <span className="cv-selos">
                 {s.verified && (
@@ -169,7 +173,7 @@ export function CartaoFechar(props: CartaoFecharProps): JSX.Element {
                 <strong>{s.since > 0 ? `desde ${s.since}` : "—"}</strong>
               </span>
             </span>
-          </>
+          </span>
         ) : (
           <span className="cv-loja-tranca">
             <IconeDuo nome="cadeado" tamanho={20} tom="preto" />

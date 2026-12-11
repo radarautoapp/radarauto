@@ -441,6 +441,10 @@
   background: rgba(127, 217, 87, 0.14);
   color: #7fd957;
 }
+/* selos + números (11/12/2026): no computador o embrulho não muda nada; no celular vira a linha de etiquetas */
+.fc-painel .cv-loja-info {
+  display: contents;
+}
 .fc-painel .cv-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -914,4 +918,100 @@
   font-size: 15px;
   font-weight: 800;
   text-decoration: none;
+}
+
+/* ── Cartão da loja no celular, o mais compacto (11/12/2026, pedidos do Matheus: "pelo menos a metade
+   desse tamanho no mobile" e depois "remove o Avaliação e o desde… mais compacto possível"). Uma linha:
+   logo, nome, cidade e "Carros da loja"; só se a loja tiver selo (Verificada / Entrega disponível) vem
+   uma segunda linha com eles. Os números (Avaliação, desde) só no computador. ── */
+@media (max-width: 900px) {
+  .fc-painel .cv-fechar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "topo carros"
+      "info info";
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 22px;
+  }
+  .fc-painel .cv-loja,
+  .fc-painel .cv-g3 {
+    display: contents;
+  }
+  .fc-painel .cv-loja-topo {
+    grid-area: topo;
+    min-width: 0;
+    gap: 10px;
+  }
+  .fc-painel .cv-loja-logo {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+  .fc-painel .cv-loja-txt {
+    gap: 2px;
+  }
+  .fc-painel .cv-loja-txt strong {
+    font-size: 15px;
+  }
+  .fc-painel .cv-loja-txt span {
+    font-size: 12px;
+  }
+  .fc-painel .cv-loja-info {
+    grid-area: info;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fc-painel .cv-selos {
+    display: contents;
+  }
+  .fc-painel .cv-stats {
+    display: none;
+  }
+  /* sem selo, o cartão é uma linha só */
+  .fc-painel .cv-fechar:not(:has(.cv-selos)) {
+    grid-template-areas: "topo carros";
+  }
+  .fc-painel .cv-fechar:not(:has(.cv-selos)) .cv-loja-info {
+    display: none;
+  }
+  .fc-painel .cv-selo {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  .fc-painel .cv-stat {
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 999px;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+  }
+  .fc-painel .cv-stat span {
+    font-size: 11px;
+  }
+  .fc-painel .cv-stat strong {
+    font-size: 12px;
+    font-style: normal;
+  }
+  .fc-painel .cv-carros {
+    grid-area: carros;
+    width: auto;
+    /* área de toque da altura da linha (40 px), sem crescer o cartão */
+    min-height: 40px;
+    gap: 4px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  /* o ícone da loja sai pra caber o nome; fica a seta */
+  .fc-painel .cv-carros span svg {
+    display: none;
+  }
+  .fc-painel .cv-loja-tranca {
+    grid-column: 1 / -1;
+  }
 }

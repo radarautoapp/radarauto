@@ -370,6 +370,15 @@ export default function VehicleDetailPage() {
         </div>
       </section>
 
+      {/* os gastos que a loja anotou na Avaliação do cadastro (10/12/2026); a ordem é dele (11/12/2026):
+          Avaliação → Opcionais → Observações */}
+      {v.expensesNote && (
+        <section className="cv-bloco" aria-label="Avaliação">
+          <h2 className="pn-h2">Avaliação</h2>
+          <p className="cv-obs">{v.expensesNote}</p>
+        </section>
+      )}
+
       <div className={`cv-meio${v.optionals.length === 0 ? " so-numeros" : ""}`}>
         {v.optionals.length > 0 && (
           <section className="cv-bloco" aria-label="Opcionais">
@@ -421,14 +430,6 @@ export default function VehicleDetailPage() {
         <section className="cv-bloco" aria-label="Observações">
           <h2 className="pn-h2">Observações</h2>
           <p className="cv-obs">{v.obs}</p>
-        </section>
-      )}
-
-      {/* os gastos que a loja anotou na Avaliação do cadastro (10/12/2026) */}
-      {v.expensesNote && (
-        <section className="cv-bloco" aria-label="Avaliação">
-          <h2 className="pn-h2">Avaliação</h2>
-          <p className="cv-obs">{v.expensesNote}</p>
         </section>
       )}
 

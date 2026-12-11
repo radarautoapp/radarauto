@@ -4074,3 +4074,23 @@
     font-size: 22px;
   }
 }
+
+/* ── Topo da landing no celular: logo, Entrar e Cadastrar numa linha só (11/12/2026: o Entrar voltou pro
+   celular, pedido do Matheus). Logo e botões um pouco menores só aqui. ── */
+@container (max-width: 900px) {
+  .fc-landing .fc-hero-lv5 {
+    column-gap: 12px;
+  }
+  .fc-landing .fc-hero-img6 {
+    height: 36px;
+  }
+  .fc-landing .fc-hero-div10 {
+    gap: 8px;
+  }
+  .fc-landing .fc-hero-ink11,
+  .fc-landing .fc-hero-ink12 {
+    height: 40px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}
