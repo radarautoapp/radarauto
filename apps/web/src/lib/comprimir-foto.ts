@@ -1,25 +1,20 @@
 /**
- * comprimirFoto / comprimirFotos
+ * comprimirFoto
  *
  * Propósito: diminuir as fotos no navegador antes de mandar pra API (lado maior 1600 px, JPEG 82%).
- * Por quê: a API roda na Vercel, que aceita no máximo 4,5 MB por envio, e o carro vai com até 8
- *   fotos num envio só. Uma foto de celular (3–8 MB) vira ~200–400 KB, ainda boa pra anúncio; a
- *   API ainda passa as fotos no sharp depois.
+ * Por quê: a API roda na Vercel, que aceita no máximo 4,5 MB por envio. Uma foto de celular (3–8 MB)
+ *   vira ~200–400 KB, ainda boa pra anúncio; a API ainda passa as fotos no sharp depois. Desde
+ *   12/12/2026 as fotos do carro (até 30) sobem em lotes, uma comprimida por vez (`subirFotos` no
+ *   vehicles-api do cadastro).
  * Contexto: usado no cadastro/edição do carro (vehicles-api) e no logo da loja (stores-api).
  * Regras importantes: a ordem das fotos não muda (a edição aponta as novas por posição, "new:N").
  *   Se o navegador não conseguir abrir a imagem (ex.: HEIC no Chrome), manda o arquivo como veio.
- *   Nunca deixa a foto maior do que era. Se as fotos juntas ainda passarem do limite, comprime de
- *   novo mais forte (1280 px, 72%).
- * Performance: uma foto por vez (no celular, abrir 8 fotos de 12 MP juntas estoura a memória).
+ *   Nunca deixa a foto maior do que era.
  */
-
-/** Folga abaixo dos 4,5 MB que a Vercel aceita por envio. */
-export const LIMITE_ENVIO_BYTES = 4 * 1024 * 1024;
 
 export type OpcoesFoto = { ladoMax: number; qualidade: number };
 
 export const FOTO_NORMAL: OpcoesFoto = { ladoMax: 1600, qualidade: 0.82 };
-export const FOTO_FORTE: OpcoesFoto = { ladoMax: 1280, qualidade: 0.72 };
 export const FOTO_LOGO: OpcoesFoto = { ladoMax: 800, qualidade: 0.85 };
 
 export async function comprimirFoto(
@@ -59,20 +54,4 @@ export async function comprimirFoto(
   } catch {
     return original;
   }
-}
-
-async function umaPorVez(fotos: File[], opcoes: OpcoesFoto): Promise<File[]> {
-  const prontas: File[] = [];
-  for (const foto of fotos) {
-    prontas.push(await comprimirFoto(foto, foto.name, opcoes));
-  }
-  return prontas;
-}
-
-/** As fotos de um envio: normal; se juntas passarem do limite, de novo mais forte. */
-export async function comprimirFotos(fotos: File[]): Promise<File[]> {
-  const normais = await umaPorVez(fotos, FOTO_NORMAL);
-  const total = normais.reduce((soma, f) => soma + f.size, 0);
-  if (total <= LIMITE_ENVIO_BYTES) return normais;
-  return umaPorVez(fotos, FOTO_FORTE);
 }

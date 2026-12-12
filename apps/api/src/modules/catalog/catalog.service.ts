@@ -422,6 +422,8 @@ export class CatalogService {
         obs: true,
         // a Avaliação (os gastos do carro) aparece na página do carro (10/12/2026)
         expensesNote: true,
+        singleOwner: true,
+        dealerServiceKm: true,
         photos: true,
         storeId: true,
         store: {
@@ -558,6 +560,9 @@ export class CatalogService {
       optionals: v.optionals,
       obs: v.obs,
       expensesNote: v.expensesNote ?? null,
+      // ficha (12/12/2026)
+      singleOwner: v.singleOwner,
+      dealerServiceKm: v.dealerServiceKm ?? null,
       delivery: v.store.services.length > 0,
       // os freteiros da loja: o comprador abre o WhatsApp deles na "Entrega disponível" (10/12/2026)
       fretes: premium ? v.store.services.map((s) => ({ name: s.name, whatsapp: s.whatsapp })) : [],

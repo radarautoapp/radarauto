@@ -219,6 +219,10 @@ model Vehicle {
   expensesNote String? @db.Text
   photos     String[] @default([])
   delivery   Boolean  @default(false)
+  /// Ficha (12/12/2026): único dono (botão no cadastro, como Manual/Automático).
+  singleOwner Boolean @default(false)
+  /// Ficha (12/12/2026): "Revisado na concessionária até" — em km (vazio = não informado).
+  dealerServiceKm Int?
 
   storeId    String
   store      Store    @relation(fields: [storeId], references: [id])
@@ -257,6 +261,9 @@ model Listing {
   publishedAt   DateTime?
   expiresAt     DateTime?
   soldAt        DateTime?
+  /// Meus veículos (12/12/2026): quando o carro voltou pro topo da lista da loja — ao criar, ativar, tirar
+  /// da pausa, aprovar ou salvar uma edição com o anúncio no ar. A lista ordena por aqui.
+  bumpedAt      DateTime?
 
   leads         Lead[]
 

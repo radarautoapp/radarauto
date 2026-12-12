@@ -3,6 +3,8 @@
  *
  * Cria veículo via multipart (dados JSON + fotos).
  * Usa fetch direto (não apiFetch) porque envia FormData, não JSON.
+ * Fotos (12/12/2026, até 30 por carro): sobem antes, em lotes de até 6 / 3,5 MB pelo POST /vehicles/photos
+ *   (a API na Vercel aceita 4,5 MB por envio); o cadastro e a edição mandam só as URLs.
  */
 import type {
   ApproveVehicleRequest,
@@ -13,7 +15,7 @@ import type {
 } from "@radar/types";
 
 import { apiFetch, tokenStorage } from "@/lib/api";
-import { comprimirFotos } from "@/lib/comprimir-foto";
+import { comprimirFoto } from "@/lib/comprimir-foto";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -43,6 +45,10 @@ export interface CreateVehiclePayload {
   obs?: string;
   /** Avaliação (10/12/2026): os gastos do carro; vazio apaga na edição. */
   expensesNote?: string;
+  /** Ficha (12/12/2026): único dono. */
+  singleOwner?: boolean;
+  /** Ficha (12/12/2026): "Revisado na concessionária até", em km (null = não informado). */
+  dealerServiceKm?: number | null;
 }
 
 export interface CreateVehicleResult {
@@ -76,8 +82,66 @@ export interface VehicleEditData {
   /** Avaliação (10/12/2026): os gastos do carro (só a loja recebe). */
   expensesNote: string | null;
   delivery: boolean;
+  /** Ficha (12/12/2026). */
+  singleOwner: boolean;
+  dealerServiceKm: number | null;
   photos: string[];
   status: string;
+}
+
+/** Progresso do envio das fotos (12/12/2026): quantas já subiram, de quantas. */
+export type ProgressoFotos = (feitas: number, total: number) => void;
+
+/** Um envio: até 6 fotos e até 3,5 MB (a API na Vercel aceita 4,5 MB por envio). */
+const FOTOS_POR_ENVIO = 6;
+const BYTES_POR_ENVIO = 3.5 * 1024 * 1024;
+
+async function enviarLote(fotos: File[]): Promise<string[]> {
+  const fd = new FormData();
+  for (const foto of fotos) fd.append("photos", foto, foto.name);
+  const token = tokenStorage.get();
+  const res = await fetch(`${API_URL}/api/v1/vehicles/photos`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: fd,
+  });
+  if (!res.ok) {
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      body = { code: "UNKNOWN", message: "Falha ao enviar as fotos." };
+    }
+    throw body;
+  }
+  return ((await res.json()) as { urls: string[] }).urls;
+}
+
+/** Sobe as fotos novas em lotes (cada uma menor antes) e devolve as URLs na mesma ordem. */
+export async function subirFotos(fotos: File[], onProgresso?: ProgressoFotos): Promise<string[]> {
+  if (fotos.length === 0) return [];
+  const urls: string[] = [];
+  let lote: File[] = [];
+  let bytes = 0;
+  onProgresso?.(0, fotos.length);
+  const enviar = async (): Promise<void> => {
+    if (lote.length === 0) return;
+    urls.push(...(await enviarLote(lote)));
+    onProgresso?.(urls.length, fotos.length);
+    lote = [];
+    bytes = 0;
+  };
+  // uma foto por vez (no celular, abrir muitas fotos grandes juntas estoura a memória)
+  for (const original of fotos) {
+    const foto = await comprimirFoto(original, original.name);
+    const cheio =
+      lote.length >= FOTOS_POR_ENVIO || (lote.length > 0 && bytes + foto.size > BYTES_POR_ENVIO);
+    if (cheio) await enviar();
+    lote.push(foto);
+    bytes += foto.size;
+  }
+  await enviar();
+  return urls;
 }
 
 export const vehiclesApi = {
@@ -119,13 +183,15 @@ export const vehiclesApi = {
     payload: CreateVehiclePayload,
     photoOrder: string[],
     newPhotos: File[],
+    onProgresso?: ProgressoFotos,
   ): Promise<{ id: string; photos: string[] }> {
+    // as fotos novas sobem antes (em lotes); na ordem, cada "new:N" vira a URL da foto N
+    const novas = await subirFotos(newPhotos, onProgresso);
+    const ordem = photoOrder.map((item) =>
+      item.startsWith("new:") ? (novas[Number(item.slice(4))] ?? item) : item,
+    );
     const fd = new FormData();
-    fd.append("data", JSON.stringify({ ...payload, photoOrder }));
-    // fotos menores antes de enviar (a API na Vercel aceita até 4,5 MB por envio)
-    for (const photo of await comprimirFotos(newPhotos)) {
-      fd.append("photos", photo, photo.name);
-    }
+    fd.append("data", JSON.stringify({ ...payload, photoOrder: ordem }));
 
     const token = tokenStorage.get();
     const res = await fetch(`${API_URL}/api/v1/vehicles/${id}`, {
@@ -147,13 +213,15 @@ export const vehiclesApi = {
     return (await res.json()) as { id: string; photos: string[] };
   },
 
-  async create(payload: CreateVehiclePayload, photos: File[]): Promise<CreateVehicleResult> {
+  async create(
+    payload: CreateVehiclePayload,
+    photos: File[],
+    onProgresso?: ProgressoFotos,
+  ): Promise<CreateVehicleResult> {
+    // as fotos sobem antes (em lotes); o cadastro leva só as URLs
+    const photoUrls = await subirFotos(photos, onProgresso);
     const fd = new FormData();
-    fd.append("data", JSON.stringify(payload));
-    // fotos menores antes de enviar (a API na Vercel aceita até 4,5 MB por envio)
-    for (const photo of await comprimirFotos(photos)) {
-      fd.append("photos", photo, photo.name);
-    }
+    fd.append("data", JSON.stringify({ ...payload, photoUrls }));
 
     const token = tokenStorage.get();
     const res = await fetch(`${API_URL}/api/v1/vehicles`, {

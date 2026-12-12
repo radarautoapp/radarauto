@@ -73,6 +73,10 @@ export interface VehicleDetail {
   obs: string | null;
   /** Avaliação (10/12/2026): os gastos do carro que a loja anotou no cadastro. null = sem gastos. */
   expensesNote: string | null;
+  /** Ficha (12/12/2026): único dono. */
+  singleOwner: boolean;
+  /** Ficha (12/12/2026): "Revisado na concessionária até", em km (null = não informado). */
+  dealerServiceKm: number | null;
   delivery: boolean;
   status: string;
 

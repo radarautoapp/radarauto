@@ -4,8 +4,11 @@
  * Propósito: o passo Preço do cadastro — a caixa grande do preço, o velocímetro, a dica de quanto
  *   falta pra próxima faixa do Radar e as duas referências (Tabela FIPE e Recomendado).
  *   Dois preços (10/12/2026): o preço do cliente (o que o dono do carro pede) e o preço de venda (o
- *   que o comprador vê). O funcionário digita só o do cliente (e vê só a FIPE de referência); o dono
- *   da loja digita os dois, com o velocímetro e o Recomendado no de venda e a margem entre eles.
+ *   que o comprador vê). O funcionário digita só o do cliente; o dono da loja digita os dois, com o
+ *   velocímetro e o Recomendado no de venda e a margem entre eles.
+ *   Negociador (12/12/2026, pedido do Matheus): vê o preço sugerido de venda e a FIPE num bloco que
+ *   recolhe — recolhido (o padrão), só o sugerido e o botão "Ver FIPE"; aberto, a FIPE pra ele conferir
+ *   antes de apresentar o preço ao cliente (que pode estar olhando a tela).
  * Contexto: VehicleWizard (último passo no cadastro e na edição).
  * Regras importantes: as faixas e a conta do % são as do Radar (FAIXAS_FIPE, diffFipe, precoAteFaixa
  *   em @/lib/faixas-fipe). Sem FIPE (modelo fora da tabela) não há velocímetro nem dica: só o preço.
@@ -45,6 +48,10 @@ export interface PassoPrecoProps {
   fipeCents: number;
   recomendado: Recomendado | null;
   recCarregando: boolean;
+  /** Negociador (12/12/2026): o bloco da FIPE aberto. Fica no cadastro, que também esconde a FIPE da
+   *  prévia do card enquanto ele está fechado. */
+  verFipe: boolean;
+  onVerFipe: (aberto: boolean) => void;
 }
 
 // A próxima faixa que o preço ainda não alcançou (na ordem em que aparecem baixando o preço).
@@ -87,6 +94,15 @@ function CaixaDePreco({
   );
 }
 
+/** O valor do Recomendado: a faixa (poucos parecidos) ou o preço dos parecidos. */
+function textoDoRecomendado(recomendado: Recomendado | null, recCarregando: boolean): string {
+  if (recCarregando) return "Calculando…";
+  if (!recomendado || recomendado.priceCents <= 0) return "—";
+  return recomendado.faixa
+    ? `R$ ${brl(recomendado.faixa.minCents)} a ${brl(recomendado.faixa.maxCents)}`
+    : `R$ ${brl(recomendado.priceCents)}`;
+}
+
 export function PassoPreco({
   donoDoPreco,
   clientePrecoReais,
@@ -96,6 +112,8 @@ export function PassoPreco({
   fipeCents,
   recomendado,
   recCarregando,
+  verFipe,
+  onVerFipe,
 }: PassoPrecoProps): JSX.Element {
   const precoCents = typeof precoReais === "number" ? reaisToCents(precoReais) : 0;
   const temFipe = fipeCents > 0;
@@ -115,7 +133,7 @@ export function PassoPreco({
     </div>
   );
 
-  // Funcionário: só o preço do cliente, com a FIPE de referência (o de venda é do dono da loja).
+  // Negociador: o preço do cliente; embaixo, o preço sugerido de venda e a FIPE que recolhe (12/12/2026).
   if (!donoDoPreco) {
     return (
       <div className="cad-preco">
@@ -130,7 +148,38 @@ export function PassoPreco({
             />
           </div>
         </div>
-        <div className="cad-refs cad-refs-uma">{refFipe}</div>
+        <div className="cad-refs cad-refs-uma">
+          <div className="cad-ref cad-ref-rec cad-ref-negociador">
+            <span className="cad-ref-cab">
+              <span className="cad-ref-rot">
+                <IconeDuo nome="bolt" tamanho={16} tom="amarelo" />
+                Preço sugerido de venda
+              </span>
+              <button
+                type="button"
+                className="cad-ref-ver-fipe"
+                aria-expanded={verFipe}
+                aria-controls="cad-fipe-negociador"
+                onClick={() => onVerFipe(!verFipe)}
+              >
+                <IconeDuo nome={verFipe ? "fechar" : "eye"} tamanho={16} tom="tinta" />
+                {verFipe ? "Esconder FIPE" : "Ver FIPE"}
+              </button>
+            </span>
+            <strong className={`cad-ref-valor${recomendado?.faixa ? " cad-ref-valor-faixa" : ""}`}>
+              {textoDoRecomendado(recomendado, recCarregando)}
+            </strong>
+            {verFipe && (
+              <div id="cad-fipe-negociador" className="cad-fipe-aberta">
+                <span className="cad-ref-rot">Tabela FIPE</span>
+                <strong className="cad-ref-valor">{temFipe ? `R$ ${brl(fipeCents)}` : "—"}</strong>
+                <span className="cad-ref-pe">
+                  {temFipe ? "referência oficial" : "esse modelo não tem FIPE"}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
@@ -198,13 +247,7 @@ export function PassoPreco({
             )}
           </span>
           <strong className={`cad-ref-valor${recomendado?.faixa ? " cad-ref-valor-faixa" : ""}`}>
-            {recCarregando
-              ? "Calculando…"
-              : recomendado && recomendado.priceCents > 0
-                ? recomendado.faixa
-                  ? `R$ ${brl(recomendado.faixa.minCents)} a ${brl(recomendado.faixa.maxCents)}`
-                  : `R$ ${brl(recomendado.priceCents)}`
-                : "—"}
+            {textoDoRecomendado(recomendado, recCarregando)}
           </strong>
           {!recCarregando && recomendado && recomendado.priceCents > 0 && (
             <span className="cad-ref-pe">

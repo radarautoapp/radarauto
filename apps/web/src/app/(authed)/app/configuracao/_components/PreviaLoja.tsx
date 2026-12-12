@@ -2,10 +2,11 @@
  * PreviaLoja
  *
  * Propósito: "Como aparece no anúncio" — o pedaço da loja no cartão preto da página do carro, montado
- *   com os dados de agora (logo ou iniciais, nome, Verificada, avaliação, desde quando, cidade).
+ *   com os dados de agora (logo ou iniciais, nome, Verificada, avaliação, cidade; o ano da loja saiu em
+ *   12/12/2026, como no anúncio).
  * Contexto: coluna da direita da tela Loja (/app/configuracao), no computador; no celular fica em cima.
- * Regras importantes: espelha o CartaoFechar da página do carro (avaliação "Nova" sem nota; "desde"
- *   pelo ano de entrada). É só a prévia: o botão do WhatsApp não faz nada aqui.
+ * Regras importantes: espelha o CartaoFechar da página do carro (avaliação "Nova" sem
+ *   nota). É só a prévia: o botão do WhatsApp não faz nada aqui.
  * A11y: região com rótulo; o botão de mentira fica fora da navegação (aria-hidden).
  */
 "use client";
@@ -20,7 +21,6 @@ export function PreviaLoja({ store }: { store: PublicStore }): JSX.Element {
   const logo = logoDaLoja(store);
   const tiles: [string, string][] = [
     ["Avaliação", store.rating > 0 ? `${store.rating.toFixed(1).replace(".", ",")} ★` : "Nova"],
-    ["Na Flashcar", store.since > 0 ? `desde ${store.since}` : "—"],
     ["Cidade", store.city],
   ];
   return (

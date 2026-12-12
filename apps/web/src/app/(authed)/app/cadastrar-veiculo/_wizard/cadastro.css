@@ -905,3 +905,41 @@
   background: var(--fc-areia);
   overflow: hidden;
 }
+
+/* ── negociador (12/12/2026): o preço sugerido de venda e a FIPE que recolhe (PassoPreco) ── */
+.fc-painel .cad-ref-ver-fipe {
+  min-height: 36px;
+  padding: 0 14px 0 10px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  color: var(--fc-tinta);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 800 13px var(--fc-fonte);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fc-painel .cad-ref-ver-fipe:hover {
+  border-color: var(--fc-tinta);
+}
+.fc-painel .cad-fipe-aberta {
+  margin-top: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--fc-tinta);
+  color: var(--fc-branco);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fc-painel .cad-fipe-aberta .cad-ref-pe {
+  color: rgba(255, 255, 255, 0.7);
+}
+.fc-painel .cad-fipe-aberta .cad-ref-rot {
+  color: #c9c9ce;
+}
+.fc-painel .cad-fipe-aberta .cad-ref-valor {
+  color: var(--fc-amarelo);
+}

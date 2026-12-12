@@ -61,6 +61,9 @@ import {
 import { PassoPreco, type Recomendado } from "./PassoPreco";
 import { PreviaAnuncio } from "./PreviaAnuncio";
 
+/** Até 30 fotos por carro (era 8 até 12/12/2026; elas sobem em lotes no fim). */
+const MAX_FOTOS = 30;
+
 /** Rótulo curto (as pílulas) e a pergunta grande de cada passo. Sem subtítulo. */
 const PASSOS: Record<StepKey, { rotulo: string; pergunta: string }> = {
   photos: { rotulo: "Fotos", pergunta: "Fotos do carro" },
@@ -109,6 +112,8 @@ export interface VehicleWizardProps {
   temFrete?: boolean;
   onCancel: () => void;
   onComplete: (form: VehicleFormState, photos: (File | string)[]) => Promise<void>;
+  /** Fotos subindo no fim (12/12/2026): o botão mostra "Enviando fotos 3 de 12…". */
+  envioFotos?: { feitas: number; total: number } | null;
 }
 
 export function VehicleWizard({
@@ -117,6 +122,7 @@ export function VehicleWizard({
   temFrete = false,
   onCancel,
   onComplete,
+  envioFotos,
   initialForm,
   initialPhotoUrls,
   mode = "create",
@@ -185,6 +191,8 @@ export function VehicleWizard({
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [recLoading, setRecLoading] = useState(false);
   const [recommended, setRecommended] = useState<Recomendado | null>(null);
+  // negociador (12/12/2026): a FIPE começa recolhida; fechada, some também da prévia do card
+  const [verFipe, setVerFipe] = useState(false);
 
   // Carrega marcas (1x)
   useEffect(() => {
@@ -296,7 +304,7 @@ export function VehicleWizard({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (photoFiles.length >= 8) return;
+    if (photoFiles.length >= MAX_FOTOS) return;
     const reader = new FileReader();
     reader.addEventListener("load", () => setCropperSrc(reader.result as string));
     reader.readAsDataURL(file);
@@ -574,8 +582,13 @@ export function VehicleWizard({
       : papel === "funcionario"
         ? "Enviar pra aprovação"
         : "Publicar anúncio";
-  const rotuloOcupado =
-    mode === "edit" ? "Salvando…" : papel === "funcionario" ? "Enviando…" : "Publicando…";
+  const rotuloOcupado = envioFotos
+    ? `Enviando fotos ${envioFotos.feitas} de ${envioFotos.total}…`
+    : mode === "edit"
+      ? "Salvando…"
+      : papel === "funcionario"
+        ? "Enviando…"
+        : "Publicando…";
 
   // As pílulas dos passos rolam de lado no celular: mantém a do passo atual à vista.
   const trilhaRef = useRef<HTMLOListElement>(null);
@@ -829,6 +842,18 @@ export function VehicleWizard({
                   ))}
                 </div>
 
+                {/* Único dono (12/12/2026): um botão de ligar e desligar, no jeito do Manual/Automático */}
+                <div className="vwz-choicegrid" style={{ marginBottom: 20 }}>
+                  <button
+                    type="button"
+                    className={`vwz-choice${form.singleOwner ? " on" : ""}`}
+                    aria-pressed={form.singleOwner}
+                    onClick={() => set("singleOwner", !form.singleOwner)}
+                  >
+                    Único dono
+                  </button>
+                </div>
+
                 <label className="lbl">Cor</label>
                 <div className="vwz-colors" style={{ marginBottom: 20 }}>
                   {COLORS.map((c) => (
@@ -858,6 +883,15 @@ export function VehicleWizard({
                     <label className="lbl">Quilometragem</label>
                     <KmInput value={form.km} onChange={(v) => set("km", v)} placeholder="48.000" />
                   </div>
+                  {/* Revisado na concessionária até (12/12/2026): em km, no jeito da quilometragem */}
+                  <div>
+                    <label className="lbl">Revisado na concessionária até</label>
+                    <KmInput
+                      value={form.dealerServiceKm}
+                      onChange={(v) => set("dealerServiceKm", v)}
+                      placeholder="60.000"
+                    />
+                  </div>
                   <div>
                     <label className="lbl">Final da placa (opcional)</label>
                     <input
@@ -877,6 +911,8 @@ export function VehicleWizard({
             {wizard.currentStep === "price" && (
               <PassoPreco
                 donoDoPreco={donoDoPreco}
+                verFipe={verFipe}
+                onVerFipe={setVerFipe}
                 clientePrecoReais={form.clientPriceReais ?? ""}
                 onClientePreco={(v) => set("clientPriceReais", v)}
                 precoReais={form.priceReais}
@@ -1003,7 +1039,7 @@ export function VehicleWizard({
                     </div>
                   ))}
 
-                  {photoFiles.length < 8 && (
+                  {photoFiles.length < MAX_FOTOS && (
                     <button
                       type="button"
                       className="vwz-photo-add"
@@ -1011,7 +1047,9 @@ export function VehicleWizard({
                     >
                       <IconeDuo nome="camera" tamanho={28} />
                       <span>{photoFiles.length === 0 ? "Adicionar fotos" : "Adicionar"}</span>
-                      <span className="cad-fotos-conta">{photoFiles.length} de 8</span>
+                      <span className="cad-fotos-conta">
+                        {photoFiles.length} de {MAX_FOTOS}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -1044,7 +1082,7 @@ export function VehicleWizard({
             cidade={form.city}
             uf={form.state}
             precoCents={priceCents}
-            fipeCents={form.fipeCents}
+            fipeCents={donoDoPreco || verFipe ? form.fipeCents : 0}
             entrega={temFrete}
           />
         </aside>

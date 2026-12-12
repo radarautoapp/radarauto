@@ -35,7 +35,7 @@ import { SafeUser } from "../auth/auth.service";
 
 import { computeRankingScore } from "../../common/ranking";
 import { listingExpiresAt } from "../../common/listing-ttl";
-import { mandaComoDono } from "../../common/papeis-da-loja";
+import { ehDaLoja, mandaComoDono } from "../../common/papeis-da-loja";
 import { filtroDosCarrosQueVe, garantirQuePodeMexer } from "../../common/quem-mexe-no-carro";
 
 import { PrismaService } from "../../prisma/prisma.service";
@@ -45,7 +45,10 @@ import { CreateVehicleDto } from "./dto/create-vehicle.dto";
 import { UpdateVehicleDto } from "./dto/update-vehicle.dto";
 
 const VEHICLES_BUCKET = "vehicles";
-const MAX_PHOTOS = 8;
+/** Até 30 fotos por carro (era 8 até 12/12/2026). */
+const MAX_PHOTOS = 30;
+/** Fotos por envio no POST /vehicles/photos: cada envio cabe nos 4,5 MB da Vercel. */
+const FOTOS_POR_ENVIO = 6;
 const PHOTO_WIDTH = 1280;
 const PHOTO_HEIGHT = 960; // 4:3
 
@@ -161,25 +164,31 @@ export class VehiclesService {
     const local = await this.localDaLoja(user.storeId);
     const precos = this.precosDoCadastro(user, dto);
 
-    if (!photos || photos.length === 0) {
+    // as fotos que já subiram pelo POST /vehicles/photos (até 30, em lotes; 12/12/2026) vêm primeiro, na ordem
+    // do anúncio; arquivos neste mesmo envio (o jeito antigo) entram depois
+    const jaEnviadas = dto.photoUrls ?? [];
+    for (const url of jaEnviadas) this.garantirFotoDaLoja(url, user.storeId!);
+    const arquivos = photos ?? [];
+    const totalDeFotos = jaEnviadas.length + arquivos.length;
+    if (totalDeFotos === 0) {
       throw new BadRequestException({
         code: "PHOTOS_REQUIRED",
         message: "Adicione pelo menos uma foto do veículo.",
       });
     }
-    if (photos.length > MAX_PHOTOS) {
+    if (totalDeFotos > MAX_PHOTOS) {
       throw new BadRequestException({
         code: "TOO_MANY_PHOTOS",
         message: `Máximo de ${MAX_PHOTOS} fotos por veículo.`,
       });
     }
 
-    // 1. Processa + sobe as fotos (na ordem recebida)
+    // 1. Processa + sobe os arquivos que vieram neste envio (na ordem recebida)
     const vehicleId = randomUUID();
-    const photoUrls: string[] = [];
+    const photoUrls: string[] = [...jaEnviadas];
 
-    for (let i = 0; i < photos.length; i++) {
-      const processed = await this.processPhoto(photos[i]!.buffer);
+    for (let i = 0; i < arquivos.length; i++) {
+      const processed = await this.processPhoto(arquivos[i]!.buffer);
       const key = `${user.storeId}/${vehicleId}/${i}-${Date.now()}.webp`;
       const { url } = await this.storage.upload({
         key,
@@ -223,6 +232,8 @@ export class VehiclesService {
           expensesNote: dto.expensesNote?.trim() || null,
           photos: photoUrls,
           delivery: dto.delivery ?? false,
+          singleOwner: dto.singleOwner ?? false,
+          dealerServiceKm: dto.dealerServiceKm ?? null,
           storeId: user.storeId!,
         },
       });
@@ -246,6 +257,8 @@ export class VehiclesService {
           status: listingStatus,
           rankingScore,
           createdById: user.id,
+          // carro novo entra no topo de Meus veículos (12/12/2026)
+          bumpedAt: now,
           ...(isStaff
             ? {
                 approvedById: user.id,
@@ -302,7 +315,8 @@ export class VehiclesService {
           },
         },
       },
-      orderBy: { createdAt: "desc" },
+      // quem voltou pro topo por último primeiro: criar, ativar, tirar da pausa, aprovar ou salvar no ar (12/12/2026)
+      orderBy: [{ listing: { bumpedAt: { sort: "desc", nulls: "last" } } }, { createdAt: "desc" }],
     });
 
     return vehicles.map((v) => {
@@ -403,6 +417,7 @@ export class VehiclesService {
         publishedAt,
         expiresAt: listingExpiresAt(now),
         rankingScore,
+        bumpedAt: now,
       },
       select: { status: true },
     });
@@ -458,6 +473,8 @@ export class VehiclesService {
       obs: v.obs,
       expensesNote: v.expensesNote ?? null,
       delivery: v.delivery,
+      singleOwner: v.singleOwner,
+      dealerServiceKm: v.dealerServiceKm ?? null,
       photos: v.photos,
       status: v.listing?.status ?? "DRAFT",
     };
@@ -519,8 +536,8 @@ export class VehiclesService {
         }
         finalPhotos.push(url);
       } else {
-        // URL existente: só aceita se realmente pertencia ao veículo.
-        if (!currentUrls.has(item)) {
+        // URL: a que o carro já tinha, ou uma que acabou de subir pelo POST /vehicles/photos (da própria loja).
+        if (!currentUrls.has(item) && !this.fotoDaLoja(item, existing.storeId)) {
           throw new BadRequestException({
             code: "INVALID_PHOTO_REF",
             message: "Referência de foto inválida.",
@@ -573,6 +590,10 @@ export class VehiclesService {
           dto.expensesNote === undefined ? existing.expensesNote : dto.expensesNote.trim() || null,
         photos: finalPhotos,
         delivery: dto.delivery ?? false,
+        // sem o campo (site antigo), fica o que estava
+        singleOwner: dto.singleOwner ?? existing.singleOwner,
+        dealerServiceKm:
+          dto.dealerServiceKm === undefined ? existing.dealerServiceKm : dto.dealerServiceKm,
       },
     });
 
@@ -592,7 +613,8 @@ export class VehiclesService {
       });
       await this.prisma.listing.update({
         where: { id: existing.listing.id },
-        data: { rankingScore },
+        // salvou com o anúncio no ar: volta pro topo de Meus veículos (12/12/2026)
+        data: { rankingScore, ...(existing.listing.status === "ACTIVE" ? { bumpedAt: now } : {}) },
       });
     }
 
@@ -672,7 +694,9 @@ export class VehiclesService {
       data: {
         status: next.status,
         soldAt: next.soldAt,
-        ...(becomesActive ? { expiresAt: listingExpiresAt(now), publishedAt: now } : {}),
+        ...(becomesActive
+          ? { expiresAt: listingExpiresAt(now), publishedAt: now, bumpedAt: now }
+          : {}),
       },
       select: { status: true },
     });
@@ -716,6 +740,63 @@ export class VehiclesService {
 
     this.logger.log({ msg: "vehicle.removed", vehicleId, by: user.id });
     return { deleted: true };
+  }
+
+  /**
+   * Sobe fotos de carro antes do cadastro/edição (12/12/2026: até 30 fotos, em lotes de até 6, pra cada envio
+   * caber nos 4,5 MB da Vercel). Devolve as URLs na mesma ordem; o cadastro/edição manda só essas URLs.
+   * Só quem é da loja; as fotos vão pra pasta da loja (o cadastro confere isso de novo).
+   */
+  async uploadPhotos(user: SafeUser, photos: UploadedPhoto[]): Promise<{ urls: string[] }> {
+    if (!user.storeId || !ehDaLoja(user.role)) {
+      throw new ForbiddenException({
+        code: "NO_STORE",
+        message: "Você não tem uma loja associada.",
+      });
+    }
+    if (!photos || photos.length === 0) {
+      throw new BadRequestException({
+        code: "PHOTOS_REQUIRED",
+        message: "Adicione pelo menos uma foto do veículo.",
+      });
+    }
+    if (photos.length > FOTOS_POR_ENVIO) {
+      throw new BadRequestException({
+        code: "TOO_MANY_PHOTOS",
+        message: `Envie até ${FOTOS_POR_ENVIO} fotos por vez.`,
+      });
+    }
+    const urls: string[] = [];
+    for (const foto of photos) {
+      const processed = await this.processPhoto(foto.buffer);
+      const { url } = await this.storage.upload({
+        key: `${user.storeId}/novas/${randomUUID()}.webp`,
+        buffer: processed,
+        contentType: "image/webp",
+        bucket: VEHICLES_BUCKET,
+      });
+      urls.push(url);
+    }
+    this.logger.log({ msg: "vehicle.photos_uploaded", count: urls.length, by: user.id });
+    return { urls };
+  }
+
+  /** A URL é uma foto do armazenamento de carros desta loja (do nosso storage, na pasta da loja). */
+  private fotoDaLoja(url: string, storeId: string): boolean {
+    return (
+      !!this.storage.extractKey(url) &&
+      url.includes(`/${VEHICLES_BUCKET}/${storeId}/`) &&
+      !url.includes("..")
+    );
+  }
+
+  private garantirFotoDaLoja(url: string, storeId: string): void {
+    if (!this.fotoDaLoja(url, storeId)) {
+      throw new BadRequestException({
+        code: "INVALID_PHOTO_REF",
+        message: "Referência de foto inválida.",
+      });
+    }
   }
 
   /** Normaliza foto: 4:3, cover, otimizada em webp. */

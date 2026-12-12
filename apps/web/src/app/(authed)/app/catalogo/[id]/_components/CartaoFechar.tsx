@@ -2,8 +2,7 @@
  * CartaoFechar
  *
  * Propósito: o cartão preto ao lado da foto na página do carro ("Página do carro · A + C
- *   refinado"), em 3 partes: preço + FIPE + economia + WhatsApp · a loja (selos, avaliação, desde
- *   quando) · "Carros da loja".
+ *   refinado"), em 3 partes: preço + FIPE + economia + WhatsApp · a loja (selos, avaliação) · "Carros da loja".
  * Contexto: /app/catalogo/[id]. No celular a primeira parte some (a barra fixa embaixo faz esse
  *   papel) e o cartão mostra só a loja.
  * Regras importantes: o contato é do plano premium — sem ele o backend nem manda o vendedor
@@ -12,7 +11,8 @@
  *   (/app/catalogo/loja/<id>, 10/12/2026).
  * Celular (11/12/2026, "o cartão preto da loja ficou muito grande… pelo menos a metade" e "remove o
  *   Avaliação e o desde… mais compacto possível"): uma linha com logo, nome, cidade e "Carros da loja";
- *   os selos, se houver, numa segunda linha; os números (Avaliação, desde) só no computador
+ *   os selos, se houver, numa segunda linha; a Avaliação só no computador. O ano da loja ("Na Flashcar
+ *   desde") saiu de vez em 12/12/2026: o comprador vê só a cidade
  *   (cv-loja-info; no computador o embrulho não muda nada).
  * A11y: WhatsApp é link real (abre em nova aba); os outros são botões.
  */
@@ -167,10 +167,6 @@ export function CartaoFechar(props: CartaoFecharProps): JSX.Element {
                 <strong>
                   {s.rating > 0 ? `${s.rating.toFixed(1).replace(".", ",")} ★` : "Nova"}
                 </strong>
-              </span>
-              <span className="cv-stat">
-                <span>Na Flashcar</span>
-                <strong>{s.since > 0 ? `desde ${s.since}` : "—"}</strong>
               </span>
             </span>
           </span>

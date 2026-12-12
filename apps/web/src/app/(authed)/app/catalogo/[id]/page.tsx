@@ -258,6 +258,17 @@ export default function VehicleDetailPage() {
     { icone: "car", rotulo: "Categoria", valor: v.category },
     { icone: "pin", rotulo: "Local", valor: `${v.city} (${v.state})` },
     { icone: "tag", rotulo: "Final da placa", valor: v.plate || "—" },
+    // ficha (12/12/2026): só aparecem quando a loja marcou / preencheu
+    ...(v.singleOwner ? [{ icone: "user" as const, rotulo: "Único dono", valor: "Sim" }] : []),
+    ...(v.dealerServiceKm != null
+      ? [
+          {
+            icone: "shield" as const,
+            rotulo: "Revisado na concessionária até",
+            valor: `${num(v.dealerServiceKm)} km`,
+          },
+        ]
+      : []),
   ];
   // carro sem categoria (o cadastro não pergunta mais desde 10/12/2026): o campo some, em vez de "—"
   const ficha = fichaToda.filter((f) => f.rotulo !== "Categoria" || !!f.valor);

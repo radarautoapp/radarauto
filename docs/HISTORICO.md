@@ -316,3 +316,25 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - No ar: 439bc19. Conferido: a API nova respondeu em ~50 s (`/auth/unidades` e o aceite do convite existem e pedem login) e
   o site novo em ~3 min. Depois do deploy, o passo de segurança do banco (de novo só o INSERT dos vínculos) não achou ninguém
   sem vínculo: 2 vínculos para 2 pessoas de loja.
+
+## 12/12/2026 — 5 ajustes do app + WhatsApp do negociador
+
+- Lista que ele colou ("Ajustes no aplicativo da Flash Car"):
+  1. FIPE recolhível na tela de preço do negociador: recolhida, só o preço sugerido de venda e o botão. Começa recolhida, e
+     fechada ela também some da prévia do card (que mostrava a FIPE). O negociador passou a ver o preço sugerido (antes só
+     o dono via).
+  2. Até 30 fotos (era 8). Pra caber no limite de 4,5 MB da Vercel, as fotos passaram a subir antes, em lotes de 6, e o
+     cadastro manda só os endereços. Conferido na prévia: 9 fotos novas = 2 lotes, ordem e capa certas.
+  3. O comprador vê só a cidade da loja: saiu o "Na Flashcar desde" da página do carro, de Carros da loja e da prévia da
+     tela Loja.
+  4. Ficha com "Único dono" (botão como Manual/Automático) e "Revisado na concessionária até" (km, como a quilometragem).
+     Ficam só no cadastro, como o resto da ficha (a edição não tem a Ficha desde 10/12).
+  5. Carro ativado volta pro topo de Meus veículos (ativar, tirar da pausa, aprovar, salvar edição no ar). Conferido: o
+     Cruze reativado passou pro primeiro lugar. O Radar do comprador não mudou.
+- No meio, ele pediu: "compartilhar o carro no WhatsApp pro negociador logo quando ele cria o carro no card, mas sem o link
+  se ainda não foi aprovado pelo gestor". Feito: o botão aparece pro negociador (aguardando: sem link e sem preço; no ar:
+  com o link e sem preço, porque ele não vê o preço de venda).
+- O banco local de teste tinha sumido (pasta temporária); recriado. O seed passou a criar os vínculos de unidade.
+- Testes: 310.
+
+- Publicado em 12/12: a migração `20261212120000_ficha_fotos_e_topo` foi aplicada no Supabase antes do push (2 anúncios ganharam a ordem; 0 tabelas sem RLS).

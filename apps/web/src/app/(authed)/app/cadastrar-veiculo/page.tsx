@@ -55,6 +55,9 @@ function buildPayload(form: VehicleFormState, donoDoPreco: boolean): CreateVehic
     optionals: form.optionals,
     obs: form.obs || undefined,
     expensesNote: form.expensesNote.trim(),
+    // ficha (12/12/2026)
+    singleOwner: form.singleOwner,
+    dealerServiceKm: typeof form.dealerServiceKm === "number" ? form.dealerServiceKm : null,
   };
 }
 
@@ -83,6 +86,8 @@ function editDataToForm(v: VehicleEditData): VehicleFormState {
     delivery: v.delivery,
     obs: v.obs ?? "",
     expensesNote: v.expensesNote ?? "",
+    singleOwner: v.singleOwner ?? false,
+    dealerServiceKm: v.dealerServiceKm ?? "",
     photos: v.photos,
   };
 }
@@ -105,6 +110,8 @@ export default function CadastrarVeiculoPage(): JSX.Element {
       .catch(() => setTemFrete(false));
   }, []);
   const [storeState, setStoreState] = useState<string>();
+  // fotos subindo (12/12/2026): quantas já foram, de quantas
+  const [envioFotos, setEnvioFotos] = useState<{ feitas: number; total: number } | null>(null);
 
   // Modo edição: carrega o veículo.
   const [editForm, setEditForm] = useState<VehicleFormState | null>(null);
@@ -169,10 +176,16 @@ export default function CadastrarVeiculoPage(): JSX.Element {
       }
     }
 
-    if (editId) {
-      await vehiclesApi.update(editId, payload, photoOrder, newPhotos);
-    } else {
-      await vehiclesApi.create(payload, newPhotos);
+    // as fotos sobem antes, em lotes (até 30; 12/12/2026): o botão mostra quantas já foram
+    const progresso = (feitas: number, total: number): void => setEnvioFotos({ feitas, total });
+    try {
+      if (editId) {
+        await vehiclesApi.update(editId, payload, photoOrder, newPhotos, progresso);
+      } else {
+        await vehiclesApi.create(payload, newPhotos, progresso);
+      }
+    } finally {
+      setEnvioFotos(null);
     }
 
     router.push("/app/meus-veiculos");
@@ -215,6 +228,7 @@ export default function CadastrarVeiculoPage(): JSX.Element {
       initialPhotoUrls={editId ? editPhotos : undefined}
       onCancel={() => router.push("/app/meus-veiculos")}
       onComplete={handleComplete}
+      envioFotos={envioFotos}
     />
   );
 }

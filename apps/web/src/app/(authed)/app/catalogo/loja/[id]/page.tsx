@@ -2,7 +2,7 @@
  * Carros da loja (/app/catalogo/loja/[id])
  *
  * Propósito: a loja como o comprador vê (10/12/2026, desenho escolhido "Carros da loja · A · Faixa
- *   preta"): um cartão preto deitado no topo — logo, nome, cidade, selos, avaliação, desde quando,
+ *   preta"): um cartão preto deitado no topo — logo, nome, cidade, selos, avaliação,
  *   quantos carros no ar e o WhatsApp da loja — e, embaixo, os carros dela no card do Radar, com a
  *   mesma ordem (e lista/grade) do Radar.
  * Contexto: aberta pelo "Carros da loja" da página do carro. Só pro comprador: loja não compra
@@ -193,12 +193,7 @@ export default function CarrosDaLojaPage(): JSX.Element {
                   {loja.rating > 0 ? `${loja.rating.toFixed(1).replace(".", ",")} ★` : "Nova"}
                 </span>
               </span>
-              <span className="cl-tile">
-                <span className="cl-tile-rot">Na Flashcar</span>
-                <span className="cl-tile-valor">
-                  {loja.since > 0 ? `desde ${loja.since}` : "—"}
-                </span>
-              </span>
+              {/* o ano da loja ("Na Flashcar desde") saiu em 12/12/2026: o comprador vê só a cidade */}
               <span className="cl-tile">
                 <span className="cl-tile-rot">No ar</span>
                 <span className="cl-tile-valor">

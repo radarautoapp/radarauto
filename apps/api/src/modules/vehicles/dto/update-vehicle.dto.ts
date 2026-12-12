@@ -14,6 +14,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -115,6 +116,20 @@ export class UpdateVehicleDto {
   @IsOptional()
   @IsBoolean()
   delivery?: boolean;
+
+  /** Ficha (12/12/2026): único dono. */
+  @Type(() => Boolean)
+  @IsOptional()
+  @IsBoolean()
+  singleOwner?: boolean;
+
+  /** Ficha (12/12/2026): "Revisado na concessionária até", em km. Vazio (null) = não informado. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(2000000)
+  dealerServiceKm?: number | null;
 
   /** Ordem final das fotos: URL existente (manter) ou "new:N" (arquivo novo). */
   @IsArray()

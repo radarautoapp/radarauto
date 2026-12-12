@@ -113,6 +113,16 @@ async function main(): Promise<void> {
   });
   console.log(`  Funcionario ok: ${funcionario.email}`);
 
+  // vínculos de unidade (11/12/2026): a Equipe e o seletor de unidades leem daqui
+  for (const pessoa of [lojista, funcionario]) {
+    await prisma.storeMember.upsert({
+      where: { userId_storeId: { userId: pessoa.id, storeId: store.id } },
+      update: { role: pessoa.role, status: "ACTIVE", deletedAt: null },
+      create: { userId: pessoa.id, storeId: store.id, role: pessoa.role, status: "ACTIVE" },
+    });
+  }
+  console.log("  Vínculos da loja ok");
+
   const revendedor = await prisma.user.upsert({
     where: { email: "revendedor@radarauto.test" },
     update: {

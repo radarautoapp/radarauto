@@ -37,6 +37,10 @@ export interface VehicleFormState {
   // Step 8
   optionals: string[];
   delivery: boolean;
+  /** Ficha (12/12/2026): único dono (botão, como Manual/Automático). */
+  singleOwner: boolean;
+  /** Ficha (12/12/2026): "Revisado na concessionária até", em km (vazio = não informado). */
+  dealerServiceKm: number | "";
   // Step 9
   photos: string[]; // URLs (4.1c implementa upload)
   obs: string;
@@ -69,6 +73,8 @@ export const BLANK_VEHICLE_FORM: VehicleFormState = {
   clientPriceReais: "",
   optionals: [],
   delivery: true,
+  singleOwner: false,
+  dealerServiceKm: "",
   photos: [],
   obs: "",
   expensesNote: "",

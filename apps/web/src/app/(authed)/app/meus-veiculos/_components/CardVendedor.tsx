@@ -4,7 +4,8 @@
  * Propósito: o card A do design system virado pro vendedor — a foto é o card, com a etiqueta da
  *   FIPE e a situação do anúncio no lugar do coração; a ficha branca traz nome, ano/km, preço, os
  *   números (visualizações e favoritos) e as ações: o WhatsApp (manda o anúncio direto pros
- *   contatos ou grupos quando está no ar), editar, pausar/reativar, vender/reverter e excluir.
+ *   contatos ou grupos: no ar com o link; aguardando aprovação, sem o link), editar,
+ *   pausar/reativar, vender/reverter e excluir.
  *   Vender e excluir ficam à mostra quando cabem na linha; só quando falta espaço (celular) eles
  *   vão pro "⋯" (pedido de 09/12/2026: "o ⋯ só faz sentido se não tiver espaço no card").
  * Contexto: grade de /app/meus-veiculos. Desenho aprovado: "Meus veículos · A · Vitrine da loja".
@@ -14,7 +15,10 @@
  *   partir de ativo/pausado e reverter quando vendido. O backend valida tudo de novo.
  *   Dois preços (10/12/2026): o dono vê o de venda (o que o comprador vê) e, quando é diferente, o do
  *   cliente embaixo; o funcionário só recebe o do cliente (a API não manda o de venda pra ele). Carro
- *   aguardando ainda não tem preço de venda: mostra o do cliente. O WhatsApp é só do dono.
+ *   aguardando ainda não tem preço de venda: mostra o do cliente.
+ *   WhatsApp (12/12/2026): também pro negociador, logo que ele cadastra. Aguardando aprovação vai sem
+ *   o link; a mensagem só leva o preço de venda quando quem envia vê esse preço e o carro está no ar
+ *   (o do cliente nunca vai).
  *   O dono abre o anúncio "como o comprador vê" pela foto ou pelo nome (abreAnuncio).
  * A11y: cada botão diz o nome do carro; o "⋯" tem aria-expanded e fecha com Esc ou clique fora.
  *   O "⋯" abre de baixo no celular e numa janela no meio da tela no computador (FolhaOuBalao).
@@ -207,7 +211,7 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
                 </span>
               </span>
               <span className="mv-acoes">
-                {ativo && v.price !== null && (
+                {(ativo || v.status === "PENDING") && (
                   <BotaoWhatsApp carro={v} loja={props.loja} nome={nome} />
                 )}
                 <button
@@ -312,8 +316,8 @@ function useCabeNoRodape(
 /**
  * Manda o anúncio direto no WhatsApp: abre o WhatsApp com a mensagem pronta (no celular, o
  * aplicativo; no computador, o WhatsApp Web ou o do computador) e lá o lojista escolhe os contatos
- * ou grupos. É link de verdade (abre em nova aba). Só pra carro no ar (o link público /v/<id> só
- * abre anúncio na vitrine).
+ * ou grupos. É link de verdade (abre em nova aba). No ar, a mensagem leva o link público (/v/<id>);
+ * aguardando aprovação, vai sem o link (a página só abre carro na vitrine) e sem preço (12/12/2026).
  */
 function BotaoWhatsApp({
   carro,
@@ -324,14 +328,20 @@ function BotaoWhatsApp({
   loja?: string | null;
   nome: string;
 }): JSX.Element {
+  const noAr = carro.status === "ACTIVE";
   return (
     <a
       className="mv-redondo mv-whats"
-      href={linkDoWhatsApp({ ...carro, price: carro.price ?? 0 }, loja)}
+      href={linkDoWhatsApp(
+        // aguardando: ainda não há preço de venda (o "price" do aguardando não é o de venda)
+        { ...carro, price: noAr ? carro.price : null },
+        loja,
+        { comLink: noAr },
+      )}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Enviar ${nome} no WhatsApp`}
-      title="Enviar no WhatsApp"
+      title={noAr ? "Enviar no WhatsApp" : "Enviar no WhatsApp (sem o link até a aprovação)"}
     >
       <IconeWhatsApp />
     </a>

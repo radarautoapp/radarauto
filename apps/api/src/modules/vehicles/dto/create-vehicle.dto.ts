@@ -7,12 +7,14 @@
  */
 import { Type } from "class-transformer";
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsInt,
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -115,4 +117,28 @@ export class CreateVehicleDto {
   @IsOptional()
   @IsBoolean()
   delivery?: boolean;
+
+  /** Ficha (12/12/2026): único dono. */
+  @Type(() => Boolean)
+  @IsOptional()
+  @IsBoolean()
+  singleOwner?: boolean;
+
+  /** Ficha (12/12/2026): "Revisado na concessionária até", em km. Vazio (null) = não informado. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(2000000)
+  dealerServiceKm?: number | null;
+
+  /**
+   * Fotos já enviadas por POST /vehicles/photos (12/12/2026: até 30, em lotes, pra caber no limite da Vercel),
+   * na ordem do anúncio. Só valem as do armazenamento de carros da própria loja.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  photoUrls?: string[];
 }

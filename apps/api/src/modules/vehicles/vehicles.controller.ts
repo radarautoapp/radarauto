@@ -3,7 +3,9 @@
  *
  * POST /vehicles — cria veículo (multipart/form-data):
  *   - campo "data": JSON com os dados do veículo (CreateVehicleDto)
- *   - campos "photos": até 8 arquivos de imagem
+ *   - campos "photos": arquivos de imagem (o site antigo); desde 12/12/2026 o site sobe as fotos antes
+ *     por POST /vehicles/photos (até 6 por vez) e manda só as URLs em data.photoUrls — até 30 por carro
+ * POST /vehicles/photos — sobe até 6 fotos e devolve as URLs (cada envio cabe nos 4,5 MB da Vercel)
  *
  * Autenticado. Aprovação por role no service.
  */
@@ -34,7 +36,9 @@ import { UpdateVehicleDto } from "./dto/update-vehicle.dto";
 import { ApproveVehicleDto } from "./dto/approve-vehicle.dto";
 import { VehiclesService } from "./vehicles.service";
 
-const MAX_PHOTOS = 8;
+const MAX_PHOTOS = 30;
+/** Fotos por envio no POST /vehicles/photos (mesmo número do service). */
+const FOTOS_POR_ENVIO = 6;
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024; // 8MB por foto
 
 interface MulterFile {
@@ -96,6 +100,18 @@ export class VehiclesController {
   @Delete(":id")
   async remove(@CurrentUser() user: SafeUser, @Param("id") id: string) {
     return this.vehicles.remove(user, id);
+  }
+
+  /** Sobe fotos antes do cadastro/edição (até 6 por vez) e devolve as URLs na mesma ordem. */
+  @Post("photos")
+  @UseInterceptors(
+    FilesInterceptor("photos", FOTOS_POR_ENVIO, {
+      limits: { fileSize: MAX_PHOTO_BYTES },
+    }),
+  )
+  async uploadPhotos(@CurrentUser() user: SafeUser, @UploadedFiles() photos: MulterFile[]) {
+    garantirFotosAceitas(photos);
+    return this.vehicles.uploadPhotos(user, photos ?? []);
   }
 
   @Post()
