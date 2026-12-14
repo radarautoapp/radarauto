@@ -382,3 +382,7 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   já entra; sem entregar quem tem conta; a troca derruba as outras sessões. Testado na prévia com o dono de teste.
 - No meio, vendo a prévia: "não estamos mais em modo desenvolvimento, pode remover esse negócio" — saiu o quadro
   "Modo desenvolvimento / Mostrar código" dos passos de código (só aparecia fora de produção). Testes: 320.
+- "Negociador e gestor já podem estar em várias lojas?" Gestor sim; negociador não (regra de 11/12). Ele: "negociador tem
+  que também". Liberado: o convite de quem já é da equipe de outra unidade aceita negociador ou gestor, e virar negociador
+  não exige estar numa unidade só. O menu de trocar de loja já servia. Conferido na prévia com uma segunda loja de
+  teste. Testes: 320.

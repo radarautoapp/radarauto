@@ -198,12 +198,13 @@ describe("EmployeesService — a equipe da unidade (11/12/2026)", () => {
     expect(email.send.mock.calls[0]?.[0].text).toContain("Você já tem conta");
   });
 
-  it("com conta: como negociador não; negociador de outra unidade não; quem já está aqui não", async () => {
-    const { service } = servico({
+  it("com conta (14/12/2026): negociador e gestor de outra unidade entram como negociador ou gestor; quem já está aqui e admin não", async () => {
+    const { tx, service } = servico({
       pessoas: [
         pessoa("u-ana", "gestor", { storeId: "loja-2" }),
         pessoa("u-beto", "funcionario", { storeId: "loja-2" }),
         pessoa("u-func", "funcionario"),
+        pessoa("u-adm", "admin", { storeId: null }),
       ],
       vinculos: [
         vinculo("u-ana", "loja-2", "gestor"),
@@ -211,13 +212,22 @@ describe("EmployeesService — a equipe da unidade (11/12/2026)", () => {
         vinculo("u-func", "loja-1", "funcionario"),
       ],
     });
-    expect(await codigo(service.invite(dono, "u-ana@x.com", "funcionario"))).toBe(
-      "ACCOUNT_ONLY_AS_MANAGER",
-    );
-    expect(await codigo(service.invite(dono, "u-beto@x.com", "gestor"))).toBe(
+    await service.invite(dono, "u-beto@x.com", "funcionario");
+    expect(tx.storeMember.create.mock.calls[0]?.[0].data).toMatchObject({
+      userId: "u-beto",
+      storeId: "loja-1",
+      role: "funcionario",
+      status: "PENDING",
+    });
+    await service.invite(dono, "u-ana@x.com", "funcionario");
+    expect(tx.storeMember.create.mock.calls[1]?.[0].data).toMatchObject({
+      userId: "u-ana",
+      role: "funcionario",
+    });
+    expect(await codigo(service.invite(dono, "u-func@x.com", "gestor"))).toBe("ALREADY_IN_TEAM");
+    expect(await codigo(service.invite(dono, "u-adm@x.com", "funcionario"))).toBe(
       "EMAIL_ALREADY_EXISTS",
     );
-    expect(await codigo(service.invite(dono, "u-func@x.com", "gestor"))).toBe("ALREADY_IN_TEAM");
   });
 
   it("o gestor remove negociador (última unidade: a conta sai); gestor não; o dono não sai por aqui", async () => {
@@ -245,7 +255,7 @@ describe("EmployeesService — a equipe da unidade (11/12/2026)", () => {
     expect(JSON.stringify(tx.user.update.mock.calls)).not.toContain("radar.archive");
   });
 
-  it("trocar o papel: o dono promove; o gestor não; quem tem outra unidade não vira negociador", async () => {
+  it("trocar o papel: o dono promove; o gestor não; quem tem outra unidade também vira negociador (14/12/2026)", async () => {
     const { tx, service } = servico({
       pessoas: [pessoa("u-func", "funcionario"), pessoa("u-ana", "gestor")],
       vinculos: [
@@ -262,9 +272,8 @@ describe("EmployeesService — a equipe da unidade (11/12/2026)", () => {
     expect(await codigo(service.changeRole(gestor, "u-func", "gestor"))).toBe(
       "ONLY_OWNER_MANAGES_MANAGERS",
     );
-    expect(await codigo(service.changeRole(dono, "u-ana", "funcionario"))).toBe(
-      "NEGOTIATOR_ONE_UNIT",
-    );
+    const rebaixada = await service.changeRole(dono, "u-ana", "funcionario");
+    expect(rebaixada.role).toBe("funcionario");
   });
 
   it("o e-mail do convite diz o papel (gestor / negociador)", async () => {
@@ -379,14 +388,15 @@ describe("EmployeesService — comprador vira da equipe (14/12/2026)", () => {
     });
   });
 
-  it("convite de quem não é comprador continua igual (gestor de outra unidade não vira negociador)", async () => {
-    const { service } = servico({
-      pessoas: [pessoa("u-ana", "gestor", { storeId: "loja-2" })],
-      vinculos: [vinculo("u-ana", "loja-2", "gestor")],
+  it("o e-mail de quem já é da equipe de outra unidade não leva o aviso de comprador", async () => {
+    const { email, service } = servico({
+      pessoas: [pessoa("u-beto", "funcionario", { storeId: "loja-2" })],
+      vinculos: [vinculo("u-beto", "loja-2", "funcionario")],
     });
-    expect(await codigo(service.invite(dono, "u-ana@x.com", "funcionario"))).toBe(
-      "ACCOUNT_ONLY_AS_MANAGER",
-    );
+    await service.invite(dono, "u-beto@x.com", "funcionario");
+    const texto = email.send.mock.calls[0]?.[0].text as string;
+    expect(texto).toContain("Você já tem conta");
+    expect(texto).not.toContain("deixa de comprar");
   });
 
   it("se sair da equipe, a conta apagada libera o e-mail e o CPF (pode voltar a ser comprador)", async () => {

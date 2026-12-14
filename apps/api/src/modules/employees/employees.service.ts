@@ -7,12 +7,13 @@
  *  - O dono (lojista) e o gestor cuidam da equipe da unidade aberta no aparelho (actor.storeId). O gestor
  *    convida, reenvia e remove NEGOCIADORES (papel "funcionario"); convidar gestor, trocar o papel e mexer em
  *    gestor é só do dono (11/12/2026).
- *  - Quem está em cada unidade é o vínculo (StoreMember, 11/12/2026): o gestor e o dono podem estar em mais
- *    de uma; o negociador, numa só. A lista traz os vínculos da unidade menos o de quem pede (pro gestor, o
- *    dono aparece), com o papel de cada um.
+ *  - Quem está em cada unidade é o vínculo (StoreMember, 11/12/2026): o dono, o gestor e — desde 14/12/2026
+ *    ("negociador tem que também") — o negociador podem estar em mais de uma. A lista traz os vínculos da
+ *    unidade menos o de quem pede (pro gestor, o dono aparece), com o papel de cada um.
  *  - Convite pra e-mail novo: cria a pessoa (PENDING_ACTIVATION) + vínculo PENDING + EmployeeInvite (7 dias,
  *    com a unidade); ela cria a senha no link e tudo vira ACTIVE.
- *  - Convite pra quem já tem conta (só como gestor, e só pra quem já é dono ou gestor noutra unidade):
+ *  - Convite pra quem já tem conta (dono, gestor ou negociador noutra unidade, ou comprador), como
+ *    negociador ou gestor:
  *    vínculo PENDING + EmployeeInvite com a unidade; ela entra com a conta dela e aceita
  *    (POST /employees/invite/:token/aceitar) — o aparelho já abre na unidade nova.
  *  - Reenvio invalida os convites abertos da mesma pessoa nesta unidade e cria outro.
@@ -215,18 +216,7 @@ export class EmployeesService {
     const role = papel === "gestor" ? UserRole.gestor : UserRole.funcionario;
     if (vinculo.role === role) return this.paraLista(user, vinculo);
 
-    if (role === UserRole.funcionario) {
-      // o negociador fica numa unidade só (11/12/2026)
-      const outras = await this.prisma.storeMember.count({
-        where: { userId: user.id, deletedAt: null, storeId: { not: storeId } },
-      });
-      if (outras > 0) {
-        throw new ConflictException({
-          code: "NEGOTIATOR_ONE_UNIT",
-          message: "Quem está em mais de uma unidade não pode ser negociador.",
-        });
-      }
-    }
+    // o negociador também pode estar em mais de uma unidade (14/12/2026): virar negociador aqui não mexe nas outras
 
     const atualizado = await this.prisma.$transaction(async (tx) => {
       const v = await tx.storeMember.update({ where: { id: vinculo.id }, data: { role } });
@@ -432,8 +422,9 @@ export class EmployeesService {
   // ─── Privados ──────────────────────────────────────────────────────────
 
   /**
-   * Convite pra quem já tem conta (11/12/2026): só como GESTOR, e só pra quem já é dono ou gestor noutra
-   * unidade (o negociador fica numa só; admin não entra em loja).
+   * Convite pra quem já tem conta (11/12/2026): quem já é dono, gestor ou negociador noutra unidade entra
+   * como negociador ou gestor — o negociador em mais de uma unidade é de 14/12/2026 ("negociador tem que
+   * também"); admin não entra em loja.
    * Comprador (14/12/2026, decisão do Matheus: "o comprador vira negociador… ele não pode ser os 2"): pode
    * ser convidado como negociador ou gestor; ao aceitar (logado, acceptWithAccount) a conta vira da equipe
    * e deixa de comprar. O e-mail e a página do convite avisam isso antes.
@@ -454,19 +445,17 @@ export class EmployeesService {
       });
     }
     const comprador = this.ehComprador(pessoa);
-    const podeOutraUnidade =
+    // dono, gestor ou negociador de outra unidade entra como negociador ou gestor (o negociador em mais de
+    // uma unidade é de 14/12/2026); admin e conta sem senha, não
+    const daEquipe =
       this.temConta(pessoa) &&
-      (pessoa.role === UserRole.lojista || pessoa.role === UserRole.gestor);
-    if (!comprador && !podeOutraUnidade) {
+      (pessoa.role === UserRole.lojista ||
+        pessoa.role === UserRole.gestor ||
+        pessoa.role === UserRole.funcionario);
+    if (!comprador && !daEquipe) {
       throw new ConflictException({
         code: "EMAIL_ALREADY_EXISTS",
         message: "Esse e-mail já tem uma conta que não pode entrar em outra unidade.",
-      });
-    }
-    if (!comprador && role !== UserRole.gestor) {
-      throw new ConflictException({
-        code: "ACCOUNT_ONLY_AS_MANAGER",
-        message: "Essa pessoa já tem conta: dá pra convidar só como gestor.",
       });
     }
 
