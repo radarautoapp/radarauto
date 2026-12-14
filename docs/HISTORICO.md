@@ -369,3 +369,7 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   em 1985; ficou explicado (sem mudança).
 - "Mas se tem carros mais antigos, como cadastramos?" Ofereci: ano livre com modelo digitado (sem FIPE), ou também a marca
   digitada. Ele escolheu deixar como está (só de 1985 pra frente).
+- Print de uma mensagem enviada no grupo: emojis viraram "�" e as linhas vieram emendadas (sem foto, ou seja, mandada do
+  computador). Eu tinha dito que era só da cópia — errei. Causa: o texto ia do navegador pro WhatsApp do computador
+  (pelo link ou pelo compartilhar do Windows), que quebra emojis e quebras de linha. Agora, no computador, o WhatsApp
+  do card e o "Compartilhar anúncio" copiam a mensagem e avisam pra colar; no celular segue com a foto.

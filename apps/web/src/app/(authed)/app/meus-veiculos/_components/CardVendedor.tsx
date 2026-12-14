@@ -44,7 +44,7 @@ import { faltaPraSair } from "./VitrineLoja";
 import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
 import { IconeWhatsApp } from "@/features/flashcar/painel/IconeWhatsApp";
 import { linkDoWhatsApp, mensagemDoCarro } from "@/lib/compartilhar-carro";
-import { useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
+import { noCelular, useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
 
 const brl = (cents: number): string =>
   (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
@@ -96,6 +96,8 @@ export interface CardVendedorProps {
   onDelete: () => void;
   /** Nome da loja, pra mensagem de compartilhar (sem ele, vai "Flashcar"). */
   loja?: string | null;
+  /** Aviso curto da página (no computador, o WhatsApp copia a mensagem: "Mensagem copiada…"). */
+  onAviso?: (texto: string) => void;
   /** Dono da loja: a foto e o nome abrem o anúncio como o comprador vê (o funcionário não abre). */
   abreAnuncio?: boolean;
 }
@@ -212,7 +214,7 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
               </span>
               <span className="mv-acoes">
                 {(ativo || v.status === "PENDING") && (
-                  <BotaoWhatsApp carro={v} loja={props.loja} nome={nome} />
+                  <BotaoWhatsApp carro={v} loja={props.loja} nome={nome} onAviso={props.onAviso} />
                 )}
                 <button
                   type="button"
@@ -316,17 +318,21 @@ function useCabeNoRodape(
 /**
  * Manda o anúncio no WhatsApp com a mesma mensagem da página do carro, sem o link (14/12/2026: "deixa
  * igual, menos o link, mas a foto precisa ir junto"). No celular, abre o compartilhar do aparelho com
- * a capa e o texto (useFotoPraEnviar) e lá a pessoa toca no WhatsApp. No computador — ou sem a foto
- * pronta — é o link direto do WhatsApp (abre em nova aba), só com o texto.
+ * a capa e o texto (useFotoPraEnviar) e lá a pessoa toca no WhatsApp; sem a foto pronta, o link direto
+ * (o app do celular mantém emojis e quebras de linha). No computador, copia a mensagem e avisa — o
+ * WhatsApp do computador quebrava os emojis e as quebras de linha vindos pelo link (14/12/2026); se não
+ * der pra copiar, abre o link como antes.
  */
 function BotaoWhatsApp({
   carro,
   loja,
   nome,
+  onAviso,
 }: {
   carro: VehicleListItem;
   loja?: string | null;
   nome: string;
+  onAviso?: (texto: string) => void;
 }): JSX.Element {
   const noAr = carro.status === "ACTIVE";
   // aguardando: ainda não há preço de venda (o "price" do aguardando não é o de venda)
@@ -335,21 +341,30 @@ function BotaoWhatsApp({
   const link = linkDoWhatsApp(dados, loja, { comLink: false });
   const foto = useFotoPraEnviar(carro.coverPhoto, nome);
 
-  function enviarComFoto(e: React.MouseEvent<HTMLAnchorElement>): void {
-    if (!foto) return; // sem a foto pronta: segue o link direto do WhatsApp
+  function enviar(e: React.MouseEvent<HTMLAnchorElement>): void {
+    if (noCelular()) {
+      if (!foto) return; // celular sem a foto pronta: segue o link direto do WhatsApp
+      e.preventDefault();
+      navigator.share({ files: [foto], text: texto }).catch((erro: unknown) => {
+        // fechou o compartilhar: nada; outro erro: tenta o link direto (só o texto)
+        if (erro instanceof DOMException && erro.name === "AbortError") return;
+        window.open(link, "_blank", "noopener,noreferrer");
+      });
+      return;
+    }
+    // computador: a mensagem vai copiada, pronta pra colar no WhatsApp
     e.preventDefault();
-    navigator.share({ files: [foto], text: texto }).catch((erro: unknown) => {
-      // fechou o compartilhar: nada; outro erro: tenta o link direto (só o texto)
-      if (erro instanceof DOMException && erro.name === "AbortError") return;
-      window.open(link, "_blank", "noopener,noreferrer");
-    });
+    navigator.clipboard
+      .writeText(texto)
+      .then(() => onAviso?.("Mensagem copiada. É só colar no WhatsApp."))
+      .catch(() => window.open(link, "_blank", "noopener,noreferrer"));
   }
 
   return (
     <a
       className="mv-redondo mv-whats"
       href={link}
-      onClick={enviarComFoto}
+      onClick={enviar}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Enviar ${nome} no WhatsApp`}

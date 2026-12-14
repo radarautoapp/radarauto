@@ -28,7 +28,7 @@ import { Vazio } from "@/features/flashcar/painel/Vazio";
 import { toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";
 import { mensagemDoCarro } from "@/lib/compartilhar-carro";
-import { useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
+import { noCelular, useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
 import { usePageTime } from "@/lib/usePageTime";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -152,9 +152,10 @@ export default function VehicleDetailPage() {
     if (!v) return;
     // a mesma mensagem do WhatsApp do card de Meus veículos: a ficha toda, sem o link (14/12/2026)
     const msg = mensagemDoCarro(v, v.storeName, { comLink: false });
-    // Celular: menu de compartilhamento nativo, com a capa junto. Desktop: copia (lojista no web
-    // cola direto no WhatsApp web).
-    if (typeof navigator !== "undefined" && navigator.share) {
+    // Celular: menu de compartilhamento nativo, com a capa junto. Computador: copia, pra colar no
+    // WhatsApp — o compartilhar do sistema (Windows) entregava pro WhatsApp do computador, que quebrava os
+    // emojis e as quebras de linha (14/12/2026).
+    if (noCelular() && typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share(foto ? { files: [foto], text: msg } : { text: msg });
         return;

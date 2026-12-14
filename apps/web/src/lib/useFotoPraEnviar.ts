@@ -16,12 +16,22 @@
 
 import { useEffect, useState } from "react";
 
+/**
+ * Tela de toque (celular ou tablet). No computador a mensagem vai copiada, pra colar no WhatsApp: o
+ * WhatsApp do computador quebrava os emojis ("�") e as quebras de linha quando recebia o texto pelo link
+ * ou pelo compartilhar do sistema (print do Matheus, 14/12/2026).
+ */
+export function noCelular(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+}
+
 /** Celular que sabe compartilhar arquivo (tela de toque + navigator.share com arquivos). */
 function celularQueCompartilhaArquivo(): boolean {
-  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
-  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function")
+  if (typeof navigator === "undefined") return false;
+  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
     return false;
-  return window.matchMedia("(pointer: coarse)").matches;
+  }
+  return noCelular();
 }
 
 /** Nome do arquivo sem acento nem símbolo ("Toyota-Corolla-XEi.jpg"). */
