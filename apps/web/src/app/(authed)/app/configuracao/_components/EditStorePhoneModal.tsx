@@ -18,8 +18,6 @@ import { verificationApi } from "@/lib/verification-api";
 
 import { EditFieldModal, type EditFieldModalSuccess } from "./EditFieldModal";
 
-const IS_DEV = process.env.NODE_ENV !== "production";
-
 function maskPhone(raw: string): string {
   const digits = (raw ?? "").replace(/\D/g, "").slice(0, 11);
   if (digits.length === 0) return "";
@@ -220,7 +218,6 @@ function OtpSubStep({
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(60);
   const [error, setError] = useState<string | null>(externalError);
-  const [devCode, setDevCode] = useState<string | null>(null);
   const inputsRef = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
@@ -256,7 +253,6 @@ function OtpSubStep({
     if (cooldown > 0) return;
     setResending(true);
     setError(null);
-    setDevCode(null);
     try {
       const res = await verificationApi.sendPhone({ phone });
       setCooldown(res.cooldownSeconds);
@@ -294,15 +290,6 @@ function OtpSubStep({
     setCode(next);
     inputsRef.current[Math.min(pasted.length, 5)]?.focus();
     if (pasted.length === 6) void tryConfirm(pasted);
-  };
-
-  const showDev = async (): Promise<void> => {
-    try {
-      const r = await verificationApi.lastPhoneCodeDev(phone);
-      setDevCode(r.code);
-    } catch {
-      setDevCode("indisponível");
-    }
   };
 
   return (
@@ -349,22 +336,6 @@ function OtpSubStep({
           )}
         </button>
       </div>
-
-      {IS_DEV && (
-        <div className="otp-dev-hint">
-          <div>
-            <strong>Modo dev.</strong> O código foi logado no console da API.
-          </div>
-          {devCode && (
-            <div>
-              Último código: <span className="code-preview">{devCode}</span>
-            </div>
-          )}
-          <button type="button" onClick={() => void showDev()}>
-            Mostrar código
-          </button>
-        </div>
-      )}
 
       <div className="edit-modal-foot">
         <Button

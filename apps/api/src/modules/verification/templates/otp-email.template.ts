@@ -8,6 +8,8 @@
  */
 
 /** URL pública da logo (servida pelo front em produção). */
+import type { MotivoDoCodigo } from "../providers/verification-provider.interface";
+
 const LOGO_URL = "https://www.radarauto.app/logo-email.png";
 
 export interface OtpEmail {
@@ -16,12 +18,19 @@ export interface OtpEmail {
   text: string;
 }
 
-export function otpEmailTemplate(code: string): OtpEmail {
-  const subject = "Seu código de verificação RadarAuto";
+export function otpEmailTemplate(code: string, motivo: MotivoDoCodigo = "cadastro"): OtpEmail {
+  // "Esqueceu a senha?" (14/12/2026): o mesmo e-mail, com o assunto e a frase da senha nova
+  const senha = motivo === "senha";
+  const subject = senha
+    ? "Seu código pra criar uma senha nova"
+    : "Seu código de verificação RadarAuto";
+  const frase = senha
+    ? "Use o código abaixo pra criar uma senha nova na sua conta."
+    : "Use o código abaixo para concluir seu cadastro no RadarAuto.";
 
   const text =
     `RadarAuto\n\n` +
-    `Seu código de verificação é: ${code}\n\n` +
+    `${senha ? "Seu código pra criar uma senha nova" : "Seu código de verificação"} é: ${code}\n\n` +
     `Ele expira em 10 minutos. Se você não solicitou este código, ignore este email.\n`;
 
   const spacedCode = code.split("").join("&nbsp;&nbsp;");
@@ -49,7 +58,7 @@ export function otpEmailTemplate(code: string): OtpEmail {
             <td style="padding:40px 32px 32px;">
               <h1 style="margin:0 0 8px; font-size:20px; font-weight:700; color:#021027; text-align:center;">Verifique seu email</h1>
               <p style="margin:0 0 32px; font-size:15px; line-height:1.5; color:#64748b; text-align:center;">
-                Use o código abaixo para concluir seu cadastro no RadarAuto.
+                ${frase}
               </p>
               <div style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:24px; text-align:center; margin-bottom:32px;">
                 <div style="font-size:34px; font-weight:700; color:#185de8; letter-spacing:6px; font-family:'Courier New',Courier,monospace;">

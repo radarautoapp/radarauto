@@ -11,8 +11,6 @@ import { useEffect, useRef, useState } from "react";
 import { toFriendlyError } from "@/lib/error-messages";
 import { IconeDuo, type NomeIcone } from "@/features/flashcar/painel/IconeDuo";
 
-const IS_DEV = process.env.NODE_ENV !== "production";
-
 export interface OtpStepProps {
   channel: "email" | "phone";
   target: string;
@@ -24,7 +22,6 @@ export interface OtpStepProps {
   onVerified: (token: string) => void;
   send: (t: string) => Promise<{ cooldownSeconds: number; expiresAt: string }>;
   confirm: (t: string, code: string) => Promise<{ verificationToken: string }>;
-  getLastCodeDev: (t: string) => Promise<{ code: string }>;
 }
 
 export function OtpStep({
@@ -37,7 +34,6 @@ export function OtpStep({
   onVerified,
   send,
   confirm,
-  getLastCodeDev,
 }: OtpStepProps): JSX.Element {
   const [code, setCode] = useState<string[]>(["", "", "", "", "", ""]);
   const [sending, setSending] = useState(false);
@@ -45,7 +41,6 @@ export function OtpStep({
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [devCode, setDevCode] = useState<string | null>(null);
   const inputsRef = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
@@ -63,7 +58,6 @@ export function OtpStep({
   const sendCode = async (): Promise<void> => {
     setError(null);
     setSending(true);
-    setDevCode(null);
     try {
       const res = await send(target);
       setSentTo(target);
@@ -119,15 +113,6 @@ export function OtpStep({
     const lastIdx = Math.min(pasted.length, 5);
     inputsRef.current[lastIdx]?.focus();
     if (pasted.length === 6) void confirmCode(pasted);
-  };
-
-  const showDevCode = async (): Promise<void> => {
-    try {
-      const res = await getLastCodeDev(target);
-      setDevCode(res.code);
-    } catch {
-      setDevCode("indisponível");
-    }
   };
 
   return (
@@ -193,22 +178,6 @@ export function OtpStep({
           )}
         </button>
       </div>
-
-      {IS_DEV && !tokenAlreadySet && (
-        <div className="otp-dev-hint">
-          <div>
-            <strong>Modo desenvolvimento.</strong> O código foi logado no console da API.
-          </div>
-          {devCode && (
-            <div>
-              Último código: <span className="code-preview">{devCode}</span>
-            </div>
-          )}
-          <button type="button" onClick={() => void showDevCode()}>
-            Mostrar código
-          </button>
-        </div>
-      )}
     </>
   );
 }

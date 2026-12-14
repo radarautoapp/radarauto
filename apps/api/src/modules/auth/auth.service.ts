@@ -10,8 +10,11 @@
  * User.storeId/role = a unidade "de casa" (a última escolhida, a que abre no próximo login).
  */
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
@@ -239,6 +242,102 @@ export class AuthService {
     if (!ok) throw genericError;
 
     return this.createSessionAndIssueToken(user, ctx);
+  }
+
+  // ─── "Esqueceu a senha?" (14/12/2026, versão B · código no e-mail, escolhida pelo Matheus) ───────────
+  // 1) o código vai pro e-mail; 2) a pessoa digita o código e recebe o comprovante (15 min); 3) cria a
+  // senha nova e já entra. Nunca diz se o e-mail tem conta (a resposta do 1 é sempre igual). O comprovante
+  // leva uma "digital" da senha atual: depois que a senha muda, ele não vale mais (uso único). Trocar a
+  // senha derruba as sessões dos outros aparelhos. Admin não troca por aqui (entra por /admin/login).
+
+  /** 1) Manda o código — a mesma resposta tendo ou não conta com esse e-mail. */
+  async pedirCodigoDaSenha(
+    email: string,
+    ipAddress?: string,
+  ): Promise<{ cooldownSeconds: number; expiresAt: string }> {
+    const alvo = email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email: alvo } });
+    if (this.podeTrocarSenha(user)) {
+      try {
+        const r = await this.verificationService.sendPasswordResetCode(alvo, ipAddress);
+        return { cooldownSeconds: r.cooldownSeconds, expiresAt: r.expiresAt.toISOString() };
+      } catch (e) {
+        // espera entre envios ou limite do dia: responde igual (não entrega quem tem conta)
+        if (!(e instanceof HttpException) || e.getStatus() !== HttpStatus.TOO_MANY_REQUESTS)
+          throw e;
+      }
+    }
+    return { cooldownSeconds: 60, expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString() };
+  }
+
+  /** 2) Confere o código e devolve o comprovante pra criar a senha nova. */
+  async conferirCodigoDaSenha(email: string, code: string): Promise<{ resetToken: string }> {
+    const alvo = email.trim().toLowerCase();
+    await this.verificationService.confirmPasswordResetCode(alvo, code);
+    const user = await this.prisma.user.findUnique({ where: { email: alvo } });
+    if (!this.podeTrocarSenha(user)) {
+      throw new BadRequestException({ code: "INVALID_CODE", message: "Código incorreto." });
+    }
+    const resetToken = await this.jwt.signAsync(
+      { purpose: "password_reset", sub: user.id, fp: this.digitalDaSenha(user.passwordHash) },
+      { expiresIn: 15 * 60 },
+    );
+    return { resetToken };
+  }
+
+  /** 3) Cria a senha nova, derruba as outras sessões e já entra. */
+  async criarSenhaNova(
+    resetToken: string,
+    password: string,
+    ctx: AuthContext,
+  ): Promise<AuthResult> {
+    const invalido = new BadRequestException({
+      code: "RESET_TOKEN_INVALID",
+      message: "Esse código venceu ou já foi usado. Peça um novo.",
+    });
+    let payload: { purpose?: string; sub?: string; fp?: string };
+    try {
+      payload = await this.jwt.verifyAsync(resetToken);
+    } catch {
+      throw invalido;
+    }
+    if (payload.purpose !== "password_reset" || !payload.sub || !payload.fp) throw invalido;
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!this.podeTrocarSenha(user) || this.digitalDaSenha(user.passwordHash) !== payload.fp) {
+      throw invalido;
+    }
+    if (password.length < 8) {
+      throw new BadRequestException({
+        code: "WEAK_PASSWORD",
+        message: "A senha precisa ter pelo menos 8 caracteres.",
+      });
+    }
+    const passwordHash = await this.hashPassword(password);
+    const [atualizado] = await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
+      this.prisma.session.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+    this.logger.log({ msg: "auth.password_reset", userId: user.id });
+    return this.createSessionAndIssueToken(atualizado, ctx);
+  }
+
+  /** Conta que pode criar senha nova por e-mail: ativa, com senha, não apagada e não admin. */
+  private podeTrocarSenha(user: User | null): user is User & { passwordHash: string } {
+    return (
+      !!user &&
+      !user.deletedAt &&
+      user.active &&
+      !!user.passwordHash &&
+      user.role !== UserRole.admin
+    );
+  }
+
+  /** A "digital" da senha atual que vai no comprovante (muda quando a senha muda). */
+  private digitalDaSenha(passwordHash: string): string {
+    return crypto.createHash("sha256").update(passwordHash).digest("hex").slice(0, 16);
   }
 
   async logout(sessionId: string): Promise<void> {

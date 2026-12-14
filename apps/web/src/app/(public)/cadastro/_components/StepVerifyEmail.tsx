@@ -25,7 +25,6 @@ export function StepVerifyEmail({ email, token, onVerified }: StepVerifyEmailPro
       onVerified={onVerified}
       send={(t) => verificationApi.sendEmail({ email: t })}
       confirm={(t, code) => verificationApi.confirmEmail({ email: t, code })}
-      getLastCodeDev={(t) => verificationApi.lastEmailCodeDev(t)}
     />
   );
 }

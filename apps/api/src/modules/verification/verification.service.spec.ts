@@ -75,7 +75,11 @@ describe("VerificationService", () => {
           ipAddress: "127.0.0.1",
         }),
       });
-      expect(smsProvider.send).toHaveBeenCalledWith(VALID_PHONE, expect.stringMatching(/^\d{6}$/));
+      expect(smsProvider.send).toHaveBeenCalledWith(
+        VALID_PHONE,
+        expect.stringMatching(/^\d{6}$/),
+        "cadastro",
+      );
       expect(result.cooldownSeconds).toBe(60);
       expect(result.attemptsRemaining).toBe(5);
     });
@@ -141,7 +145,11 @@ describe("VerificationService", () => {
       expect(prisma.verification.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ channel: "email", target: "foo@bar.com" }),
       });
-      expect(emailProvider.send).toHaveBeenCalledWith("foo@bar.com", expect.any(String));
+      expect(emailProvider.send).toHaveBeenCalledWith(
+        "foo@bar.com",
+        expect.any(String),
+        "cadastro",
+      );
     });
 
     it("rejeita email malformado", async () => {

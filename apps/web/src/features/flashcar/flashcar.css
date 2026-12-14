@@ -3230,6 +3230,21 @@
   color: var(--fc-vermelho-texto);
   text-decoration: none;
 }
+/* link que é botão (ex.: "Trocar o e-mail" do Esqueceu a senha, 14/12/2026) */
+.fc-auth button.fc-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+/* "Esqueceu a senha?" do login (14/12/2026): à direita, logo embaixo da senha */
+.fc-auth .fc-esqueci {
+  align-self: flex-end;
+  margin-top: -6px;
+  font-size: 14px;
+}
 .fc-auth .fc-link-fraco {
   font-size: 13px;
   font-weight: 700;

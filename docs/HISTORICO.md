@@ -377,3 +377,8 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   recusou ("precisa ir tudo junto de uma vez"). No meio: "se o veículo estiver aprovado pelo gestor, o link tem que ser
   enviado pelo negociador também". Ficou: carro no ar vai com o link (todo mundo); no computador, um clique abre o
   WhatsApp Web com a mensagem e a foto vem na prévia do link; aguardando, no computador vai só o texto.
+- "No login preciso de um esqueceu a senha": 3 versões em cima do login de verdade (A página com link, B código no e-mail
+  como no cadastro, C janela por cima do login); ele escolheu a B. Feito: link no login → e-mail → código → senha nova →
+  já entra; sem entregar quem tem conta; a troca derruba as outras sessões. Testado na prévia com o dono de teste.
+- No meio, vendo a prévia: "não estamos mais em modo desenvolvimento, pode remover esse negócio" — saiu o quadro
+  "Modo desenvolvimento / Mostrar código" dos passos de código (só aparecia fora de produção). Testes: 320.

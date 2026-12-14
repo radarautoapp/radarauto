@@ -11,7 +11,10 @@
  *   - Cap diário 5 códigos/target+channel
  *   - Max 5 tentativas por código (depois invalida)
  *   - Expira em 10 minutos
- *   - Pré-check de email único antes de gastar email (UX rápida + economia)
+ *   - Pré-check de email único antes de gastar email (UX rápida + economia) — só no cadastro
+ *   - "Esqueceu a senha?" (14/12/2026): sendPasswordResetCode / confirmPasswordResetCode usam o mesmo
+ *     código (mesmos limites), sem exigir e-mail livre e sem emitir o token de cadastro; quem confere se a
+ *     conta existe e emite o comprovante da senha nova é o AuthService
  *
  * Token de prova:
  *   - JWT assinado com JWT_SECRET
@@ -36,7 +39,7 @@ import { randomInt, randomUUID } from "crypto";
 import { PrismaService } from "../../prisma/prisma.service";
 import { EMAIL_VERIFICATION_SENDER } from "./providers/email-verification.token";
 import { MockSmsProvider } from "./providers/mock-sms.provider";
-import { VerificationProvider } from "./providers/verification-provider.interface";
+import { MotivoDoCodigo, VerificationProvider } from "./providers/verification-provider.interface";
 
 interface SendResult {
   expiresAt: Date;
@@ -92,6 +95,29 @@ export class VerificationService {
       await this.assertEmailAvailable(target);
     }
 
+    return this.emitir(channel, target, ipAddress, "cadastro");
+  }
+
+  /** Código pra criar uma senha nova: o e-mail é de uma conta (o AuthService já conferiu). */
+  async sendPasswordResetCode(rawEmail: string, ipAddress?: string): Promise<SendResult> {
+    const target = this.normalize("email", rawEmail);
+    this.assertValidTarget("email", target);
+    return this.emitir("email", target, ipAddress, "senha");
+  }
+
+  /** Confere o código da senha nova (mesmas regras do cadastro), sem emitir o token de cadastro. */
+  async confirmPasswordResetCode(rawEmail: string, code: string): Promise<void> {
+    const target = this.normalize("email", rawEmail);
+    this.assertValidTarget("email", target);
+    await this.conferir("email", target, code);
+  }
+
+  private async emitir(
+    channel: VerificationChannel,
+    target: string,
+    ipAddress: string | undefined,
+    motivo: MotivoDoCodigo,
+  ): Promise<SendResult> {
     await this.assertCooldown(channel, target);
     await this.assertDailyCap(channel, target);
 
@@ -113,7 +139,7 @@ export class VerificationService {
       this.lastCodeByTarget.set(`${channel}:${target}`, { code, expiresAt });
     }
 
-    await this.providers[channel].send(target, code);
+    await this.providers[channel].send(target, code, motivo);
 
     return {
       expiresAt,
@@ -129,7 +155,25 @@ export class VerificationService {
   ): Promise<ConfirmResult> {
     const target = this.normalize(channel, rawTarget);
     this.assertValidTarget(channel, target);
+    await this.conferir(channel, target, code);
 
+    const jti = randomUUID();
+    const purpose = channel === "email" ? "email_verification" : "phone_verification";
+    const payload: VerificationTokenPayload = { purpose, target, jti };
+    const token = await this.jwt.signAsync(payload, {
+      expiresIn: this.tokenTtlSeconds,
+    });
+    const tokenExpiresAt = new Date(Date.now() + this.tokenTtlSeconds * 1000);
+
+    return { verificationToken: token, expiresAt: tokenExpiresAt };
+  }
+
+  /** O código bate (formato, validade, tentativas): marca como usado. */
+  private async conferir(
+    channel: VerificationChannel,
+    target: string,
+    code: string,
+  ): Promise<void> {
     if (!/^\d{6}$/.test(code)) {
       throw new BadRequestException({
         code: "INVALID_CODE_FORMAT",
@@ -181,19 +225,9 @@ export class VerificationService {
       data: { verifiedAt: new Date() },
     });
 
-    const jti = randomUUID();
-    const purpose = channel === "email" ? "email_verification" : "phone_verification";
-    const payload: VerificationTokenPayload = { purpose, target, jti };
-    const token = await this.jwt.signAsync(payload, {
-      expiresIn: this.tokenTtlSeconds,
-    });
-    const tokenExpiresAt = new Date(Date.now() + this.tokenTtlSeconds * 1000);
-
     if (process.env.NODE_ENV !== "production") {
       this.lastCodeByTarget.delete(`${channel}:${target}`);
     }
-
-    return { verificationToken: token, expiresAt: tokenExpiresAt };
   }
 
   /**

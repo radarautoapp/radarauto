@@ -21,7 +21,7 @@ export function destinoSeguro(next: string | null | undefined): string {
 }
 
 /** Endereço do login ou do cadastro que, no fim, volta pro destino. */
-export function comVolta(base: "/login" | "/cadastro", destino: string): string {
+export function comVolta(base: "/login" | "/cadastro" | "/esqueci-senha", destino: string): string {
   const seguro = destinoSeguro(destino);
   return seguro === DESTINO_PADRAO ? base : `${base}?next=${encodeURIComponent(seguro)}`;
 }

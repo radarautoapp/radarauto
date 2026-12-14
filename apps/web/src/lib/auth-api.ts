@@ -5,9 +5,11 @@
  */
 import type {
   AuthResponse,
+  ConferirCodigoDaSenhaResponse,
   LoginRequest,
   MeResponse,
   NovaUnidadeRequest,
+  PedirCodigoDaSenhaResponse,
   RegisterLojistaRequest,
   RegisterRevendedorRequest,
   UnidadesResponse,
@@ -57,6 +59,39 @@ export const authApi = {
     const data = await apiFetch<AuthResponse>("/auth/login", {
       method: "POST",
       body: input,
+      skipAuth: true,
+    });
+    tokenStorage.setSession(data.token, data.refreshToken, data.sessionId);
+    return data;
+  },
+
+  /** "Esqueceu a senha?" 1: manda o código pro e-mail (a resposta é a mesma tendo ou não conta). */
+  async pedirCodigoDaSenha(email: string): Promise<PedirCodigoDaSenhaResponse> {
+    return apiFetch<PedirCodigoDaSenhaResponse>("/auth/senha/codigo", {
+      method: "POST",
+      body: { email },
+      skipAuth: true,
+    });
+  },
+
+  /** "Esqueceu a senha?" 2: confere o código e devolve o comprovante (15 min, uso único). */
+  async conferirCodigoDaSenha(email: string, code: string): Promise<ConferirCodigoDaSenhaResponse> {
+    return apiFetch<ConferirCodigoDaSenhaResponse>("/auth/senha/conferir", {
+      method: "POST",
+      body: { email, code },
+      skipAuth: true,
+    });
+  },
+
+  /** "Esqueceu a senha?" 3: cria a senha nova e já entra (guarda a sessão como o login). */
+  async criarSenhaNova(
+    resetToken: string,
+    password: string,
+    deviceLabel?: string,
+  ): Promise<AuthResponse> {
+    const data = await apiFetch<AuthResponse>("/auth/senha/nova", {
+      method: "POST",
+      body: { resetToken, password, deviceLabel },
       skipAuth: true,
     });
     tokenStorage.setSession(data.token, data.refreshToken, data.sessionId);

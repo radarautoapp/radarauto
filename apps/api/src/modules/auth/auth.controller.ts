@@ -26,6 +26,11 @@ import { AuthContext, AuthService, SafeUser, UnidadeDaConta } from "./auth.servi
 import { CheckCpfDto } from "./dto/check-cpf.dto";
 import { CheckEmailDto } from "./dto/check-email.dto";
 import { LoginDto } from "./dto/login.dto";
+import {
+  ConferirCodigoDaSenhaDto,
+  CriarSenhaNovaDto,
+  PedirCodigoDaSenhaDto,
+} from "./dto/senha.dto";
 import { RegisterFuncionarioDto } from "./dto/register-funcionario.dto";
 import { RegisterLojistaDto } from "./dto/register-lojista.dto";
 import { RegisterRevendedorDto } from "./dto/register-revendedor.dto";
@@ -100,6 +105,43 @@ export class AuthController {
     @Req() req: Request,
   ): Promise<ReturnType<AuthService["login"]>> {
     return this.auth.login(dto, this.buildContext(req, dto.deviceLabel));
+  }
+
+  // "Esqueceu a senha?" (14/12/2026): pede o código, confere e cria a senha nova (já entra)
+  @Public()
+  @Post("senha/codigo")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async pedirCodigoDaSenha(
+    @Body() dto: PedirCodigoDaSenhaDto,
+    @Req() req: Request,
+  ): Promise<{ cooldownSeconds: number; expiresAt: string }> {
+    return this.auth.pedirCodigoDaSenha(dto.email, this.buildContext(req).ipAddress ?? undefined);
+  }
+
+  @Public()
+  @Post("senha/conferir")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async conferirCodigoDaSenha(
+    @Body() dto: ConferirCodigoDaSenhaDto,
+  ): Promise<{ resetToken: string }> {
+    return this.auth.conferirCodigoDaSenha(dto.email, dto.code);
+  }
+
+  @Public()
+  @Post("senha/nova")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async criarSenhaNova(
+    @Body() dto: CriarSenhaNovaDto,
+    @Req() req: Request,
+  ): Promise<ReturnType<AuthService["criarSenhaNova"]>> {
+    return this.auth.criarSenhaNova(
+      dto.resetToken,
+      dto.password,
+      this.buildContext(req, dto.deviceLabel),
+    );
   }
 
   @Post("logout")

@@ -26,7 +26,6 @@ export function StepVerifyPhone({ phone, token, onVerified }: StepVerifyPhonePro
       onVerified={onVerified}
       send={(t) => verificationApi.sendPhone({ phone: t })}
       confirm={(t, code) => verificationApi.confirmPhone({ phone: t, code })}
-      getLastCodeDev={(t) => verificationApi.lastPhoneCodeDev(t)}
     />
   );
 }

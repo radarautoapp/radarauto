@@ -9,7 +9,7 @@
  */
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
-import type { VerificationProvider } from "./verification-provider.interface";
+import type { MotivoDoCodigo, VerificationProvider } from "./verification-provider.interface";
 
 import { EMAIL_SERVICE, IEmailService } from "../../email/email.interface";
 import { otpEmailTemplate } from "../templates/otp-email.template";
@@ -22,8 +22,8 @@ export class EmailVerificationSender implements VerificationProvider {
 
   constructor(@Inject(EMAIL_SERVICE) private readonly email: IEmailService) {}
 
-  async send(target: string, code: string): Promise<void> {
-    const { subject, html, text } = otpEmailTemplate(code);
+  async send(target: string, code: string, motivo: MotivoDoCodigo = "cadastro"): Promise<void> {
+    const { subject, html, text } = otpEmailTemplate(code, motivo);
     await this.email.send({ to: target, subject, html, text });
     this.logger.log({ msg: "verification.email.sent", to: this.mask(target) });
   }

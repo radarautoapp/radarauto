@@ -18,6 +18,7 @@ import { useState } from "react";
 
 import { tokenStorage } from "@/lib/api";
 import { authApi } from "@/lib/auth-api";
+import { comVolta } from "@/lib/destino-seguro";
 import { toFriendlyError } from "@/lib/error-messages";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -139,6 +140,10 @@ export function FormLogin({
           </button>
         </div>
       </div>
+      {/* "Esqueceu a senha?" (14/12/2026): leva a volta junto */}
+      <Link href={comVolta("/esqueci-senha", destino)} className="fc-link fc-esqueci">
+        Esqueceu a senha?
+      </Link>
       {aviso && !error && (
         <div className="auth-error" role="status">
           <span>{aviso}</span>

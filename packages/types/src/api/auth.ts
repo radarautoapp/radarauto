@@ -91,3 +91,16 @@ export interface NovaUnidadeRequest {
   inviteToken: string;
   cnpj: string;
 }
+
+// "Esqueceu a senha?" (14/12/2026): POST /auth/senha/codigo → /auth/senha/conferir → /auth/senha/nova
+// (a última devolve o mesmo que o login: já entra).
+
+export interface PedirCodigoDaSenhaResponse {
+  cooldownSeconds: number;
+  expiresAt: string;
+}
+
+export interface ConferirCodigoDaSenhaResponse {
+  /** Comprovante de 15 minutos, de uso único, pra criar a senha nova. */
+  resetToken: string;
+}
