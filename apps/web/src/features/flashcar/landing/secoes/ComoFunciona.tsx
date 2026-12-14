@@ -40,7 +40,8 @@ export function ComoFunciona(): JSX.Element {
               <h2 className="fc-como-h25">Como funciona</h2>
             </div>
             <span className="fc-como-span6">
-              Do radar à sua loja, <span className="fc-como-span7">abaixo da FIPE.</span>
+              Do radar da Flashcar à sua loja,{" "}
+              <span className="fc-como-span7">abaixo da FIPE.</span>
             </span>
           </div>
         </div>
@@ -50,21 +51,6 @@ export function ComoFunciona(): JSX.Element {
             <span className="fc-como-span10">
               <span className="fc-como-span11">Crie sua conta</span>
               <span className="fc-como-span12">Conta criada e e-mail confirmado.</span>
-            </span>
-            <span className="cfb-ok rv rv-pop fc-como-cfb13">
-              <span className="fc-como-span14">
-                <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" data-ic="check">
-                  <path
-                    d="M5 12.5l4.6 4.6L19 7.6"
-                    fill="none"
-                    stroke="#3D7A21"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                CNPJ verificado
-              </span>
             </span>
           </div>
         </div>
@@ -98,7 +84,7 @@ export function ComoFunciona(): JSX.Element {
               />
               <div className="fc-como-div23">
                 <span className="fc-como-span24">02</span>
-                <span className="fc-como-span25">Ache no radar</span>
+                <span className="fc-como-span25">Ache no radar da Flashcar</span>
                 <span className="fc-como-span26">Carros abaixo da FIPE no país todo.</span>
               </div>
             </div>

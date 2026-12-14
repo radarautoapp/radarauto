@@ -399,3 +399,14 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   Minha conta) e sem CPF (Minha conta mostra "Ainda não tem"). O CPF da pessoa não era usado em mais nada. Na prévia o
   convite mostrou os 4 passos e o envio passou sem nome e CPF (parou no CNPJ de teste, que não é automotivo); a criação
   da conta com o nome da loja está nos testes. Testes: 327.
+
+## 14/12/2026 (tarde) — textos da landing
+
+- O Matheus mandou prints da landing no celular com as trocas: números "7 estados atendidos" e "30+ cidades no Brasil"
+  (eram 27 e 5.571, do desenho); o cartão "Loja verificada / CNPJ conferido." virou "Lojas certificadas / Apenas lojas
+  da rede." (ele escreveu "Loja verificada -> Apenas lojas da rede (Lojas certificadas)"); sai o selo "CNPJ verificado"
+  do passo 01; "Do radar da Flashcar à sua loja, abaixo da FIPE." e "Ache no radar da Flashcar".
+- Com o título maior, o "02" encostava no carro (celular) e ficava mais alto que o 03 e o 04 (computador). No computador
+  os três cartões ganharam uma linha de altura e guardam lugar pra título de 2 linhas: números e títulos alinhados, carros
+  no mesmo lugar. No celular só o cartão 02 cresceu uma linha.
+- O "100% lojas verificadas" da faixa de números não estava no pedido e ficou igual.

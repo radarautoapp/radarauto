@@ -166,8 +166,8 @@ export function PorQue(): JSX.Element {
                   </svg>
                 </span>
                 <span className="fc-porq-span14">
-                  <span className="fc-porq-span15">Loja verificada</span>
-                  <span className="fc-porq-span16">CNPJ conferido.</span>
+                  <span className="fc-porq-span15">Lojas certificadas</span>
+                  <span className="fc-porq-span16">Apenas lojas da rede.</span>
                 </span>
               </div>
               <div className="pq1-call rv fc-porq-pq119">

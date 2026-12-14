@@ -141,6 +141,16 @@
   .fc-landing .cfb-card {
     height: 380px !important;
   }
+  /* o título do 02 quebra em 2 linhas no celular: só esse cartão cresce uma linha */
+  .fc-landing .fc-como-cfb16 {
+    height: 412px !important;
+  }
+  .fc-landing .cfb-carro {
+    top: 171px !important;
+  }
+  .fc-landing .fc-como-div23 {
+    min-height: 0 !important;
+  }
   .fc-landing .pn2-tela {
     height: auto !important;
   }
@@ -1486,22 +1496,6 @@
   font-size: 16px;
   color: #ffe3e3;
 }
-.fc-landing .fc-como-cfb13 {
-  --d: 0.75s;
-  display: inline-flex;
-}
-.fc-landing .fc-como-span14 {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #eaf5e3;
-  color: var(--fc-verde-texto);
-  font-weight: 700;
-  font-size: 12px;
-  white-space: nowrap;
-}
 .fc-landing .fc-como-lv15 {
   margin-top: 20px;
   display: grid;
@@ -1511,7 +1505,7 @@
 .fc-landing .fc-como-cfb16 {
   --d: 0s;
   position: relative;
-  height: 440px;
+  height: 472px;
   box-sizing: border-box;
   padding: 28px;
   border-radius: 28px;
@@ -1571,7 +1565,7 @@
   --d: 0.3s;
   position: absolute;
   left: 50%;
-  top: 45%;
+  top: 198px;
   width: 100%;
   max-width: none;
   height: auto;
@@ -1583,6 +1577,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* lugar pra um título de 2 linhas ("Ache no radar da Flashcar"): os números 02, 03 e 04 ficam na mesma altura */
+  min-height: calc(48px * 0.95 + 2 * 28px * 1.1 + 16px * 1.5 + 2 * 6px);
 }
 .fc-landing .fc-como-span24 {
   font-weight: 800;
@@ -1608,7 +1604,7 @@
 .fc-landing .fc-como-cfb27 {
   --d: 0.14s;
   position: relative;
-  height: 440px;
+  height: 472px;
   box-sizing: border-box;
   padding: 28px;
   border-radius: 28px;
@@ -1646,7 +1642,7 @@
   --d: 0.44s;
   position: absolute;
   left: 50%;
-  top: 45%;
+  top: 198px;
   width: 92%;
   max-width: none;
   height: auto;
@@ -1656,7 +1652,7 @@
 .fc-landing .fc-como-cfb32 {
   --d: 0.28s;
   position: relative;
-  height: 440px;
+  height: 472px;
   box-sizing: border-box;
   padding: 28px;
   border-radius: 28px;
@@ -1696,7 +1692,7 @@
   --d: 0.58s;
   position: absolute;
   left: 50%;
-  top: 45%;
+  top: 198px;
   width: 98%;
   max-width: none;
   height: auto;
