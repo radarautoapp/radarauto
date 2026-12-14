@@ -437,3 +437,7 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   "FLA$" em 1280×720); foi pro meio do trecho que aparece. Conferido em 1280×720, 1440×900 e no celular.
 - Favoritos: das 3 versões ele escolheu a "1 Vitrine" (o card do Radar em grade); as outras duas (Comparar e Resumo)
   saíram do código.
+- Fachada, depois de publicada: "no web não ficou bom a fachada lá na landing, ficou péssimo". A faixa pintada de
+  vermelho virou uma listra fina com a logo pequena, com cara de colada. Refeita como a loja de verdade: placa
+  vermelha alta EM CIMA da faixa cinza (que ficou como a marquise), logo grande com volume, mesma maciez da foto.
+  Mesma coisa na foto do celular. Conferida em 1280×720, 1440×900, 1920×1080 e no celular.
