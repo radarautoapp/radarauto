@@ -74,6 +74,8 @@ export interface ConviteDaEquipe {
   papel: UserRole;
   /** A pessoa já tem conta (convite pra outra unidade, 11/12/2026): entra com ela e aceita, sem criar senha. */
   contaExistente: boolean;
+  /** A conta é de comprador: ao aceitar, vira da equipe e deixa de comprar (14/12/2026). */
+  contaDeComprador: boolean;
 }
 
 @Injectable()
@@ -195,6 +197,7 @@ export class EmployeesService {
     await this.sendInviteEmail(user, invite, actor, {
       role: vinculo.role,
       contaExistente: this.temConta(user),
+      contaDeComprador: this.ehComprador(user),
     });
     this.logger.log({ msg: "employee.invite.resent", employeeId: user.id, invitedBy: actor.id });
     return this.paraLista(user, vinculo, invite);
@@ -275,12 +278,14 @@ export class EmployeesService {
       return;
     }
 
-    // era a última unidade: desativa a conta como antes (soft delete + libera o e-mail + revoga sessões)
+    // era a última unidade: desativa a conta como antes (soft delete + libera o e-mail + revoga sessões).
+    // Libera também o CPF (14/12/2026): o comprador que virou negociador, se sair da equipe, pode voltar a
+    // se cadastrar como comprador (o CPF é único e a conta apagada o prendia).
     const archivedEmail = `${user.email}+deleted-${Date.now()}@radar.archive`;
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: user.id },
-        data: { deletedAt: agora, email: archivedEmail },
+        data: { deletedAt: agora, email: archivedEmail, cpf: null },
       }),
       this.prisma.session.updateMany({
         where: { userId: user.id, revokedAt: null },
@@ -313,6 +318,7 @@ export class EmployeesService {
       expiresAt: invite.expiresAt,
       papel: vinculo?.role ?? invite.user.role,
       contaExistente: this.temConta(invite.user),
+      contaDeComprador: this.ehComprador(invite.user),
     };
   }
 
@@ -417,6 +423,8 @@ export class EmployeesService {
       msg: "employee.invite.accepted_with_account",
       employeeId: actor.id,
       storeId,
+      // comprador que virou da equipe (14/12/2026)
+      eraComprador: actor.role === UserRole.revendedor,
     });
     return { storeId };
   }
@@ -425,7 +433,10 @@ export class EmployeesService {
 
   /**
    * Convite pra quem já tem conta (11/12/2026): só como GESTOR, e só pra quem já é dono ou gestor noutra
-   * unidade (o negociador fica numa só; comprador e admin não entram em loja).
+   * unidade (o negociador fica numa só; admin não entra em loja).
+   * Comprador (14/12/2026, decisão do Matheus: "o comprador vira negociador… ele não pode ser os 2"): pode
+   * ser convidado como negociador ou gestor; ao aceitar (logado, acceptWithAccount) a conta vira da equipe
+   * e deixa de comprar. O e-mail e a página do convite avisam isso antes.
    */
   private async convidarQuemJaTemConta(
     actor: SafeUser,
@@ -442,16 +453,17 @@ export class EmployeesService {
         message: "Essa pessoa já está na equipe desta unidade.",
       });
     }
+    const comprador = this.ehComprador(pessoa);
     const podeOutraUnidade =
       this.temConta(pessoa) &&
       (pessoa.role === UserRole.lojista || pessoa.role === UserRole.gestor);
-    if (!podeOutraUnidade) {
+    if (!comprador && !podeOutraUnidade) {
       throw new ConflictException({
         code: "EMAIL_ALREADY_EXISTS",
         message: "Esse e-mail já tem uma conta que não pode entrar em outra unidade.",
       });
     }
-    if (role !== UserRole.gestor) {
+    if (!comprador && role !== UserRole.gestor) {
       throw new ConflictException({
         code: "ACCOUNT_ONLY_AS_MANAGER",
         message: "Essa pessoa já tem conta: dá pra convidar só como gestor.",
@@ -488,7 +500,11 @@ export class EmployeesService {
       return { vinculo: v, invite: inv };
     });
 
-    await this.sendInviteEmail(pessoa, invite, actor, { role, contaExistente: true });
+    await this.sendInviteEmail(pessoa, invite, actor, {
+      role,
+      contaExistente: true,
+      contaDeComprador: comprador,
+    });
     this.logger.log({
       msg: "employee.invited_existing_account",
       employeeId: pessoa.id,
@@ -520,6 +536,11 @@ export class EmployeesService {
   /** A pessoa já tem conta de verdade (criou a senha e está ativa). */
   private temConta(user: User): boolean {
     return user.status === UserStatus.ACTIVE && !!user.passwordHash;
+  }
+
+  /** Conta de comprador (revendedor) pronta: ao aceitar um convite, vira da equipe (14/12/2026). */
+  private ehComprador(user: User): boolean {
+    return this.temConta(user) && user.role === UserRole.revendedor;
   }
 
   /** A unidade do convite (os antigos, sem unidade, são da unidade "de casa" da pessoa). */
@@ -618,7 +639,7 @@ export class EmployeesService {
     employee: User,
     invite: EmployeeInvite,
     actor: SafeUser,
-    opcoes: { role: UserRole; contaExistente: boolean },
+    opcoes: { role: UserRole; contaExistente: boolean; contaDeComprador?: boolean },
   ): Promise<void> {
     const baseUrl = this.config.get<string>("WEB_BASE_URL") ?? "http://localhost:3000";
     const link = `${baseUrl}/convite/${invite.token}`;
@@ -634,6 +655,10 @@ export class EmployeesService {
     const oQueFazer = opcoes.contaExistente
       ? "Você já tem conta na Flashcar: abra o link, entre com ela e aceite o convite"
       : "Acesse o link abaixo pra criar sua senha e ativar sua conta";
+    // comprador: ao aceitar, a conta vira da equipe e deixa de comprar (14/12/2026)
+    const avisoDoComprador = opcoes.contaDeComprador
+      ? `Ao aceitar, sua conta de comprador vira conta de ${opcoes.role === UserRole.gestor ? "gestor" : "negociador"} da ${storeName} e deixa de comprar pelo app.`
+      : null;
     const text = `Olá!
 
 ${actor.name} convidou você pra fazer parte da equipe da ${storeName}${comoPapel} no RadarAuto.
@@ -641,7 +666,7 @@ ${actor.name} convidou você pra fazer parte da equipe da ${storeName}${comoPape
 ${oQueFazer} (válido por ${INVITE_EXPIRATION_DAYS} dias):
 
 ${link}
-
+${avisoDoComprador ? `\n${avisoDoComprador}\n` : ""}
 Se você não esperava esse convite, pode ignorar este email.
 
 — Equipe RadarAuto`;
@@ -657,6 +682,7 @@ Se você não esperava esse convite, pode ignorar este email.
     <p style="margin: 0 0 24px; color: #475569; line-height: 1.6;">
       ${opcoes.contaExistente ? "Você já tem conta na Flashcar: clique no botão, entre com ela e aceite." : "Clique no botão abaixo pra criar sua senha e ativar sua conta."} O link expira em ${INVITE_EXPIRATION_DAYS} dias.
     </p>
+    ${avisoDoComprador ? `<p style="margin: 0 0 24px; padding: 12px 14px; border-radius: 8px; background: #fef9c3; color: #0f172a; line-height: 1.6;">${avisoDoComprador}</p>` : ""}
     <div style="text-align: center; margin: 28px 0;">
       <a href="${link}" style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
         Aceitar convite

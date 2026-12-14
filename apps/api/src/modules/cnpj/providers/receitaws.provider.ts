@@ -8,7 +8,7 @@
  * por isso é fallback.
  */
 import { Injectable, Logger } from "@nestjs/common";
-import type { CnpjLookupResponse, CnpjPartner, CnpjStatus } from "@radar/types";
+import type { CnpjLookupResponse, CnpjStatus } from "@radar/types";
 
 import {
   CnpjNotFoundError,
@@ -16,11 +16,6 @@ import {
   ProviderRateLimitError,
   ProviderUnavailableError,
 } from "./cnpj-provider.interface";
-
-interface ReceitaWsQsaItem {
-  nome: string;
-  qual: string;
-}
 
 interface ReceitaWsPayload {
   status: "OK" | "ERROR";
@@ -41,7 +36,7 @@ interface ReceitaWsPayload {
   bairro: string;
   atividade_principal: Array<{ code: string; text: string }>;
   atividades_secundarias?: Array<{ code: string; text: string }>;
-  qsa: ReceitaWsQsaItem[];
+  // qsa (sócios): não lemos desde 14/12/2026 — o cadastro não mostra dado pessoal do dono
 }
 
 @Injectable()
@@ -102,9 +97,6 @@ export class ReceitaWsProvider implements CnpjProvider {
       NULA: "NULA",
     };
     const activity = p.atividade_principal?.[0];
-    const partners: CnpjPartner[] = (p.qsa ?? [])
-      .filter((q) => q.nome)
-      .map((q) => ({ name: q.nome.trim(), role: q.qual?.trim() ?? null }));
     return {
       cnpj: p.cnpj?.replace(/\D/g, "") ?? "",
       legalName: p.nome,
@@ -125,7 +117,6 @@ export class ReceitaWsProvider implements CnpjProvider {
         .map((a) => (a.code ? a.code.replace(/\D/g, "") : null))
         .filter((c): c is string => !!c),
       mainActivityName: activity?.text ?? null,
-      partners,
       source: "receitaws",
       fetchedAt: new Date().toISOString(),
     };

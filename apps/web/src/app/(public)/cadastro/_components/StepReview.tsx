@@ -1,10 +1,13 @@
 /**
  * StepReview — revisa dados retornados da Receita Federal antes de prosseguir.
+ *
+ * Só os dados da empresa (14/12/2026, pedido do Matheus: "no cadastro de loja, não quero que apareçam
+ * os dados pessoais do dono"): o sócio (Responsável) saiu, e a API nem manda mais os sócios.
  */
 
 import type { CnpjLookupResponse } from "@radar/types";
 
-import { formatCnpj, titleCase } from "./masks";
+import { formatCnpj } from "./masks";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 
 export interface StepReviewProps {
@@ -12,7 +15,6 @@ export interface StepReviewProps {
 }
 
 export function StepReview({ data }: StepReviewProps): JSX.Element {
-  const principal = data.partners[0];
   const address = [data.street, data.number, data.neighborhood].filter(Boolean).join(", ");
   return (
     <>
@@ -72,16 +74,6 @@ export function StepReview({ data }: StepReviewProps): JSX.Element {
             <div className="item">
               <dt>Aberta em</dt>
               <dd>{data.openedAt}</dd>
-            </div>
-          )}
-
-          {principal && (
-            <div className="item">
-              <dt>Responsável</dt>
-              <dd>
-                {titleCase(principal.name)}
-                {principal.role ? ` · ${principal.role}` : ""}
-              </dd>
             </div>
           )}
         </dl>

@@ -3,9 +3,8 @@
  *
  * Propósito: o card A do design system virado pro vendedor — a foto é o card, com a etiqueta da
  *   FIPE e a situação do anúncio no lugar do coração; a ficha branca traz nome, ano/km, preço, os
- *   números (visualizações e favoritos) e as ações: o WhatsApp (manda o anúncio direto pros
- *   contatos ou grupos: no ar com o link; aguardando aprovação, sem o link), editar,
- *   pausar/reativar, vender/reverter e excluir.
+ *   números (visualizações e favoritos) e as ações: o WhatsApp (manda o anúncio pros contatos ou
+ *   grupos, sem o link e com a foto junto), editar, pausar/reativar, vender/reverter e excluir.
  *   Vender e excluir ficam à mostra quando cabem na linha; só quando falta espaço (celular) eles
  *   vão pro "⋯" (pedido de 09/12/2026: "o ⋯ só faz sentido se não tiver espaço no card").
  * Contexto: grade de /app/meus-veiculos. Desenho aprovado: "Meus veículos · A · Vitrine da loja".
@@ -16,9 +15,9 @@
  *   Dois preços (10/12/2026): o dono vê o de venda (o que o comprador vê) e, quando é diferente, o do
  *   cliente embaixo; o funcionário só recebe o do cliente (a API não manda o de venda pra ele). Carro
  *   aguardando ainda não tem preço de venda: mostra o do cliente.
- *   WhatsApp (12/12/2026): também pro negociador, logo que ele cadastra. Aguardando aprovação vai sem
- *   o link; a mensagem só leva o preço de venda quando quem envia vê esse preço e o carro está no ar
- *   (o do cliente nunca vai).
+ *   WhatsApp (12/12/2026): também pro negociador, logo que ele cadastra. Desde 14/12/2026 a mensagem é
+ *   a mesma do "Compartilhar anúncio" da página do carro, sem o link e com a capa junto; só leva o
+ *   preço de venda quando quem envia vê esse preço e o carro está no ar (o do cliente nunca vai).
  *   O dono abre o anúncio "como o comprador vê" pela foto ou pelo nome (abreAnuncio).
  * A11y: cada botão diz o nome do carro; o "⋯" tem aria-expanded e fecha com Esc ou clique fora.
  *   O "⋯" abre de baixo no celular e numa janela no meio da tela no computador (FolhaOuBalao).
@@ -44,7 +43,8 @@ import { usePopAberto } from "@/features/flashcar/painel/usePopAberto";
 import { faltaPraSair } from "./VitrineLoja";
 import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
 import { IconeWhatsApp } from "@/features/flashcar/painel/IconeWhatsApp";
-import { linkDoWhatsApp } from "@/lib/compartilhar-carro";
+import { linkDoWhatsApp, mensagemDoCarro } from "@/lib/compartilhar-carro";
+import { useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
 
 const brl = (cents: number): string =>
   (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
@@ -314,10 +314,10 @@ function useCabeNoRodape(
 }
 
 /**
- * Manda o anúncio direto no WhatsApp: abre o WhatsApp com a mensagem pronta (no celular, o
- * aplicativo; no computador, o WhatsApp Web ou o do computador) e lá o lojista escolhe os contatos
- * ou grupos. É link de verdade (abre em nova aba). No ar, a mensagem leva o link público (/v/<id>);
- * aguardando aprovação, vai sem o link (a página só abre carro na vitrine) e sem preço (12/12/2026).
+ * Manda o anúncio no WhatsApp com a mesma mensagem da página do carro, sem o link (14/12/2026: "deixa
+ * igual, menos o link, mas a foto precisa ir junto"). No celular, abre o compartilhar do aparelho com
+ * a capa e o texto (useFotoPraEnviar) e lá a pessoa toca no WhatsApp. No computador — ou sem a foto
+ * pronta — é o link direto do WhatsApp (abre em nova aba), só com o texto.
  */
 function BotaoWhatsApp({
   carro,
@@ -329,19 +329,31 @@ function BotaoWhatsApp({
   nome: string;
 }): JSX.Element {
   const noAr = carro.status === "ACTIVE";
+  // aguardando: ainda não há preço de venda (o "price" do aguardando não é o de venda)
+  const dados = { ...carro, price: noAr ? carro.price : null };
+  const texto = mensagemDoCarro(dados, loja, { comLink: false });
+  const link = linkDoWhatsApp(dados, loja, { comLink: false });
+  const foto = useFotoPraEnviar(carro.coverPhoto, nome);
+
+  function enviarComFoto(e: React.MouseEvent<HTMLAnchorElement>): void {
+    if (!foto) return; // sem a foto pronta: segue o link direto do WhatsApp
+    e.preventDefault();
+    navigator.share({ files: [foto], text: texto }).catch((erro: unknown) => {
+      // fechou o compartilhar: nada; outro erro: tenta o link direto (só o texto)
+      if (erro instanceof DOMException && erro.name === "AbortError") return;
+      window.open(link, "_blank", "noopener,noreferrer");
+    });
+  }
+
   return (
     <a
       className="mv-redondo mv-whats"
-      href={linkDoWhatsApp(
-        // aguardando: ainda não há preço de venda (o "price" do aguardando não é o de venda)
-        { ...carro, price: noAr ? carro.price : null },
-        loja,
-        { comLink: noAr },
-      )}
+      href={link}
+      onClick={enviarComFoto}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Enviar ${nome} no WhatsApp`}
-      title={noAr ? "Enviar no WhatsApp" : "Enviar no WhatsApp (sem o link até a aprovação)"}
+      title="Enviar no WhatsApp"
     >
       <IconeWhatsApp />
     </a>

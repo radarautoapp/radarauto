@@ -907,21 +907,23 @@
 }
 
 /* ── negociador (12/12/2026): o preço sugerido de venda e a FIPE que recolhe (PassoPreco) ── */
+/* o olho da FIPE (14/12/2026: só o ícone, redondo, 44px pro dedo) */
 .fc-painel .cad-ref-ver-fipe {
-  min-height: 36px;
-  padding: 0 14px 0 10px;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
   border: 2px solid #edebe6;
-  border-radius: 999px;
+  border-radius: 50%;
   background: var(--fc-branco);
   color: var(--fc-tinta);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font: 800 13px var(--fc-fonte);
-  white-space: nowrap;
+  justify-content: center;
   cursor: pointer;
 }
-.fc-painel .cad-ref-ver-fipe:hover {
+.fc-painel .cad-ref-ver-fipe:hover,
+.fc-painel .cad-ref-ver-fipe[aria-expanded="true"] {
   border-color: var(--fc-tinta);
 }
 .fc-painel .cad-fipe-aberta {

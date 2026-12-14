@@ -28,6 +28,9 @@ export function configurarApp(app: NestExpressApplication): void {
   if ((process.env.STORAGE_PROVIDER ?? "local") === "local") {
     app.useStaticAssets(join(process.cwd(), process.env.LOCAL_STORAGE_ROOT ?? "uploads"), {
       prefix: "/uploads/",
+      // como o bucket público do Supabase (que manda Access-Control-Allow-Origin: *): o card de Meus
+      // veículos busca a capa pra mandar junto no WhatsApp (useFotoPraEnviar) — 14/12/2026
+      setHeaders: (res) => res.setHeader("Access-Control-Allow-Origin", "*"),
     });
   }
   const config = app.get(ConfigService);

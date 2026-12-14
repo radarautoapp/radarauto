@@ -19,7 +19,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { CnpjLookupResponse } from "@radar/types";
 import { useWizard } from "@radar/ui";
@@ -35,7 +35,7 @@ import { openSans } from "@/features/flashcar/fonte";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { useAuthStore } from "@/stores/auth.store";
 
-import { maskPhone, titleCase } from "./masks";
+import { maskPhone } from "./masks";
 import { StepCnpj, type CnpjStepError } from "./StepCnpj";
 import { StepCpf } from "./StepCpf";
 import { StepEmail } from "./StepEmail";
@@ -65,7 +65,6 @@ export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element 
     ...EMPTY_USER,
     email: lojista?.email ?? "",
   }));
-  const userTouchedNameRef = useRef(false);
 
   const [cnpjInput, setCnpjInput] = useState("");
   const [cnpjData, setCnpjData] = useState<CnpjLookupResponse | null>(null);
@@ -195,13 +194,7 @@ export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element 
 
   const { currentStep } = wizard;
 
-  /* Pré-preenche nome com sócio principal ao entrar no step "name" */
-  useEffect(() => {
-    if (currentStep === "name" && cnpjData && !userTouchedNameRef.current && !userForm.name) {
-      const principal = cnpjData.partners[0]?.name;
-      if (principal) setUserForm((p) => ({ ...p, name: titleCase(principal) }));
-    }
-  }, [currentStep, cnpjData, userForm.name]);
+  // O nome começa vazio: não vem mais do sócio do CNPJ (14/12/2026, sem dado pessoal do dono no cadastro).
 
   /* Invalida tokens se email/phone mudam após verificar */
   useEffect(() => {
@@ -217,7 +210,6 @@ export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element 
   }, [userForm.phone]);
 
   const handleNameChange = (v: string): void => {
-    userTouchedNameRef.current = true;
     setUserForm((prev) => ({ ...prev, name: v }));
   };
 
@@ -284,7 +276,6 @@ export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element 
               value={userForm.name}
               onChange={handleNameChange}
               onKeyDown={onInputKeyDown}
-              hint={cnpjData?.partners[0]?.name ? "Sugerimos pelo CNPJ. Pode editar." : undefined}
               disabled={wizard.busy}
             />
           )}

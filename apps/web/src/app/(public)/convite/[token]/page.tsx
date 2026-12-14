@@ -12,6 +12,8 @@
  * Quem já tem conta (11/12/2026, gestor em mais de uma unidade): sem nome nem senha — entra com a conta
  * (o login volta pra cá) e toca em "Aceitar convite" (POST /employees/invite/:token/aceitar); o painel
  * abre já na unidade nova.
+ * Conta de comprador (14/12/2026, "o comprador vira negociador… ele não pode ser os 2"): o mesmo caminho,
+ * com o aviso de que, ao aceitar, a conta vira da equipe e deixa de comprar (contaDeComprador da API).
  * A11y: <label> em cada campo, olhinho com aria-label/aria-pressed, erros com role="alert".
  */
 "use client";
@@ -162,6 +164,13 @@ export default function ConvitePage(): JSX.Element {
               </span>
             </div>
           </div>
+          {info.contaDeComprador && (
+            <p className="fc-aviso-conta">
+              Ao aceitar, sua conta de comprador vira conta de{" "}
+              {info.papel === "gestor" ? "gestor" : "negociador"} da {info.storeName} e deixa de
+              comprar pelo app.
+            </p>
+          )}
           {saveError && (
             <div key={saveError} className="auth-error" role="alert">
               <span>{saveError}</span>

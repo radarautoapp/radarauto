@@ -338,3 +338,29 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - Testes: 310.
 
 - Publicado em 12/12: a migração `20261212120000_ficha_fotos_e_topo` foi aplicada no Supabase antes do push (2 anúncios ganharam a ordem; 0 tabelas sem RLS).
+
+## 14/12/2026 — olho da FIPE, foto no WhatsApp do negociador e cadastro sem dado do dono
+
+- "Onde tem Ver FIPE não precisa, deixa só o toggle do olho": o botão virou só o ícone (olho; aberto, olho riscado).
+- "Quando o negociador envia o carro, não está indo a foto e faltam informações" (print de um Gol 2010 aguardando: só
+  "Flashcar", nome, cidade e km). Causas: sem o link (carro aguardando) o WhatsApp não tem de onde puxar a foto; o nome da
+  loja vinha da /stores/me, que o negociador não lê; e sem preço a FIPE também sumia. Agora: nome da unidade, FIPE e, no
+  celular, a capa junto pelo compartilhar do aparelho. Preço continua fora (aguardando não tem preço de venda e o
+  negociador não vê o de venda); o link entra depois da aprovação.
+- "No cadastro de loja, não quero que apareçam os dados pessoais do dono": saiu o Responsável (sócio) da revisão do CNPJ e
+  o nome sugerido pelo sócio; a API parou de ler/mandar os sócios.
+- Não deu pra testar no iPhone simulado (o teclado do simulador não digitou o login); a foto virando JPEG foi conferida no
+  navegador do computador. Testes: 310.
+- Depois, vendo a mensagem de exemplo: "cadê os opcionais e o resto?". A mensagem passou a levar a ficha toda (câmbio e
+  combustível, cor, único dono, revisão na concessionária, todos os opcionais, Avaliação e Observações); a lista de Meus
+  veículos passou a mandar esses campos. Testes: 311.
+- "Está igual quando compartilha da página de detalhes?" Não estava (a página tinha o formato antigo: até 8 opcionais,
+  sem cor/único dono/revisão/avaliação). Ele: "deixa igual, menos o link, mas a foto precisa ir junto". Agora o card e o
+  "Compartilhar anúncio" da página usam a mesma mensagem, sem link, com a capa junto pelo compartilhar do celular (no ar
+  também). O "Tenho interesse" pra loja usa a mesma mensagem e mantém o link. Conferido na prévia (celular simulado): os
+  dois textos idênticos, com a foto em JPEG.
+- "Tentamos cadastrar um negociador, mas o e-mail já era de comprador" (o convite recusava: comprador não entrava em loja
+  desde 11/12). Perguntei; ele escolheu primeiro "os dois na mesma conta" e corrigiu logo: "o comprador vira negociador…
+  ele não pode ser os 2". Agora o convite aceita e-mail de comprador; o e-mail e a página avisam que a conta deixa de
+  comprar; ao aceitar, vira negociador da loja. Tirar da equipe libera o CPF além do e-mail. Conferido na prévia: o
+  comprador de teste aceitou, caiu em Meus veículos e o Radar passou a mandar pra lá. Testes: 315.

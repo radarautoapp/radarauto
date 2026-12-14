@@ -58,6 +58,8 @@ export interface InviteInfoResponse {
   papel: "lojista" | PapelDaEquipe;
   /** A pessoa já tem conta (convite pra outra unidade): entra com ela e aceita, sem criar senha. */
   contaExistente: boolean;
+  /** A conta é de comprador: ao aceitar, vira da equipe e deixa de comprar (14/12/2026). */
+  contaDeComprador: boolean;
 }
 
 export interface AcceptWithAccountResponse {

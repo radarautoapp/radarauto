@@ -255,3 +255,53 @@ describe("Meus veículos: quem voltou pro ar vai pro topo (12/12/2026)", () => {
     expect(dadosDa(noAr.prisma.listing.update).bumpedAt).toBeUndefined();
   });
 });
+
+describe("Mensagem do WhatsApp com a ficha toda (14/12/2026)", () => {
+  it("a lista de Meus veículos manda a ficha, os opcionais, a avaliação e as observações", async () => {
+    const { service, prisma } = servico();
+    prisma.vehicle.findMany.mockResolvedValueOnce([
+      {
+        id: "v1",
+        brand: "Toyota",
+        model: "Corolla",
+        version: "XEi",
+        year: 2022,
+        yearModel: 2023,
+        km: 28000,
+        color: "Prata",
+        price: 9500000,
+        clientPrice: 8800000,
+        fipe: 11040000,
+        city: "Blumenau",
+        state: "SC",
+        photos: ["a.webp"],
+        delivery: false,
+        createdAt: new Date("2026-12-14T12:00:00Z"),
+        transm: "Automático",
+        fuel: "Flex",
+        singleOwner: true,
+        dealerServiceKm: 60000,
+        optionals: ["Ar-condicionado", "Multimídia"],
+        obs: "IPVA 2026 pago",
+        expensesNote: "Pneus novos",
+        listing: {
+          status: "PENDING",
+          views: 0,
+          favorites: 0,
+          expiresAt: null,
+          createdBy: { name: "Maria" },
+        },
+      },
+    ]);
+    const [carro] = await service.list(lojista);
+    expect(carro).toMatchObject({
+      transm: "Automático",
+      fuel: "Flex",
+      singleOwner: true,
+      dealerServiceKm: 60000,
+      optionals: ["Ar-condicionado", "Multimídia"],
+      expensesNote: "Pneus novos",
+      obs: "IPVA 2026 pago",
+    });
+  });
+});

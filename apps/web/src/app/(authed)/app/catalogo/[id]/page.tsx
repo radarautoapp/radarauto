@@ -8,7 +8,8 @@
  * barra presa embaixo. A página desenha o próprio topo (o layout pede semCabecalho).
  *
  * A lógica é a de antes: registra a visita e o tempo de tela (engine de leads), o clique no
- * WhatsApp vira lead, compartilhar abre o menu do celular ou copia a mensagem. Paywall: galeria
+ * WhatsApp vira lead, compartilhar abre o menu do celular (com a capa junto, sem o link: 14/12/2026) ou
+ * copia a mensagem — a mesma do card de Meus veículos (lib/compartilhar-carro). Paywall: galeria
  * limitada, vendedor e números são premium (o backend não manda esses dados para FREE).
  */
 "use client";
@@ -26,6 +27,8 @@ import { IconeDuo, type NomeIcone } from "@/features/flashcar/painel/IconeDuo";
 import { Vazio } from "@/features/flashcar/painel/Vazio";
 import { toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";
+import { mensagemDoCarro } from "@/lib/compartilhar-carro";
+import { useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
 import { usePageTime } from "@/lib/usePageTime";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -38,48 +41,6 @@ import "./carro.css";
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 const num = (n: number) => n.toLocaleString("pt-BR");
-
-/**
- * Monta a mensagem pre-definida de contato (WhatsApp), enviada pelo interessado
- * ao lojista. Inclui os dados principais do veiculo + link do anuncio.
- */
-function buildContactMessage(v: VehicleDetail, withInterest = true): string {
-  const L = "━".repeat(12);
-  const desconto = v.fipe > v.price ? Math.round((1 - v.price / v.fipe) * 100) : 0;
-  const linhas = [
-    `🚗 *${v.storeName || "Flashcar"}*`,
-    L,
-    `*${v.brand} ${v.model} ${v.year}*`,
-    L,
-    `📍 ${v.city}/${v.state}`,
-    `⚙️ ${v.transm} · ${v.fuel}`,
-    `🛣️ ${num(v.km)} km`,
-  ];
-  if (v.optionals.length > 0) {
-    const top = v.optionals.slice(0, 8).join(" · ");
-    const extra = v.optionals.length > 8 ? ` +${v.optionals.length - 8}` : "";
-    linhas.push(`✨ ${top}${extra}`);
-  }
-  if (v.fipe > 0) {
-    linhas.push(L, `💰 FIPE: R$ ${brl(v.fipe)}`);
-    linhas.push(
-      desconto > 0
-        ? `✅ *Por: R$ ${brl(v.price)}* (-${desconto}%)`
-        : `✅ *Por: R$ ${brl(v.price)}*`,
-    );
-  } else {
-    linhas.push(L, `✅ *R$ ${brl(v.price)}*`);
-  }
-  if (v.obs && v.obs.trim().length > 0) {
-    linhas.push(L, `📝 ${v.obs.trim()}`);
-  }
-  linhas.push(L);
-  if (withInterest) {
-    linhas.push("Tenho interesse neste veículo! Ainda está disponível?", "");
-  }
-  linhas.push(`🔗 https://www.radarauto.app/v/${v.id}`);
-  return linhas.join("\n");
-}
 
 /** O parecido vira um item do Radar pra usar o mesmo card A (os campos que faltam ficam neutros). */
 function comoItem(s: SimilarVehicle): CatalogItem {
@@ -184,14 +145,18 @@ export default function VehicleDetailPage() {
     [],
   );
 
+  // a capa pronta pra ir junto no compartilhar do celular (14/12/2026: a mensagem vai sem o link)
+  const foto = useFotoPraEnviar(v?.photos[0] ?? null, v ? `${v.brand} ${v.model}` : "carro");
+
   const handleShare = useCallback(async () => {
     if (!v) return;
-    const msg = buildContactMessage(v, false);
-    // Celular: menu de compartilhamento nativo. Desktop: copia (lojista no web
+    // a mesma mensagem do WhatsApp do card de Meus veículos: a ficha toda, sem o link (14/12/2026)
+    const msg = mensagemDoCarro(v, v.storeName, { comLink: false });
+    // Celular: menu de compartilhamento nativo, com a capa junto. Desktop: copia (lojista no web
     // cola direto no WhatsApp web).
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({ text: msg });
+        await navigator.share(foto ? { files: [foto], text: msg } : { text: msg });
         return;
       } catch {
         // usuario cancelou ou share falhou -> cai pro copiar
@@ -203,7 +168,7 @@ export default function VehicleDetailPage() {
     } catch {
       // ambiente sem clipboard: ignora silenciosamente
     }
-  }, [v, avisar]);
+  }, [v, foto, avisar]);
 
   if (loading) {
     return (
@@ -238,7 +203,7 @@ export default function VehicleDetailPage() {
   const linkWhatsApp =
     v.premium && v.seller?.whatsapp
       ? // api.whatsapp.com direto: o wa.me redireciona pra lá e no caminho os emojis viram losango com interrogação (09/12/2026)
-        `https://api.whatsapp.com/send?phone=${v.seller.whatsapp.replace(/\D/g, "")}&text=${encodeURIComponent(buildContactMessage(v))}`
+        `https://api.whatsapp.com/send?phone=${v.seller.whatsapp.replace(/\D/g, "")}&text=${encodeURIComponent(mensagemDoCarro(v, v.storeName, { interesse: true }))}`
       : null;
   const contato = {
     v,

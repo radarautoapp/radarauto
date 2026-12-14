@@ -1,15 +1,17 @@
 /**
- * linkDoWhatsApp — o lojista manda o anúncio dele direto pro WhatsApp (contatos ou grupos).
+ * mensagemDoCarro / linkDoWhatsApp — a mensagem do carro pro WhatsApp, uma só pro app inteiro.
  *
- * Propósito: o botão com o ícone do WhatsApp no card do carro no ar (Meus veículos) abre o WhatsApp
- *   já com a mensagem pronta; lá a pessoa escolhe os contatos ou grupos. Sem o menu de compartilhar
- *   do aparelho (pedido de 09/12/2026: "deve mandar diretamente pro WhatsApp").
- * Regras importantes: a mensagem segue o formato da página do carro (sem o "Tenho interesse") e
- *   termina com o link público do anúncio (/v/<id>, que abre a prévia com foto no WhatsApp).
- *   12/12/2026 (pedido do Matheus): o negociador também envia, logo que cadastra. Carro ainda não
- *   aprovado vai SEM o link (a página pública só abre carro no ar). Sem preço de venda (o negociador
- *   não vê; carro aguardando ainda não tem), a mensagem vai sem o bloco do preço — nunca com o preço
- *   do cliente.
+ * Propósito: o WhatsApp do card de Meus veículos, o "Compartilhar anúncio" e o "Tenho interesse" da
+ *   página do carro usam a mesma mensagem (14/12/2026: "deixa igual, menos o link, mas a foto precisa
+ *   ir junto").
+ * Regras importantes: leva a ficha toda ("cadê os opcionais e o resto?"): câmbio e combustível, cor,
+ *   único dono, revisado na concessionária, todos os opcionais, FIPE e preço, a Avaliação e as
+ *   Observações — só o que o carro tem. Placa e categoria não vão.
+ *   Os dois compartilhar vão SEM o link e com a capa junto (no celular, pelo compartilhar do aparelho:
+ *   useFotoPraEnviar; no computador, só o texto). O "Tenho interesse" pra loja mantém o link: vai pro
+ *   número da loja, onde não dá pra anexar foto, e é o link que mostra o carro com a foto.
+ *   Preço: só o de venda, e só pra quem vê esse preço (o negociador não vê; carro aguardando ainda
+ *   não tem) — nunca o do cliente; sem ele, vai a FIPE de referência.
  *   O endereço é api.whatsapp.com/send, nunca wa.me: o wa.me redireciona e troca todo emoji por
  *   losango com "?"; o api.whatsapp.com mantém os emojis no aplicativo do celular, no WhatsApp Web
  *   e no WhatsApp do computador (conferido em 09/12/2026).
@@ -20,6 +22,8 @@ export interface CarroPraCompartilhar {
   brand: string;
   model: string;
   year: number;
+  /** Ano do modelo: quando é outro, o título leva "2022/2023". */
+  yearModel?: number;
   km: number;
   /** Preço de venda em centavos; null = sem preço na mensagem (negociador ou carro aguardando). */
   price: number | null;
@@ -27,14 +31,30 @@ export interface CarroPraCompartilhar {
   fipe: number;
   city: string;
   state: string;
+  // a ficha e o resto do que a página do carro mostra (14/12/2026: "cadê os opcionais e o resto?");
+  // o que não vier fica de fora da mensagem
+  transm?: string;
+  fuel?: string;
+  color?: string;
+  singleOwner?: boolean;
+  dealerServiceKm?: number | null;
+  optionals?: string[];
+  /** A Avaliação do cadastro (os gastos que a loja anotou). */
+  expensesNote?: string | null;
+  obs?: string | null;
 }
 
 const brl = (centavos: number): string =>
   (centavos / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 
 export interface OpcoesDaMensagem {
-  /** Com o link do anúncio (/v/<id>). Só carro no ar: o aguardando vai sem (12/12/2026). Padrão: com. */
+  /**
+   * Com o link do anúncio (/v/<id>). Padrão: com. Os compartilhar (card de Meus veículos e página do
+   * carro) vão sem desde 14/12/2026, com a foto junto; o "Tenho interesse" pra loja mantém o link.
+   */
   comLink?: boolean;
+  /** O "Tenho interesse" do comprador pra loja (página do carro): a pergunta vai antes do link. */
+  interesse?: boolean;
 }
 
 export function mensagemDoCarro(
@@ -43,14 +63,28 @@ export function mensagemDoCarro(
   opcoes: OpcoesDaMensagem = {},
 ): string {
   const L = "━".repeat(12);
+  const ano = c.yearModel && c.yearModel !== c.year ? `${c.year}/${c.yearModel}` : `${c.year}`;
   const linhas = [
     `🚗 *${loja || "Flashcar"}*`,
     L,
-    `*${c.brand} ${c.model} ${c.year}*`,
+    `*${c.brand} ${c.model} ${ano}*`,
     L,
     `📍 ${c.city}/${c.state}`,
     `🛣️ ${c.km.toLocaleString("pt-BR")} km`,
   ];
+  // a ficha (14/12/2026)
+  const cambioECombustivel = [c.transm, c.fuel].filter((x) => !!x && x.trim()).join(" · ");
+  if (cambioECombustivel) linhas.push(`⚙️ ${cambioECombustivel}`);
+  if (c.color && c.color.trim()) linhas.push(`🎨 ${c.color.trim()}`);
+  if (c.singleOwner) linhas.push("👤 Único dono");
+  if (c.dealerServiceKm != null) {
+    linhas.push(
+      `🛡️ Revisado na concessionária até ${c.dealerServiceKm.toLocaleString("pt-BR")} km`,
+    );
+  }
+  if (c.optionals && c.optionals.length > 0) {
+    linhas.push(L, `✨ *Opcionais:* ${c.optionals.join(" · ")}`);
+  }
   const preco = c.price;
   if (preco !== null && preco > 0) {
     const desconto = c.fipe > preco ? Math.round((1 - preco / c.fipe) * 100) : 0;
@@ -62,11 +96,25 @@ export function mensagemDoCarro(
     } else {
       linhas.push(L, `✅ *R$ ${brl(preco)}*`);
     }
+  } else if (c.fipe > 0) {
+    // sem preço de venda (negociador ou carro aguardando): vai só a FIPE de referência
+    linhas.push(L, `💰 FIPE: R$ ${brl(c.fipe)}`);
+  }
+  // Avaliação e Observações, na ordem da página do carro (14/12/2026)
+  const avaliacao = c.expensesNote?.trim();
+  const obs = c.obs?.trim();
+  if (avaliacao || obs) {
+    linhas.push(L);
+    if (avaliacao) linhas.push(`🛠️ *Avaliação:* ${avaliacao}`);
+    if (obs) linhas.push(`📝 *Observações:* ${obs}`);
+  }
+  if (opcoes.interesse) {
+    linhas.push(L, "Tenho interesse neste veículo! Ainda está disponível?");
   }
   if (opcoes.comLink !== false) {
     // no navegador é o endereço do site; fora dele (servidor) fica só o caminho
     const origem = typeof window === "undefined" ? "" : window.location.origin;
-    linhas.push(L, `🔗 ${origem}/v/${c.id}`);
+    linhas.push(opcoes.interesse ? "" : L, `🔗 ${origem}/v/${c.id}`);
   }
   return linhas.join("\n");
 }

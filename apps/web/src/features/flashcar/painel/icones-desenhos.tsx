@@ -21,6 +21,7 @@ export type NomeIcone =
   | "bolt"
   | "tag"
   | "eye"
+  | "eyeOff"
   | "crown"
   | "pin"
   | "edit"
@@ -278,6 +279,17 @@ export const DESENHOS: Record<NomeIcone, Desenho> = {
         fill={b}
       />
       <path d="M8.4 12a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0z" fill={d} />
+    </>
+  ),
+  /** O olho riscado: "esconder" (14/12/2026, o olho da FIPE no cadastro). */
+  eyeOff: (b, d) => (
+    <>
+      <path
+        d="M1.8 12C3.9 7.9 7.6 5 12 5s8.1 2.9 10.2 7c-2.1 4.1-5.8 7-10.2 7s-8.1-2.9-10.2-7z"
+        fill={b}
+      />
+      <path d="M8.4 12a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0z" fill={d} />
+      <path d="M4.1 2.7l17.2 17.2a1 1 0 0 1-1.4 1.4L2.7 4.1a1 1 0 0 1 1.4-1.4z" fill={d} />
     </>
   ),
   crown: (b, d) => (

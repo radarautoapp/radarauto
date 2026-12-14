@@ -7,7 +7,7 @@
  *   que o comprador vê). O funcionário digita só o do cliente; o dono da loja digita os dois, com o
  *   velocímetro e o Recomendado no de venda e a margem entre eles.
  *   Negociador (12/12/2026, pedido do Matheus): vê o preço sugerido de venda e a FIPE num bloco que
- *   recolhe — recolhido (o padrão), só o sugerido e o botão "Ver FIPE"; aberto, a FIPE pra ele conferir
+ *   recolhe — recolhido (o padrão), só o sugerido e o botão do olho (14/12/2026: sem o texto "Ver FIPE"); aberto, a FIPE pra ele conferir
  *   antes de apresentar o preço ao cliente (que pode estar olhando a tela).
  * Contexto: VehicleWizard (último passo no cadastro e na edição).
  * Regras importantes: as faixas e a conta do % são as do Radar (FAIXAS_FIPE, diffFipe, precoAteFaixa
@@ -160,10 +160,11 @@ export function PassoPreco({
                 className="cad-ref-ver-fipe"
                 aria-expanded={verFipe}
                 aria-controls="cad-fipe-negociador"
+                aria-label={verFipe ? "Esconder a FIPE" : "Ver a FIPE"}
+                title={verFipe ? "Esconder a FIPE" : "Ver a FIPE"}
                 onClick={() => onVerFipe(!verFipe)}
               >
-                <IconeDuo nome={verFipe ? "fechar" : "eye"} tamanho={16} tom="tinta" />
-                {verFipe ? "Esconder FIPE" : "Ver FIPE"}
+                <IconeDuo nome={verFipe ? "eyeOff" : "eye"} tamanho={20} tom="tinta" />
               </button>
             </span>
             <strong className={`cad-ref-valor${recomendado?.faixa ? " cad-ref-valor-faixa" : ""}`}>

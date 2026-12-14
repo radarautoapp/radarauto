@@ -26,7 +26,7 @@ import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { JanelaConfirmar } from "@/features/flashcar/painel/JanelaConfirmar";
 import { ErroDaLista, Vazio } from "@/features/flashcar/painel/Vazio";
 import { toFriendlyError } from "@/lib/error-messages";
-import { storesApi } from "@/lib/stores-api";
+import { authApi } from "@/lib/auth-api";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { vehiclesApi } from "../cadastrar-veiculo/_wizard/vehicles-api";
@@ -47,15 +47,18 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
 export default function MeusVeiculosPage(): JSX.Element {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  // nome da loja pra mensagem do anúncio no WhatsApp (CardVendedor → linkDoWhatsApp)
+  // nome da loja pra mensagem do anúncio no WhatsApp (CardVendedor → linkDoWhatsApp). Vem da unidade
+  // aberta, que o negociador também lê (14/12/2026: a /stores/me é só do dono e do gestor, e a
+  // mensagem dele saía "Flashcar").
   const [nomeDaLoja, setNomeDaLoja] = useState<string | null>(null);
   useEffect(() => {
     if (!user?.storeId) return;
     let vivo = true;
-    storesApi
-      .getMine()
+    authApi
+      .unidades()
       .then((r) => {
-        if (vivo) setNomeDaLoja(r.store.name);
+        const aberta = r.unidades.find((u) => u.ativa);
+        if (vivo && aberta) setNomeDaLoja(aberta.nome);
       })
       .catch(() => undefined);
     return () => {

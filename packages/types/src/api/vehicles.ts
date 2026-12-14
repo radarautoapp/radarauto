@@ -30,6 +30,21 @@ export interface VehicleListItem {
   coverPhoto: string | null;
   photoCount: number;
   delivery: boolean;
+  /**
+   * A ficha e o resto do que a página do carro mostra, pra mensagem do WhatsApp do card (14/12/2026:
+   * "cadê os opcionais e o resto?").
+   */
+  transm: string;
+  fuel: string;
+  singleOwner: boolean;
+  /** "Revisado na concessionária até" (km); null = não informado. */
+  dealerServiceKm: number | null;
+  /** Opcionais, na ordem do cadastro. */
+  optionals: string[];
+  /** A Avaliação do cadastro (os gastos que a loja anotou). */
+  expensesNote: string | null;
+  /** Observações. */
+  obs: string | null;
   /** Status do anúncio */
   status: ListingStatusDto;
   views: number;

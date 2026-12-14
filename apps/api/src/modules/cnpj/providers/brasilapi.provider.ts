@@ -9,7 +9,7 @@
  * Normaliza a resposta pra CnpjLookupResponse incluindo QSA (sócios).
  */
 import { Injectable, Logger } from "@nestjs/common";
-import type { CnpjLookupResponse, CnpjPartner, CnpjStatus } from "@radar/types";
+import type { CnpjLookupResponse, CnpjStatus } from "@radar/types";
 
 import {
   CnpjNotFoundError,
@@ -17,11 +17,6 @@ import {
   ProviderRateLimitError,
   ProviderUnavailableError,
 } from "./cnpj-provider.interface";
-
-interface BrasilApiQsaItem {
-  nome_socio: string;
-  qualificacao_socio: string | null;
-}
 
 interface BrasilApiPayload {
   cnpj: string;
@@ -41,7 +36,7 @@ interface BrasilApiPayload {
   cnae_fiscal: number | null;
   cnae_fiscal_descricao: string | null;
   cnaes_secundarios: Array<{ codigo: number; descricao: string }> | null;
-  qsa: BrasilApiQsaItem[] | null;
+  // qsa (sócios): não lemos desde 14/12/2026 — o cadastro não mostra dado pessoal do dono
 }
 
 @Injectable()
@@ -93,12 +88,6 @@ export class BrasilApiProvider implements CnpjProvider {
       INAPTA: "INAPTA",
       NULA: "NULA",
     };
-    const partners: CnpjPartner[] = (p.qsa ?? [])
-      .filter((q) => q.nome_socio)
-      .map((q) => ({
-        name: q.nome_socio.trim(),
-        role: q.qualificacao_socio?.trim() ?? null,
-      }));
     return {
       cnpj: p.cnpj,
       legalName: p.razao_social,
@@ -119,7 +108,6 @@ export class BrasilApiProvider implements CnpjProvider {
       secondaryActivityCodes: (p.cnaes_secundarios ?? [])
         .map((c) => (c.codigo ? String(c.codigo) : null))
         .filter((c): c is string => !!c),
-      partners,
       source: "brasilapi",
       fetchedAt: new Date().toISOString(),
     };

@@ -323,3 +323,83 @@ describe("EmployeesService — aceitar o convite (11/12/2026)", () => {
     });
   });
 });
+
+describe("EmployeesService — comprador vira da equipe (14/12/2026)", () => {
+  const conviteDe = (userId: string, user: Linha): Linha => ({
+    id: "inv-1",
+    token: "tok",
+    userId,
+    storeId: "loja-1",
+    usedAt: null,
+    expiresAt: new Date(Date.now() + 86_400_000),
+    user,
+  });
+
+  it("o e-mail de comprador pode ser convidado como negociador (vínculo pendente e o e-mail avisa)", async () => {
+    const caio = pessoa("u-caio", "revendedor", { storeId: null });
+    const { tx, email, service } = servico({ pessoas: [caio], vinculos: [] });
+    const res = await service.invite(dono, "u-caio@x.com", "funcionario");
+    expect(tx.user.create).not.toHaveBeenCalled();
+    expect(tx.storeMember.create.mock.calls[0]?.[0].data).toMatchObject({
+      userId: "u-caio",
+      storeId: "loja-1",
+      role: "funcionario",
+      status: "PENDING",
+    });
+    expect(res.status).toBe("PENDING_ACTIVATION");
+    const texto = email.send.mock.calls[0]?.[0].text as string;
+    expect(texto).toContain("Você já tem conta");
+    expect(texto).toContain("sua conta de comprador vira conta de negociador");
+    expect(texto).toContain("deixa de comprar");
+  });
+
+  it("a página do convite sabe que é conta de comprador; aceitar logado vira negociador da loja", async () => {
+    const caio = pessoa("u-caio", "revendedor", { storeId: null });
+    const { prisma, service } = servico({
+      pessoas: [caio],
+      vinculos: [vinculo("u-caio", "loja-1", "funcionario", { status: "PENDING" })],
+    });
+    prisma.employeeInvite.findUnique.mockResolvedValue(conviteDe("u-caio", caio));
+
+    const info = await service.getInviteByToken("tok");
+    expect(info).toMatchObject({
+      contaExistente: true,
+      contaDeComprador: true,
+      papel: "funcionario",
+    });
+    expect(await codigo(service.acceptInvite("tok", { name: "Caio", password: "12345678" }))).toBe(
+      "INVITE_NEEDS_LOGIN",
+    );
+
+    const res = await service.acceptWithAccount(caio as never, "s-1", "tok");
+    expect(res).toEqual({ storeId: "loja-1" });
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: "u-caio" },
+      data: { storeId: "loja-1", role: "funcionario" },
+    });
+  });
+
+  it("convite de quem não é comprador continua igual (gestor de outra unidade não vira negociador)", async () => {
+    const { service } = servico({
+      pessoas: [pessoa("u-ana", "gestor", { storeId: "loja-2" })],
+      vinculos: [vinculo("u-ana", "loja-2", "gestor")],
+    });
+    expect(await codigo(service.invite(dono, "u-ana@x.com", "funcionario"))).toBe(
+      "ACCOUNT_ONLY_AS_MANAGER",
+    );
+  });
+
+  it("se sair da equipe, a conta apagada libera o e-mail e o CPF (pode voltar a ser comprador)", async () => {
+    const caio = pessoa("u-caio", "funcionario", { cpf: "12345678909" });
+    const { prisma, service } = servico({
+      pessoas: [caio],
+      vinculos: [vinculo("u-caio", "loja-1", "funcionario")],
+    });
+    await service.remove(dono, "u-caio");
+    const apagou = prisma.user.update.mock.calls.find(
+      (c: [{ data: Record<string, unknown> }]) => c[0].data.deletedAt,
+    );
+    expect(apagou?.[0].data).toMatchObject({ cpf: null });
+    expect(String(apagou?.[0].data.email)).toContain("+deleted-");
+  });
+});
