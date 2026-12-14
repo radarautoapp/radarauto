@@ -27,7 +27,7 @@ import { IconeDuo, type NomeIcone } from "@/features/flashcar/painel/IconeDuo";
 import { Vazio } from "@/features/flashcar/painel/Vazio";
 import { toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";
-import { mensagemDoCarro } from "@/lib/compartilhar-carro";
+import { linkDoWhatsAppWeb, mensagemDoCarro } from "@/lib/compartilhar-carro";
 import { noCelular, useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
 import { usePageTime } from "@/lib/usePageTime";
 import { useAuthStore } from "@/stores/auth.store";
@@ -150,12 +150,21 @@ export default function VehicleDetailPage() {
 
   const handleShare = useCallback(async () => {
     if (!v) return;
-    // a mesma mensagem do WhatsApp do card de Meus veículos: a ficha toda, sem o link (14/12/2026)
-    const msg = mensagemDoCarro(v, v.storeName, { comLink: false });
-    // Celular: menu de compartilhamento nativo, com a capa junto. Computador: copia, pra colar no
-    // WhatsApp — o compartilhar do sistema (Windows) entregava pro WhatsApp do computador, que quebrava os
-    // emojis e as quebras de linha (14/12/2026).
-    if (noCelular() && typeof navigator !== "undefined" && navigator.share) {
+    // a mesma mensagem do WhatsApp do card de Meus veículos: a ficha toda e, com o carro no ar, o link
+    // (14/12/2026: aprovado vai com o link)
+    const msg = mensagemDoCarro(v, v.storeName, { comLink: v.status === "ACTIVE" });
+    // Computador: o WhatsApp Web com a mensagem pronta (14/12/2026) — o compartilhar do sistema entregava
+    // pro WhatsApp do computador, que quebrava os emojis e as linhas. No ar, a foto vem na prévia do link.
+    if (!noCelular()) {
+      window.open(
+        linkDoWhatsAppWeb(v, v.storeName, { comLink: v.status === "ACTIVE" }),
+        "_blank",
+        "noopener,noreferrer",
+      );
+      return;
+    }
+    // Celular: menu de compartilhamento nativo, com a capa junto.
+    if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share(foto ? { files: [foto], text: msg } : { text: msg });
         return;

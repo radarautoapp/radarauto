@@ -373,3 +373,7 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   computador). Eu tinha dito que era só da cópia — errei. Causa: o texto ia do navegador pro WhatsApp do computador
   (pelo link ou pelo compartilhar do Windows), que quebra emojis e quebras de linha. Agora, no computador, o WhatsApp
   do card e o "Compartilhar anúncio" copiam a mensagem e avisam pra colar; no celular segue com a foto.
+- "Pelo computador não está vindo a imagem, pelo celular sim." Fiz uma janela de copiar foto e texto em dois passos; ele
+  recusou ("precisa ir tudo junto de uma vez"). No meio: "se o veículo estiver aprovado pelo gestor, o link tem que ser
+  enviado pelo negociador também". Ficou: carro no ar vai com o link (todo mundo); no computador, um clique abre o
+  WhatsApp Web com a mensagem e a foto vem na prévia do link; aguardando, no computador vai só o texto.

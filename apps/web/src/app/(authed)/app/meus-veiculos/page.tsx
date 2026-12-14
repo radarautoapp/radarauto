@@ -68,14 +68,6 @@ export default function MeusVeiculosPage(): JSX.Element {
   // o dono, o gestor (11/12/2026) e o admin aprovam
   const canApprove = user?.role === "lojista" || user?.role === "gestor" || user?.role === "admin";
 
-  // aviso curto: no computador, o WhatsApp do card copia a mensagem (14/12/2026)
-  const [aviso, setAviso] = useState<string | null>(null);
-  useEffect(() => {
-    if (!aviso) return;
-    const t = setTimeout(() => setAviso(null), 2600);
-    return () => clearTimeout(t);
-  }, [aviso]);
-
   const [vehicles, setVehicles] = useState<VehicleListItem[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -272,19 +264,12 @@ export default function MeusVeiculosPage(): JSX.Element {
                   onToggleSold={() => void onToggleSold(v)}
                   onDelete={() => setDeleteTarget(v)}
                   loja={nomeDaLoja}
-                  onAviso={setAviso}
                   abreAnuncio={user?.role === "lojista" || user?.role === "gestor"}
                 />
               ))}
             </div>
           )}
         </>
-      )}
-
-      {aviso && (
-        <div className="rd-toast" role="status">
-          {aviso}
-        </div>
       )}
 
       <JanelaPublicar

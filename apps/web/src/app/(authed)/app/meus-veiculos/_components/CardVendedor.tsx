@@ -43,7 +43,7 @@ import { usePopAberto } from "@/features/flashcar/painel/usePopAberto";
 import { faltaPraSair } from "./VitrineLoja";
 import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
 import { IconeWhatsApp } from "@/features/flashcar/painel/IconeWhatsApp";
-import { linkDoWhatsApp, mensagemDoCarro } from "@/lib/compartilhar-carro";
+import { linkDoWhatsApp, linkDoWhatsAppWeb, mensagemDoCarro } from "@/lib/compartilhar-carro";
 import { noCelular, useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
 
 const brl = (cents: number): string =>
@@ -96,8 +96,6 @@ export interface CardVendedorProps {
   onDelete: () => void;
   /** Nome da loja, pra mensagem de compartilhar (sem ele, vai "Flashcar"). */
   loja?: string | null;
-  /** Aviso curto da página (no computador, o WhatsApp copia a mensagem: "Mensagem copiada…"). */
-  onAviso?: (texto: string) => void;
   /** Dono da loja: a foto e o nome abrem o anúncio como o comprador vê (o funcionário não abre). */
   abreAnuncio?: boolean;
 }
@@ -214,7 +212,7 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
               </span>
               <span className="mv-acoes">
                 {(ativo || v.status === "PENDING") && (
-                  <BotaoWhatsApp carro={v} loja={props.loja} nome={nome} onAviso={props.onAviso} />
+                  <BotaoWhatsApp carro={v} loja={props.loja} nome={nome} />
                 )}
                 <button
                   type="button"
@@ -316,29 +314,29 @@ function useCabeNoRodape(
 }
 
 /**
- * Manda o anúncio no WhatsApp com a mesma mensagem da página do carro, sem o link (14/12/2026: "deixa
- * igual, menos o link, mas a foto precisa ir junto"). No celular, abre o compartilhar do aparelho com
+ * Manda o anúncio no WhatsApp com a mesma mensagem da página do carro e a foto junto (14/12/2026). O link
+ * vai quando o carro está aprovado (no ar) — o negociador também manda ("se o veículo estiver aprovado
+ * pelo gestor, o link tem que ser enviado pelo negociador também"); aguardando aprovação, sem o link. No celular, abre o compartilhar do aparelho com
  * a capa e o texto (useFotoPraEnviar) e lá a pessoa toca no WhatsApp; sem a foto pronta, o link direto
- * (o app do celular mantém emojis e quebras de linha). No computador, copia a mensagem e avisa — o
- * WhatsApp do computador quebrava os emojis e as quebras de linha vindos pelo link (14/12/2026); se não
- * der pra copiar, abre o link como antes.
+ * (o app do celular mantém emojis e quebras de linha). No computador, um clique abre o WhatsApp Web com a
+ * mensagem pronta (o aplicativo do computador quebrava emojis e linhas); com o carro no ar a foto vem na
+ * prévia do link — foto e texto de uma vez (14/12/2026: "precisa ir tudo junto de uma vez").
  */
 function BotaoWhatsApp({
   carro,
   loja,
   nome,
-  onAviso,
 }: {
   carro: VehicleListItem;
   loja?: string | null;
   nome: string;
-  onAviso?: (texto: string) => void;
 }): JSX.Element {
   const noAr = carro.status === "ACTIVE";
   // aguardando: ainda não há preço de venda (o "price" do aguardando não é o de venda)
   const dados = { ...carro, price: noAr ? carro.price : null };
-  const texto = mensagemDoCarro(dados, loja, { comLink: false });
-  const link = linkDoWhatsApp(dados, loja, { comLink: false });
+  // aprovado (no ar) vai com o link, pra todo mundo, o negociador também; aguardando vai sem (14/12/2026)
+  const texto = mensagemDoCarro(dados, loja, { comLink: noAr });
+  const link = linkDoWhatsApp(dados, loja, { comLink: noAr });
   const foto = useFotoPraEnviar(carro.coverPhoto, nome);
 
   function enviar(e: React.MouseEvent<HTMLAnchorElement>): void {
@@ -352,12 +350,9 @@ function BotaoWhatsApp({
       });
       return;
     }
-    // computador: a mensagem vai copiada, pronta pra colar no WhatsApp
+    // computador: o WhatsApp Web com a mensagem pronta (com o carro no ar, a foto vem na prévia do link)
     e.preventDefault();
-    navigator.clipboard
-      .writeText(texto)
-      .then(() => onAviso?.("Mensagem copiada. É só colar no WhatsApp."))
-      .catch(() => window.open(link, "_blank", "noopener,noreferrer"));
+    window.open(linkDoWhatsAppWeb(dados, loja, { comLink: noAr }), "_blank", "noopener,noreferrer");
   }
 
   return (

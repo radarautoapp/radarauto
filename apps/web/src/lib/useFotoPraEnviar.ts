@@ -43,7 +43,7 @@ function nomeDoArquivo(nome: string): string {
   return `${limpo || "carro"}.jpg`;
 }
 
-async function capaEmJpeg(url: string, nome: string): Promise<File | null> {
+async function capaComo(url: string, tipo: "image/jpeg"): Promise<Blob | null> {
   const res = await fetch(url, { mode: "cors", credentials: "omit" });
   if (!res.ok) return null;
   const imagem = await createImageBitmap(await res.blob());
@@ -54,7 +54,11 @@ async function capaEmJpeg(url: string, nome: string): Promise<File | null> {
   if (!pincel) return null;
   pincel.drawImage(imagem, 0, 0);
   imagem.close();
-  const jpeg = await new Promise<Blob | null>((pronto) => tela.toBlob(pronto, "image/jpeg", 0.88));
+  return new Promise<Blob | null>((pronto) => tela.toBlob(pronto, tipo, 0.88));
+}
+
+async function capaEmJpeg(url: string, nome: string): Promise<File | null> {
+  const jpeg = await capaComo(url, "image/jpeg");
   return jpeg ? new File([jpeg], nomeDoArquivo(nome), { type: "image/jpeg" }) : null;
 }
 

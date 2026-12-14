@@ -7,8 +7,10 @@
  * Regras importantes: leva a ficha toda ("cadê os opcionais e o resto?"): câmbio e combustível, cor,
  *   único dono, revisado na concessionária, todos os opcionais, FIPE e preço, a Avaliação e as
  *   Observações — só o que o carro tem. Placa e categoria não vão.
- *   Os dois compartilhar vão SEM o link e com a capa junto (no celular, pelo compartilhar do aparelho:
- *   useFotoPraEnviar; no computador, só o texto). O "Tenho interesse" pra loja mantém o link: vai pro
+ *   Os dois compartilhar levam o link só com o carro aprovado (no ar) — pra todo mundo, o negociador
+ *   também; aguardando, sem link (14/12/2026). A foto: no celular vai junto pelo compartilhar do aparelho
+ *   (useFotoPraEnviar); no computador, um clique abre o WhatsApp Web (linkDoWhatsAppWeb) e a foto vem na
+ *   prévia do link (só com o carro no ar; aguardando, no computador vai só o texto). O "Tenho interesse" pra loja mantém o link: vai pro
  *   número da loja, onde não dá pra anexar foto, e é o link que mostra o carro com a foto.
  *   Preço: só o de venda, e só pra quem vê esse preço (o negociador não vê; carro aguardando ainda
  *   não tem) — nunca o do cliente; sem ele, vai a FIPE de referência.
@@ -50,7 +52,8 @@ const brl = (centavos: number): string =>
 export interface OpcoesDaMensagem {
   /**
    * Com o link do anúncio (/v/<id>). Padrão: com. Os compartilhar (card de Meus veículos e página do
-   * carro) vão sem desde 14/12/2026, com a foto junto; o "Tenho interesse" pra loja mantém o link.
+   * carro) levam o link só com o carro no ar e sempre a foto junto (14/12/2026); o "Tenho interesse" pra
+   * loja mantém o link.
    */
   comLink?: boolean;
   /** O "Tenho interesse" do comprador pra loja (página do carro): a pergunta vai antes do link. */
@@ -117,6 +120,19 @@ export function mensagemDoCarro(
     linhas.push(opcoes.interesse ? "" : L, `🔗 ${origem}/v/${c.id}`);
   }
   return linhas.join("\n");
+}
+
+/**
+ * No computador, o WhatsApp Web com a mensagem pronta (14/12/2026): o aplicativo do WhatsApp do computador
+ * quebrava os emojis ("�") e as quebras de linha da mensagem vinda pelo link; o WhatsApp Web não. Com o
+ * carro no ar a mensagem leva o link, e o WhatsApp mostra a foto na prévia — foto e texto de uma vez.
+ */
+export function linkDoWhatsAppWeb(
+  c: CarroPraCompartilhar,
+  loja?: string | null,
+  opcoes: OpcoesDaMensagem = {},
+): string {
+  return `https://web.whatsapp.com/send?text=${encodeURIComponent(mensagemDoCarro(c, loja, opcoes))}`;
 }
 
 /** Link que abre o WhatsApp com a mensagem do carro pronta; lá a pessoa escolhe os contatos ou grupos. */
