@@ -364,3 +364,8 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   ele não pode ser os 2". Agora o convite aceita e-mail de comprador; o e-mail e a página avisam que a conta deixa de
   comprar; ao aceitar, vira negociador da loja. Tirar da equipe libera o CPF além do e-mail. Conferido na prévia: o
   comprador de teste aceitou, caiu em Meus veículos e o Radar passou a mandar pra lá. Testes: 315.
+- Depois de publicar (dab5ea1): "tira esse opcional" (Faróis de xenônio) — saiu da lista; quem já tem continua vendo na
+  edição. E a pergunta "1985 é o mais antigo, mas tem carro mais antigo, não?": a lista de anos vem da FIPE, que começa
+  em 1985; ficou explicado (sem mudança).
+- "Mas se tem carros mais antigos, como cadastramos?" Ofereci: ano livre com modelo digitado (sem FIPE), ou também a marca
+  digitada. Ele escolheu deixar como está (só de 1985 pra frente).

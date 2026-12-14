@@ -44,6 +44,10 @@ Marketplace de carros **abaixo da FIPE**, dois públicos: **compradores** (assin
 
 **Cadastro de loja e de revendedor sem dado pessoal do dono (14/12/2026):** a revisão do CNPJ ("Confere os dados da loja", `cadastro/_components/StepReview.tsx`) mostra só os dados da empresa (razão social, nome fantasia, CNPJ, situação, endereço, telefone, abertura). O sócio (Responsável) saiu, o passo Nome começa vazio (não vem mais do sócio) e a consulta de CNPJ nem lê nem manda os sócios (`qsa`): `CnpjLookupResponse` não tem mais `partners`.
 
+**Opcionais do cadastro:** a lista é `OPTIONALS_ALL` em `cadastrar-veiculo/_wizard/helpers.ts`. "Faróis de xenônio" saiu em 14/12/2026; opcional que sai da lista continua aparecendo (marcado) na edição dos carros que já o têm, pra dar pra tirar.
+
+**Ano do cadastro:** os anos vêm da FIPE (os da marca), e a FIPE começa em 1985 — por isso não dá pra cadastrar carro mais antigo (sem FIPE, o carro ficaria sem selo "−X% FIPE", sem preço sugerido e no fim do Radar, porque a nota de oportunidade é 0). Decisão do Matheus em 14/12/2026: fica assim, só de 1985 pra frente (a API aceitaria ano desde 1900 e FIPE 0; quem trava é o passo de Ano do cadastro).
+
 **Ajustes do cadastro e da lista (12/12/2026):**
 
 - **FIPE recolhível pro negociador** (`_wizard/PassoPreco.tsx`): na tela de preço ele vê o preço do cliente e, embaixo, o **preço sugerido de venda** (o Recomendado) com o botão do olho (só o ícone, desde 14/12/2026; aberto vira o olho riscado `eyeOff`). A FIPE começa recolhida; o estado (`verFipe`) fica no `VehicleWizard`, que também tira a FIPE da prévia do card enquanto está fechada. O dono e o gestor seguem vendo tudo, como antes.

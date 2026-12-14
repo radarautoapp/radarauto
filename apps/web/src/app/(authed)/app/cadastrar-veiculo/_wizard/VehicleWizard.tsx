@@ -966,7 +966,12 @@ export function VehicleWizard({
                 <div className="card card-p">
                   <span className="micro">Opcionais</span>
                   <div className="vwz-optsel" style={{ marginTop: 14 }}>
-                    {OPTIONALS_ALL.map((o) => (
+                    {/* os da lista + os que o carro já tinha e saíram da lista (ex.: "Faróis de xenônio",
+                        14/12/2026), marcados, pra dar pra tirar na edição */}
+                    {[
+                      ...OPTIONALS_ALL,
+                      ...form.optionals.filter((o) => !OPTIONALS_ALL.includes(o)),
+                    ].map((o) => (
                       <button
                         key={o}
                         className={form.optionals.includes(o) ? "on" : ""}

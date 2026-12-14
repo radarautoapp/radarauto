@@ -68,7 +68,7 @@ export const OPTIONALS_ALL = [
   "Computador de bordo",
   "Retrovisores elétricos",
   "Retrovisores rebatíveis",
-  "Faróis de xenônio",
+  // "Faróis de xenônio" saiu em 14/12/2026 (pedido do Matheus); carro que já tem continua mostrando
   "Sensor de chuva",
   "Sensor de luminosidade",
   "Banco do motorista elétrico",
