@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { CatalogResponse, CatalogSort } from "@radar/types";
+import type { CatalogItem, CatalogResponse, CatalogSort } from "@radar/types";
 
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
@@ -22,6 +22,7 @@ import { toFriendlyError } from "@/lib/error-messages";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { catalogApi } from "./_lib/catalog-api";
+import { comFavorito, ERRO_FAVORITO } from "./_lib/favoritos";
 import { CatalogCard } from "./_components/CatalogCard";
 import {
   CatalogFilterRail,
@@ -133,12 +134,35 @@ export default function CatalogPage() {
     [],
   );
 
-  // Favoritos ainda não existe no sistema: o coração avisa em vez de fingir que salvou.
-  const avisarFavoritos = useCallback(() => {
-    setAviso("Favoritos abre em breve.");
+  const avisar = useCallback((texto: string) => {
+    setAviso(texto);
     if (avisoTimer.current) clearTimeout(avisoTimer.current);
     avisoTimer.current = setTimeout(() => setAviso(null), 2600);
   }, []);
+
+  // O coração salva nos Favoritos na hora (14/12/2026); se a API recusar, volta como estava e avisa.
+  const alternarFavorito = useCallback(
+    async (v: CatalogItem) => {
+      const novo = !v.favoritado;
+      const marcar = (valor: boolean): void =>
+        setData(
+          (d) =>
+            d && {
+              ...d,
+              items: comFavorito(d.items, v.id, valor),
+              opportunities: comFavorito(d.opportunities, v.id, valor),
+            },
+        );
+      marcar(novo);
+      try {
+        await catalogApi.favoritar(v.id, novo);
+      } catch {
+        marcar(!novo);
+        avisar(ERRO_FAVORITO);
+      }
+    },
+    [avisar],
+  );
 
   const facets = data?.facets ?? null;
   const opportunities = data?.opportunities ?? [];
@@ -270,7 +294,7 @@ export default function CatalogPage() {
                 key={v.id || `locked-${idx}`}
                 v={v}
                 list={view === "list"}
-                onFavoritar={avisarFavoritos}
+                onFavoritar={alternarFavorito}
               />
             ))}
           </div>

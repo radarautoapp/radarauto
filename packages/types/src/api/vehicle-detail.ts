@@ -100,6 +100,8 @@ export interface VehicleDetail {
   fretes?: { name: string; whatsapp: string }[];
   /** O dono da loja vendo o próprio anúncio "como o comprador vê" (sem lead nem visualização). */
   souDono?: boolean;
+  /** O comprador salvou nos Favoritos (14/12/2026). */
+  favoritado?: boolean;
 }
 
 export interface VehicleDetailResponse {

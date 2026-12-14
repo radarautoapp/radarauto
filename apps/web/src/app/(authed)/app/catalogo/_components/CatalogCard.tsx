@@ -5,7 +5,8 @@
  *   embaixo: etiqueta amarela "-X% FIPE", nome, versão, ano/km/cidade, preço e a FIPE riscada.
  * Contexto: /app/catalogo (CatalogPage). Clicável → leva ao detalhe do veículo (4.6).
  * Regras importantes: o card bloqueado (sem plano) já vem mascarado do backend — o front só
- *   desenha o borrão e manda pra /app/planos. O coração só aparece se a página passar onFavoritar.
+ *   desenha o borrão e manda pra /app/planos. O coração só aparece se a página passar onFavoritar;
+ *   cheio (vermelho) quando o carro está nos Favoritos (v.favoritado, 14/12/2026).
  * A11y: role="link" com Enter; o coração é um botão próprio (não abre o carro).
  */
 "use client";
@@ -98,15 +99,20 @@ export function CatalogCard({ v, list, onFavoritar }: CatalogCardProps) {
         {onFavoritar && (
           <button
             type="button"
-            className="pv-fav"
-            aria-label={`Favoritar ${v.brand} ${v.model}`}
+            className={`pv-fav${v.favoritado ? " on" : ""}`}
+            aria-pressed={!!v.favoritado}
+            aria-label={
+              v.favoritado
+                ? `Tirar ${v.brand} ${v.model} dos Favoritos`
+                : `Salvar ${v.brand} ${v.model} nos Favoritos`
+            }
             onClick={(e) => {
               e.stopPropagation();
               onFavoritar(v);
             }}
             onKeyDown={(e) => e.stopPropagation()}
           >
-            <IconeDuo nome="heart" tamanho={22} />
+            <IconeDuo nome="heart" tamanho={22} tom={v.favoritado ? "fav" : undefined} />
           </button>
         )}
       </div>

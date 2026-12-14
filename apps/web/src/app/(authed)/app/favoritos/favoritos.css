@@ -1,0 +1,30 @@
+/*
+ * Favoritos (14/12/2026), versão "1 · Vitrine": o card do Radar (pv-*, rd-grade) e, em cima, as pílulas
+ * de quantos salvos e quantos saíram do ar.
+ */
+.fc-painel .fv {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.fc-painel .fv-contagem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fc-painel .fv-pilula {
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 2px solid #edebe6;
+  border-radius: 999px;
+  background: var(--fc-branco);
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fc-tinta);
+}
+.fc-painel .fv-sairam {
+  color: #6b6b6b;
+}

@@ -65,6 +65,16 @@ export interface CatalogItem {
   storeName: string;
   /** True se o card está bloqueado para o plano atual (free). */
   locked: boolean;
+  /** O comprador salvou nos Favoritos (14/12/2026). Só vem pro comprador; o resto recebe false. */
+  favoritado?: boolean;
+}
+
+/** GET /catalog/favoritos (14/12/2026): os carros que o comprador salvou e que ainda estão no ar. */
+export interface FavoritosResponse {
+  /** O salvo por último primeiro. */
+  items: CatalogItem[];
+  /** Quantos salvos saíram do ar (vendidos, pausados ou excluídos) e por isso não vêm. */
+  sairam: number;
 }
 
 /** Faceta de marca (para o filtro de marcas com contagem). */

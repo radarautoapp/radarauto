@@ -2,12 +2,15 @@
  * catalog-api.ts — cliente do catálogo público.
  *
  * Monta a query string a partir dos filtros/sort/paginação e chama
- * GET /catalog. detail() busca um veículo por id (GET /catalog/:id).
+ * GET /catalog. detail() busca um veículo por id (GET /catalog/:id). Favoritos (14/12/2026):
+ * favoritar() salva/tira (POST /leads/:id/favorite) e favoritos() lista (GET /catalog/favoritos).
  * Usa apiFetch (JSON autenticado).
  */
 import type {
   CatalogQuery,
   CatalogResponse,
+  FavoritarResponse,
+  FavoritosResponse,
   LojaPublicaResponse,
   VehicleDetailResponse,
 } from "@radar/types";
@@ -62,5 +65,16 @@ export const catalogApi = {
   },
   detail(id: string): Promise<VehicleDetailResponse> {
     return apiFetch<VehicleDetailResponse>(`/catalog/${id}`, { method: "GET" });
+  },
+  /** Salva (true) ou tira (false) o carro dos Favoritos do comprador. */
+  favoritar(id: string, valor: boolean): Promise<FavoritarResponse> {
+    return apiFetch<FavoritarResponse>(`/leads/${encodeURIComponent(id)}/favorite`, {
+      method: "POST",
+      body: { value: valor },
+    });
+  },
+  /** Os carros salvos que ainda estão no ar (o salvo por último primeiro). */
+  favoritos(): Promise<FavoritosResponse> {
+    return apiFetch<FavoritosResponse>("/catalog/favoritos", { method: "GET" });
   },
 };

@@ -26,7 +26,7 @@
   font-weight: 800;
 }
 
-/* ── pílulas dos carros (filtro) ── */
+/* ── pílulas dos negociadores (filtro; eram dos carros até 14/12/2026) ── */
 .fc-painel .vs-carros {
   display: flex;
   flex-wrap: wrap;
@@ -82,6 +82,18 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* pílula do negociador (14/12/2026): as iniciais no lugar da foto do carro */
+.fc-painel .vs-pilula-iniciais {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--fc-tinta);
+}
+.fc-painel .vs-pilula-nome {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ── abas (só no celular) ── */

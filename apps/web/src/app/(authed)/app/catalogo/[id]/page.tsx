@@ -27,13 +27,14 @@ import { IconeDuo, type NomeIcone } from "@/features/flashcar/painel/IconeDuo";
 import { Vazio } from "@/features/flashcar/painel/Vazio";
 import { toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";
-import { linkDoWhatsAppWeb, mensagemDoCarro } from "@/lib/compartilhar-carro";
+import { linkDoWhatsAppWeb, mensagemDoCarro, vaiComLink } from "@/lib/compartilhar-carro";
 import { noCelular, useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
 import { usePageTime } from "@/lib/usePageTime";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { CatalogCard } from "../_components/CatalogCard";
 import { catalogApi } from "../_lib/catalog-api";
+import { ERRO_FAVORITO } from "../_lib/favoritos";
 import { BotaoContato, CartaoFechar } from "./_components/CartaoFechar";
 import { GaleriaCarro } from "./_components/GaleriaCarro";
 import { JanelaEntrega } from "../_components/JanelaEntrega";
@@ -148,19 +149,29 @@ export default function VehicleDetailPage() {
   // a capa pronta pra ir junto no compartilhar do celular (14/12/2026: a mensagem vai sem o link)
   const foto = useFotoPraEnviar(v?.photos[0] ?? null, v ? `${v.brand} ${v.model}` : "carro");
 
+  // O coração salva nos Favoritos na hora (14/12/2026); se a API recusar, volta como estava e avisa.
+  const alternarFavorito = useCallback(async () => {
+    if (!v) return;
+    const novo = !v.favoritado;
+    setV((atual) => (atual ? { ...atual, favoritado: novo } : atual));
+    try {
+      await catalogApi.favoritar(v.id, novo);
+    } catch {
+      setV((atual) => (atual ? { ...atual, favoritado: !novo } : atual));
+      avisar(ERRO_FAVORITO);
+    }
+  }, [v, avisar]);
+
   const handleShare = useCallback(async () => {
     if (!v) return;
     // a mesma mensagem do WhatsApp do card de Meus veículos: a ficha toda e, com o carro no ar, o link
-    // (14/12/2026: aprovado vai com o link)
-    const msg = mensagemDoCarro(v, v.storeName, { comLink: v.status === "ACTIVE" });
+    // (14/12/2026: aprovado vai com o link; o negociador nunca manda link)
+    const comLink = vaiComLink(v.status, papel);
+    const msg = mensagemDoCarro(v, v.storeName, { comLink });
     // Computador: o WhatsApp Web com a mensagem pronta (14/12/2026) — o compartilhar do sistema entregava
     // pro WhatsApp do computador, que quebrava os emojis e as linhas. No ar, a foto vem na prévia do link.
     if (!noCelular()) {
-      window.open(
-        linkDoWhatsAppWeb(v, v.storeName, { comLink: v.status === "ACTIVE" }),
-        "_blank",
-        "noopener,noreferrer",
-      );
+      window.open(linkDoWhatsAppWeb(v, v.storeName, { comLink }), "_blank", "noopener,noreferrer");
       return;
     }
     // Celular: menu de compartilhamento nativo, com a capa junto.
@@ -178,7 +189,7 @@ export default function VehicleDetailPage() {
     } catch {
       // ambiente sem clipboard: ignora silenciosamente
     }
-  }, [v, foto, avisar]);
+  }, [v, foto, avisar, papel]);
 
   if (loading) {
     return (
@@ -292,11 +303,16 @@ export default function VehicleDetailPage() {
           {!v.souDono && (
             <button
               type="button"
-              className="cv-redondo"
-              onClick={() => avisar("Favoritos abre em breve.")}
-              aria-label={`Favoritar ${v.brand} ${v.model}`}
+              className={`cv-redondo cv-fav${v.favoritado ? " on" : ""}`}
+              onClick={() => void alternarFavorito()}
+              aria-pressed={!!v.favoritado}
+              aria-label={
+                v.favoritado
+                  ? `Tirar ${v.brand} ${v.model} dos Favoritos`
+                  : `Salvar ${v.brand} ${v.model} nos Favoritos`
+              }
             >
-              <IconeDuo nome="heart" tamanho={22} />
+              <IconeDuo nome="heart" tamanho={22} tom={v.favoritado ? "fav" : undefined} />
             </button>
           )}
           <BotaoAvisos className="pn-so-computador" />

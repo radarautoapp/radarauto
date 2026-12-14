@@ -7,14 +7,19 @@
  * POST /leads/:vehicleId/contact  { channel: "whatsapp" | "telegram" }
  * POST /leads/:vehicleId/view
  * POST /leads/:vehicleId/time     { seconds: number }
+ * POST /leads/:vehicleId/favorite { value: boolean } — salva/tira dos Favoritos (14/12/2026); a lista
+ *   fica em GET /catalog/favoritos. O favorito mora no Lead (favorited), que já somava pontos.
  */
 import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
+
+import type { FavoritarResponse } from "@radar/types";
 
 import { SafeUser } from "../auth/auth.service";
 
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { FavoritarDto } from "./dto/favoritar.dto";
 import { LeadsService } from "./leads.service";
 
 @Controller("leads")
@@ -36,6 +41,17 @@ export class LeadsController {
     const ch = channel === "telegram" ? "telegram" : "whatsapp";
     await this.leads.track(user, vehicleId, { type: "contact", channel: ch });
     return { ok: true };
+  }
+
+  /** Salva (true) ou tira (false) o carro dos Favoritos do comprador. Loja recebe 403 (só vende). */
+  @Post(":vehicleId/favorite")
+  async favorite(
+    @CurrentUser() user: SafeUser,
+    @Param("vehicleId") vehicleId: string,
+    @Body() dto: FavoritarDto,
+  ): Promise<FavoritarResponse> {
+    await this.leads.track(user, vehicleId, { type: "favorite", value: dto.value });
+    return { favoritado: dto.value };
   }
 
   // Anti-poluicao de metrica: eventos passivos sao limitados por usuario

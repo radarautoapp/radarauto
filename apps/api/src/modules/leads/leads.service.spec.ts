@@ -277,3 +277,114 @@ describe("LeadsService — telefone dos quentes e mornos (14/12/2026)", () => {
     expect(buscados.sort()).toEqual(["morno", "quente"]);
   });
 });
+
+describe("LeadsService.listForStore — o negociador de cada carro (filtro das Visitas)", () => {
+  it("cada carro traz quem cadastrou; sem anúncio, null", async () => {
+    const prisma = createLeadsPrismaMock();
+    prisma.vehicle.findMany.mockResolvedValue([
+      {
+        id: "v-1",
+        brand: "Volkswagen",
+        model: "Polo",
+        version: "1.0 TSI",
+        year: 2023,
+        photos: [],
+        price: 6_890_000,
+        listing: { id: "l-1", createdBy: { id: "u-neg", name: "Maria Negociadora" }, leads: [] },
+      },
+      {
+        id: "v-2",
+        brand: "Fiat",
+        model: "Argo",
+        version: "1.0",
+        year: 2022,
+        photos: [],
+        price: 5_500_000,
+        listing: null,
+      },
+    ]);
+    const service = new LeadsService(prisma as never);
+
+    const res = await service.listForStore(lojistaPremiumStore);
+
+    expect(res.items[0]?.negociador).toEqual({ id: "u-neg", name: "Maria Negociadora" });
+    expect(res.items[1]?.negociador).toBeNull();
+    // a busca pede quem cadastrou o anúncio
+    const select = (
+      prisma.vehicle.findMany.mock.calls[0]?.[0] as {
+        select: { listing: { select: Record<string, unknown> } };
+      }
+    ).select.listing.select;
+    expect(select.createdBy).toEqual({ select: { id: true, name: true } });
+  });
+});
+
+describe("LeadsService.track — favorito (14/12/2026)", () => {
+  function servico(leadExistente: Record<string, unknown> | null) {
+    const prisma = {
+      listing: {
+        findFirst: jest.fn().mockResolvedValue({ id: "l1", createdById: "u-dono" }),
+        update: jest.fn().mockResolvedValue(undefined),
+      },
+      lead: {
+        findFirst: jest.fn().mockResolvedValue(leadExistente),
+        create: jest.fn().mockResolvedValue(undefined),
+        update: jest.fn().mockResolvedValue(undefined),
+      },
+    };
+    return { prisma, service: new LeadsService(prisma as never) };
+  }
+  const leadBase = {
+    id: "lead-1",
+    clicks: 2,
+    avgTimeSeconds: 30,
+    favorited: false,
+    whatsappClicked: false,
+    telegramClicked: false,
+    lastSeen: new Date(),
+  };
+
+  it("salvar grava favorited e soma 1 no contador do anúncio", async () => {
+    const { prisma, service } = servico(leadBase);
+
+    await service.track(semLoja, "v1", { type: "favorite", value: true });
+
+    expect(prisma.lead.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ favorited: true }) }),
+    );
+    expect(prisma.listing.update).toHaveBeenCalledWith({
+      where: { id: "l1" },
+      data: { favorites: { increment: 1 } },
+    });
+  });
+
+  it("tirar dos favoritos desconta 1", async () => {
+    const { prisma, service } = servico({ ...leadBase, favorited: true });
+
+    await service.track(semLoja, "v1", { type: "favorite", value: false });
+
+    expect(prisma.listing.update).toHaveBeenCalledWith({
+      where: { id: "l1" },
+      data: { favorites: { increment: -1 } },
+    });
+  });
+
+  it("salvar de novo o que já está salvo não conta dobrado", async () => {
+    const { prisma, service } = servico({ ...leadBase, favorited: true });
+
+    await service.track(semLoja, "v1", { type: "favorite", value: true });
+
+    expect(prisma.listing.update).not.toHaveBeenCalled();
+  });
+
+  it("primeiro contato já salvando: cria o lead favoritado e conta 1", async () => {
+    const { prisma, service } = servico(null);
+
+    await service.track(semLoja, "v1", { type: "favorite", value: true });
+
+    expect(prisma.lead.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ favorited: true }) }),
+    );
+    expect(prisma.listing.update).toHaveBeenCalledTimes(1);
+  });
+});

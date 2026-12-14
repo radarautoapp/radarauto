@@ -43,8 +43,14 @@ import { usePopAberto } from "@/features/flashcar/painel/usePopAberto";
 import { faltaPraSair } from "./VitrineLoja";
 import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
 import { IconeWhatsApp } from "@/features/flashcar/painel/IconeWhatsApp";
-import { linkDoWhatsApp, linkDoWhatsAppWeb, mensagemDoCarro } from "@/lib/compartilhar-carro";
+import {
+  linkDoWhatsApp,
+  linkDoWhatsAppWeb,
+  mensagemDoCarro,
+  vaiComLink,
+} from "@/lib/compartilhar-carro";
 import { noCelular, useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
+import { useAuthStore } from "@/stores/auth.store";
 
 const brl = (cents: number): string =>
   (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
@@ -315,8 +321,8 @@ function useCabeNoRodape(
 
 /**
  * Manda o anúncio no WhatsApp com a mesma mensagem da página do carro e a foto junto (14/12/2026). O link
- * vai quando o carro está aprovado (no ar) — o negociador também manda ("se o veículo estiver aprovado
- * pelo gestor, o link tem que ser enviado pelo negociador também"); aguardando aprovação, sem o link. No celular, abre o compartilhar do aparelho com
+ * vai quando o carro está aprovado (no ar), menos pro negociador, que nunca manda link (vaiComLink; 14/12/2026
+ * à tarde: "perfil do negociador não gera link em momento algum"); aguardando aprovação, sem o link. No celular, abre o compartilhar do aparelho com
  * a capa e o texto (useFotoPraEnviar) e lá a pessoa toca no WhatsApp; sem a foto pronta, o link direto
  * (o app do celular mantém emojis e quebras de linha). No computador, um clique abre o WhatsApp Web com a
  * mensagem pronta (o aplicativo do computador quebrava emojis e linhas); com o carro no ar a foto vem na
@@ -332,11 +338,13 @@ function BotaoWhatsApp({
   nome: string;
 }): JSX.Element {
   const noAr = carro.status === "ACTIVE";
+  const papel = useAuthStore((s) => s.user?.role);
   // aguardando: ainda não há preço de venda (o "price" do aguardando não é o de venda)
   const dados = { ...carro, price: noAr ? carro.price : null };
-  // aprovado (no ar) vai com o link, pra todo mundo, o negociador também; aguardando vai sem (14/12/2026)
-  const texto = mensagemDoCarro(dados, loja, { comLink: noAr });
-  const link = linkDoWhatsApp(dados, loja, { comLink: noAr });
+  // no ar vai com o link; aguardando, ou quem manda é o negociador, vai sem (14/12/2026)
+  const comLink = vaiComLink(carro.status, papel);
+  const texto = mensagemDoCarro(dados, loja, { comLink });
+  const link = linkDoWhatsApp(dados, loja, { comLink });
   const foto = useFotoPraEnviar(carro.coverPhoto, nome);
 
   function enviar(e: React.MouseEvent<HTMLAnchorElement>): void {
@@ -352,7 +360,7 @@ function BotaoWhatsApp({
     }
     // computador: o WhatsApp Web com a mensagem pronta (com o carro no ar, a foto vem na prévia do link)
     e.preventDefault();
-    window.open(linkDoWhatsAppWeb(dados, loja, { comLink: noAr }), "_blank", "noopener,noreferrer");
+    window.open(linkDoWhatsAppWeb(dados, loja, { comLink }), "_blank", "noopener,noreferrer");
   }
 
   return (

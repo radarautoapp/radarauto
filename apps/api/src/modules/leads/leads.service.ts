@@ -98,6 +98,15 @@ export class LeadsService {
 
     const score = computeLeadScore({ ...next, now });
 
+    // Favorito (14/12/2026): o contador do anúncio (Listing.favorites, que entra no ranking) só muda
+    // quando o estado muda — salvar duas vezes não conta dobrado.
+    if (event.type === "favorite" && next.favorited !== base.favorited) {
+      await this.prisma.listing.update({
+        where: { id: listing.id },
+        data: { favorites: { increment: next.favorited ? 1 : -1 } },
+      });
+    }
+
     if (existing) {
       await this.prisma.lead.update({
         where: { id: existing.id },
@@ -120,7 +129,9 @@ export class LeadsService {
    * Lista os veículos da loja do usuário com seus leads agrupados, para a tela
    * Visitas. Só o dono e o gestor abrem (o negociador recebe 403 NOT_ALLOWED, 14/12/2026:
    * "negociador tá conseguindo ver a aba visitas, não pode"); os dois veem todos os carros da loja.
-   * Cada veículo traz um resumo (total, HOT) e a lista de leads ordenada por engajamento (pontos desc).
+   * Cada veículo traz um resumo (total, HOT), quem cadastrou o carro (o negociador dele, que pode ser o
+   * dono ou o gestor: o filtro das Visitas é por negociador desde 14/12/2026, "vai chegar momento que tem
+   * muito carro") e a lista de leads ordenada por engajamento (pontos desc).
    * Telefone: vai pros quentes e mornos (14/12/2026: "se for morno, já deve passar o contato") e pra
    * quem tentou contato; o frio fica sem. A política de privacidade avisa que o contato do interessado
    * vai pra loja anunciante.
@@ -170,6 +181,7 @@ export class LeadsService {
         listing: {
           select: {
             id: true,
+            createdBy: { select: { id: true, name: true } },
             leads: {
               where: { deletedAt: null },
               select: {
@@ -257,6 +269,9 @@ export class LeadsService {
         // o preço de venda: só o dono e o gestor abrem as Visitas (14/12/2026)
         price: v.price,
         coverPhoto: v.photos[0] ?? null,
+        negociador: v.listing?.createdBy
+          ? { id: v.listing.createdBy.id, name: v.listing.createdBy.name }
+          : null,
         totalLeads: leads.length,
         hotCount,
         leads,

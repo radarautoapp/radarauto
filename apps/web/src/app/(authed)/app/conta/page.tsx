@@ -8,6 +8,9 @@
  *   subtítulos.
  * Lógica: a mesma de antes — editar abre EditName, EditPhone e EditPassword; e-mail e CPF não mudam;
  *   Aparelhos = sessionsApi (sair de um ou de todos os outros).
+ * Conta da loja (14/12/2026, pedido do Matheus: "nome e cpf não precisa também… apenas para a loja"):
+ *   com a loja aberta como dono (role lojista) não aparecem Nome nem CPF, igual ao cadastro da loja, que
+ *   não pede mais esses dados. Comprador, gestor e negociador continuam vendo os dois.
  * A11y: cada bloco é uma section com título; os botões de editar têm rótulo próprio (LinhaDado).
  */
 "use client";
@@ -41,6 +44,7 @@ export default function MinhaContaPage(): JSX.Element {
 
   if (!user) return <div />;
   const fechar = (): void => setEditando(null);
+  const contaDaLoja = user.role === "lojista";
 
   return (
     <div className="lj">
@@ -49,12 +53,14 @@ export default function MinhaContaPage(): JSX.Element {
           <h2 id="lj-voce" className="lj-secao-titulo">
             Você
           </h2>
-          <LinhaDado
-            icone="user"
-            rotulo="Nome"
-            valor={user.name}
-            onEditar={() => setEditando("nome")}
-          />
+          {!contaDaLoja && (
+            <LinhaDado
+              icone="user"
+              rotulo="Nome"
+              valor={user.name}
+              onEditar={() => setEditando("nome")}
+            />
+          )}
           <LinhaDado
             icone="chat"
             rotulo="WhatsApp"
@@ -62,7 +68,7 @@ export default function MinhaContaPage(): JSX.Element {
             onEditar={() => setEditando("whatsapp")}
           />
           <LinhaDado icone="mail" rotulo="E-mail" valor={user.email} />
-          <LinhaDado icone="shield" rotulo="CPF" valor={cpfEscondido(user.cpf)} />
+          {!contaDaLoja && <LinhaDado icone="shield" rotulo="CPF" valor={cpfEscondido(user.cpf)} />}
           <LinhaDado
             icone="cadeado"
             rotulo="Senha"

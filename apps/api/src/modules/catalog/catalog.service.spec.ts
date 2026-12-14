@@ -22,12 +22,15 @@ type AnyMock = jest.Mock;
 interface CatalogPrismaMock {
   vehicle: { findFirst: AnyMock; findMany: AnyMock };
   listing: { update: AnyMock };
+  lead: { findMany: AnyMock };
 }
 
 function createCatalogPrismaMock(): CatalogPrismaMock {
   return {
     vehicle: { findFirst: jest.fn(), findMany: jest.fn() },
     listing: { update: jest.fn().mockResolvedValue(undefined) },
+    // Favoritos do comprador (14/12/2026): nenhum salvo por padrão
+    lead: { findMany: jest.fn().mockResolvedValue([]) },
   };
 }
 
@@ -441,5 +444,79 @@ describe("CatalogService — Avaliação na página do carro (10/12/2026)", () =
     ][]) {
       expect(args?.select?.expensesNote).toBeUndefined();
     }
+  });
+});
+
+describe("CatalogService — Favoritos do comprador (14/12/2026)", () => {
+  it("lista os salvos que estão no ar, na ordem do salvo por último, e conta os que saíram", async () => {
+    const prisma = createCatalogPrismaMock();
+    prisma.lead.findMany.mockResolvedValue([
+      { listing: { vehicleId: "v-2" } },
+      { listing: { vehicleId: "v-vendido" } },
+      { listing: { vehicleId: "v-1" } },
+    ]);
+    // só v-1 e v-2 continuam na vitrine; o banco devolve em outra ordem
+    prisma.vehicle.findMany.mockResolvedValue([
+      vehicleRow({ id: "v-1" }),
+      vehicleRow({ id: "v-2" }),
+    ]);
+    const service = new CatalogService(prisma as never);
+
+    const res = await service.favoritos(premiumUser);
+
+    expect(res.items.map((i) => i.id)).toEqual(["v-2", "v-1"]);
+    expect(res.items.every((i) => i.favoritado)).toBe(true);
+    expect(res.sairam).toBe(1);
+    // só os favoritos do próprio comprador
+    expect(prisma.lead.findMany.mock.calls[0]?.[0]).toMatchObject({
+      where: { visitorId: "u-prem", favorited: true, deletedAt: null },
+    });
+  });
+
+  it("sem nenhum salvo, nem busca os carros", async () => {
+    const prisma = createCatalogPrismaMock();
+    const service = new CatalogService(prisma as never);
+
+    await expect(service.favoritos(premiumUser)).resolves.toEqual({ items: [], sairam: 0 });
+    expect(prisma.vehicle.findMany).not.toHaveBeenCalled();
+  });
+
+  it("loja não tem Favoritos (só vende): STORE_DOES_NOT_BUY", async () => {
+    const prisma = createCatalogPrismaMock();
+    const service = new CatalogService(prisma as never);
+    const lojista = { id: "u-loja", storeId: "s1", role: "lojista", plan: "premium" } as never;
+
+    await expect(service.favoritos(lojista)).rejects.toMatchObject({
+      response: { code: "STORE_DOES_NOT_BUY" },
+    });
+    expect(prisma.lead.findMany).not.toHaveBeenCalled();
+  });
+
+  it("no Radar, o carro salvo vem com o coração cheio", async () => {
+    const prisma = createCatalogPrismaMock();
+    const criado = new Date("2026-12-10T12:00:00Z");
+    prisma.vehicle.findMany.mockResolvedValue([
+      vehicleRow({ id: "v-1", createdAt: criado }),
+      vehicleRow({ id: "v-2", createdAt: criado }),
+    ]);
+    prisma.lead.findMany.mockResolvedValue([{ listing: { vehicleId: "v-2" } }]);
+    const service = new CatalogService(prisma as never);
+
+    const res = await service.list(premiumUser, {} as never);
+
+    const fav = Object.fromEntries(res.items.map((i) => [i.id, i.favoritado]));
+    expect(fav).toEqual({ "v-1": false, "v-2": true });
+  });
+
+  it("na página do carro, favoritado conforme o Lead do comprador", async () => {
+    const prisma = createCatalogPrismaMock();
+    prisma.vehicle.findFirst.mockResolvedValue(vehicleRow({ id: "v-1" }));
+    prisma.vehicle.findMany.mockResolvedValue([]);
+    prisma.lead.findMany.mockResolvedValue([{ listing: { vehicleId: "v-1" } }]);
+    const service = new CatalogService(prisma as never);
+
+    const res = await service.detail(premiumUser, "v-1");
+
+    expect(res.vehicle.favoritado).toBe(true);
   });
 });

@@ -665,7 +665,9 @@
 }
 /* com 2+ unidades a lista já diz quem está aberta (o ✓): o nome e o papel de cima saem, como no
    seletor de contas do Instagram (no computador é o balão; no celular, a folha) */
-.fc-painel :is(.pn-pop-conta, .pn-folha-corpo):has(> .pn-unidades) > :is(.pn-pop-nome, .pn-pop-papel) {
+.fc-painel
+  :is(.pn-pop-conta, .pn-folha-corpo):has(> .pn-unidades)
+  > :is(.pn-pop-nome, .pn-pop-papel) {
   display: none;
 }
 .fc-painel :is(.pn-pop-conta, .pn-folha-corpo):has(> .pn-unidades) > .pn-unidades {
@@ -2277,5 +2279,24 @@
     position: absolute;
     top: -4px;
     right: -4px;
+  }
+}
+
+/* o coração dá um pulinho quando salva (Radar, loja, página do carro e Favoritos; 14/12/2026) */
+@media (prefers-reduced-motion: no-preference) {
+  .fc-painel .pv-fav.on svg,
+  .fc-painel .cv-fav.on svg {
+    animation: fv-pulo 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes fv-pulo {
+    0% {
+      transform: scale(0.7);
+    }
+    60% {
+      transform: scale(1.18);
+    }
+    100% {
+      transform: scale(1);
+    }
   }
 }

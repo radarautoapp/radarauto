@@ -6,7 +6,9 @@
  *
  * Visual: "Visualizações · B · Quentes primeiro" (quadro, 08/12). Três colunas — Quentes, Mornos,
  * Frios — com um cartão por interessado (CartaoInteressado), do mais quente pro mais frio; em cima,
- * as pílulas dos carros filtram as colunas. No celular as colunas viram abas. Sem subtítulos.
+ * as pílulas dos negociadores (quem cadastrou o carro; o dono e o gestor também entram) filtram as
+ * colunas — eram os carros até 14/12/2026 ("vai chegar momento que tem muito carro e vai virar
+ * bagunça"). Cada cartão continua mostrando o carro. No celular as colunas viram abas. Sem subtítulos.
  *
  * Lógica: a mesma de antes — GET /leads (leadsApi.list) traz, por carro, os interessados já
  * qualificados pelo backend (lead-score.ts). Loja sem Premium recebe PREMIUM_REQUIRED: a tela mostra
@@ -23,12 +25,11 @@ import type { LeadItem, LeadsResponse, LeadVehicleGroup } from "@radar/types";
 
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { ApiClientError } from "@/lib/api";
-import { apelidoModelo } from "@/lib/apelido-modelo";
 import { toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";
 
 import { CartaoInteressado } from "./_components/CartaoInteressado";
-import { TEMP_ROTULO, TEMPS, tempOf, type Temp } from "./_components/formato";
+import { iniciais, TEMP_ROTULO, TEMPS, tempOf, type Temp } from "./_components/formato";
 
 interface Cartao {
   lead: LeadItem;
@@ -40,7 +41,7 @@ export default function LeadsPage(): JSX.Element {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [premiumLocked, setPremiumLocked] = useState(false);
-  const [carroId, setCarroId] = useState<string | null>(null);
+  const [negociadorId, setNegociadorId] = useState<string | null>(null);
   const [aba, setAba] = useState<Temp>("hot");
 
   const load = useCallback(async (): Promise<void> => {
@@ -66,16 +67,29 @@ export default function LeadsPage(): JSX.Element {
 
   const comInteresse = useMemo(() => data?.items.filter((it) => it.totalLeads > 0) ?? [], [data]);
 
+  // Uma pílula por negociador com interessado, quem tem mais interessados primeiro.
+  const negociadores = useMemo(() => {
+    const porId = new Map<string, { id: string; name: string; total: number }>();
+    for (const carro of comInteresse) {
+      const n = carro.negociador;
+      if (!n) continue;
+      const atual = porId.get(n.id) ?? { id: n.id, name: n.name, total: 0 };
+      atual.total += carro.totalLeads;
+      porId.set(n.id, atual);
+    }
+    return [...porId.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  }, [comInteresse]);
+
   // Um cartão por interessado em cada carro, já separado por temperatura (mais pontos primeiro).
   const colunas = useMemo(() => {
     const porTemp: Record<Temp, Cartao[]> = { hot: [], warm: [], cold: [] };
     for (const carro of comInteresse) {
-      if (carroId && carro.vehicleId !== carroId) continue;
+      if (negociadorId && carro.negociador?.id !== negociadorId) continue;
       for (const lead of carro.leads) porTemp[tempOf(lead.score)].push({ lead, carro });
     }
     for (const t of TEMPS) porTemp[t].sort((a, b) => b.lead.points - a.lead.points);
     return porTemp;
-  }, [comInteresse, carroId]);
+  }, [comInteresse, negociadorId]);
 
   if (loading) {
     return (
@@ -143,35 +157,30 @@ export default function LeadsPage(): JSX.Element {
 
   return (
     <div className="vs">
-      <div className="vs-carros" role="group" aria-label="Filtrar por carro">
+      <div className="vs-carros" role="group" aria-label="Filtrar por negociador">
         <button
           type="button"
           className="vs-pilula"
-          aria-pressed={carroId === null}
-          onClick={() => setCarroId(null)}
+          aria-pressed={negociadorId === null}
+          onClick={() => setNegociadorId(null)}
         >
-          Todos os carros
+          Todos
           <span className="vs-conta">{data.totalLeads}</span>
         </button>
-        {comInteresse.map((c) => (
+        {negociadores.map((n) => (
           <button
-            key={c.vehicleId}
+            key={n.id}
             type="button"
             className="vs-pilula com-foto"
-            aria-pressed={carroId === c.vehicleId}
-            aria-label={`${c.brand} ${c.model}: ${c.totalLeads} interessados`}
-            onClick={() => setCarroId(carroId === c.vehicleId ? null : c.vehicleId)}
+            aria-pressed={negociadorId === n.id}
+            aria-label={`${n.name}: ${n.total} interessados`}
+            onClick={() => setNegociadorId(negociadorId === n.id ? null : n.id)}
           >
-            <span className="vs-pilula-foto" aria-hidden="true">
-              {c.coverPhoto ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.coverPhoto} alt="" />
-              ) : (
-                <IconeDuo nome="car" tamanho={18} tom="cinza" />
-              )}
+            <span className="vs-pilula-foto vs-pilula-iniciais" aria-hidden="true">
+              {iniciais(n.name)}
             </span>
-            {apelidoModelo(c.model)}
-            <span className="vs-conta">{c.totalLeads}</span>
+            <span className="vs-pilula-nome">{n.name}</span>
+            <span className="vs-conta">{n.total}</span>
           </button>
         ))}
       </div>

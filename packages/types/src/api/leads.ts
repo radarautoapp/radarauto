@@ -28,9 +28,19 @@ export interface LeadVehicleGroup {
   year: number;
   price: number;
   coverPhoto: string | null;
+  /**
+   * Quem cadastrou o carro (o negociador dele; pode ser o dono ou o gestor). As Visitas filtram por
+   * ele (14/12/2026). null só se o anúncio não existir.
+   */
+  negociador: { id: string; name: string } | null;
   totalLeads: number;
   hotCount: number;
   leads: LeadItem[];
+}
+
+/** Resposta do POST /leads/:vehicleId/favorite (14/12/2026). */
+export interface FavoritarResponse {
+  favoritado: boolean;
 }
 
 export interface LeadsResponse {

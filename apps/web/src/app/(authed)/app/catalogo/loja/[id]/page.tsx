@@ -31,6 +31,7 @@ import { CatalogCard } from "../../_components/CatalogCard";
 import { JanelaEntrega } from "../../_components/JanelaEntrega";
 import { RadarOrdem, type OpcaoOrdem } from "../../_components/RadarOrdem";
 import { catalogApi } from "../../_lib/catalog-api";
+import { comFavorito, ERRO_FAVORITO } from "../../_lib/favoritos";
 import "./loja-publica.css";
 
 const POR_PAGINA = 24;
@@ -101,12 +102,26 @@ export default function CarrosDaLojaPage(): JSX.Element {
     [],
   );
 
-  // Favoritos ainda não existe: o coração avisa (igual ao Radar)
-  const avisarFavoritos = useCallback(() => {
-    setAviso("Favoritos abre em breve.");
+  const avisar = useCallback((texto: string) => {
+    setAviso(texto);
     if (avisoTimer.current) clearTimeout(avisoTimer.current);
     avisoTimer.current = setTimeout(() => setAviso(null), 2600);
   }, []);
+
+  // O coração salva nos Favoritos na hora (14/12/2026, igual ao Radar); se der erro, volta e avisa.
+  const alternarFavorito = useCallback(
+    async (c: CatalogItem) => {
+      const novo = !c.favoritado;
+      setCarros((antes) => comFavorito(antes, c.id, novo));
+      try {
+        await catalogApi.favoritar(c.id, novo);
+      } catch {
+        setCarros((antes) => comFavorito(antes, c.id, !novo));
+        avisar(ERRO_FAVORITO);
+      }
+    },
+    [avisar],
+  );
 
   const voltar = (): void => {
     if (window.history.length > 1) router.back();
@@ -248,7 +263,7 @@ export default function CarrosDaLojaPage(): JSX.Element {
               key={v.id || `locked-${idx}`}
               v={v}
               list={vista === "list"}
-              onFavoritar={avisarFavoritos}
+              onFavoritar={alternarFavorito}
             />
           ))}
         </div>

@@ -410,3 +410,30 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   os três cartões ganharam uma linha de altura e guardam lugar pra título de 2 linhas: números e títulos alinhados, carros
   no mesmo lugar. No celular só o cartão 02 cresceu uma linha.
 - O "100% lojas verificadas" da faixa de números não estava no pedido e ficou igual.
+
+## 14/12/2026 (tarde) — Minha conta do dono sem nome e CPF
+
+- O Matheus mandou o print da Minha conta de uma loja: "aqui nome e cpf não precisa também ok? apenas para a loja".
+  Na conta do dono (loja aberta como lojista) saíram as linhas Nome e CPF; ficam WhatsApp, e-mail, senha e os aparelhos.
+  Comprador, gestor e negociador continuam vendo Nome e CPF. Os dados antigos continuam no banco, só não aparecem.
+- Conferido na prévia com o dono de teste (sem as duas linhas) e o negociador de teste (com as duas).
+
+## 14/12/2026 (fim da tarde) — Favoritos, negociador sem link e Visitas por negociador
+
+- "Validar favorito, ainda não funciona": o coração (Radar, página da loja, página do carro) só avisava "Favoritos abre
+  em breve". Agora salva e tira na hora; a lista sai de `GET /catalog/favoritos`. Sem migração: o favorito usa o
+  `Lead.favorited` que já existia (e já contava pontos pra loja) e o contador `Listing.favorites`. A tela de Favoritos é
+  nova, então foram 3 versões pra ele escolher (1 Vitrine, 2 Comparar, 3 Resumo), conferidas no computador e no
+  celular com um comprador de teste.
+- "Quando o carro está no ar e o negociador extrai o descritivo, está gerando link junto; perfil do negociador não gera
+  link em momento algum": o WhatsApp do card e o "Compartilhar anúncio" não põem mais o link quando quem manda é o
+  negociador (de manhã a regra era ele mandar o link também). Dono e gestor continuam com o link no carro no ar.
+- "No filtro de visitas, em vez de filtrar por carro, seria melhor por negociador": as pílulas das Visitas agora são
+  "Todos" + uma por quem cadastrou os carros (com as iniciais e quantos interessados). Cada cartão continua mostrando o
+  carro. Testes: 337.
+- Na mesma noite: "na fachada da loja lá atrás precisamos deixar meio igual a fachada da loja da Flash Car" (com
+  fotos da loja de verdade). A faixa cinza do prédio atrás do rapaz virou vermelha com a placa FLA$HCAR .store, nas
+  fotos do computador e do celular. Primeiro a placa ficou na ponta direita da foto, que no site nunca aparece (só
+  "FLA$" em 1280×720); foi pro meio do trecho que aparece. Conferido em 1280×720, 1440×900 e no celular.
+- Favoritos: das 3 versões ele escolheu a "1 Vitrine" (o card do Radar em grade); as outras duas (Comparar e Resumo)
+  saíram do código.

@@ -13,7 +13,7 @@
  * É só leitura/descoberta — nenhuma gestão acontece aqui.
  */
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 import { computeFeedScore } from "../../common/feed-score";
 import { temAcessoCompleto } from "../../common/paywall";
 import { garantirQueCompra } from "../../common/quem-compra";
@@ -22,6 +22,7 @@ import type {
   CatalogItem,
   CatalogResponse,
   CatalogSort,
+  FavoritosResponse,
   LojaPublicaResponse,
   SimilarVehicle,
   VehicleDetail,
@@ -137,17 +138,23 @@ export class CatalogService {
     const start = (effectivePage - 1) * pageSize;
     const pageRows = sorted.slice(start, start + pageSize);
 
+    const oppRows = sorted
+      .filter((v) => this.calcDiff(v.price, v.fipe) <= OPP_STRIP_DIFF)
+      .sort((a, b) => this.calcDiff(a.price, a.fipe) - this.calcDiff(b.price, b.fipe))
+      .slice(0, OPP_STRIP_LIMIT);
+    // o coração cheio nos carros que o comprador salvou (14/12/2026), numa busca só
+    const favs = await this.favoritosDoComprador(
+      user,
+      [...pageRows, ...oppRows].map((v) => v.id),
+    );
+
     // No free, os primeiros FREE_CATALOG_LIMIT ficam liberados; o resto bloqueado.
     const items = pageRows.map((v, idx) => {
       const locked = !premium && idx >= FREE_CATALOG_LIMIT;
-      return this.toItem(v, locked);
+      return this.toItem(v, locked, favs.has(v.id));
     });
 
-    const opportunities = sorted
-      .filter((v) => this.calcDiff(v.price, v.fipe) <= OPP_STRIP_DIFF)
-      .sort((a, b) => this.calcDiff(a.price, a.fipe) - this.calcDiff(b.price, b.fipe))
-      .slice(0, OPP_STRIP_LIMIT)
-      .map((v) => this.toItem(v, false));
+    const opportunities = oppRows.map((v) => this.toItem(v, false, favs.has(v.id)));
 
     const facets = this.buildFacets(all);
     // Estados e cidades com carro na vitrine, sem o filtro de local (senão, escolhido um estado,
@@ -536,6 +543,9 @@ export class CatalogService {
           },
     );
 
+    // o coração da página do carro (14/12/2026): só o comprador tem Favoritos
+    const favoritado = souDono ? false : (await this.favoritosDoComprador(user, [v.id])).has(v.id);
+
     const detail: VehicleDetail = {
       id: v.id,
       storeId: v.storeId,
@@ -568,6 +578,7 @@ export class CatalogService {
       fretes: premium ? v.store.services.map((s) => ({ name: s.name, whatsapp: s.whatsapp })) : [],
       status: v.listing?.status ?? "ACTIVE",
       souDono,
+      favoritado,
       photos,
       photoCount,
       premium,
@@ -599,7 +610,48 @@ export class CatalogService {
     return { vehicle: detail };
   }
 
-  private toItem(v: VehicleRow, locked = false): CatalogItem {
+  /**
+   * Os carros que o comprador salvou nos Favoritos (14/12/2026), o mexido por último primeiro. Só vêm
+   * os que ainda estão no ar (NA_VITRINE); os que saíram (vendidos, pausados, excluídos) só contam em
+   * `sairam`. O favorito mora no Lead do comprador (favorited) — o mesmo que já soma pontos pra loja.
+   */
+  async favoritos(user: SafeUser): Promise<FavoritosResponse> {
+    garantirQueCompra(user);
+    if (user.role !== UserRole.revendedor) return { items: [], sairam: 0 };
+    const salvos = await this.prisma.lead.findMany({
+      where: { visitorId: user.id, favorited: true, deletedAt: null },
+      orderBy: { updatedAt: "desc" },
+      select: { listing: { select: { vehicleId: true } } },
+    });
+    const ids = [...new Set(salvos.map((s) => s.listing.vehicleId))];
+    if (ids.length === 0) return { items: [], sairam: 0 };
+    const rows = await this.prisma.vehicle.findMany({
+      where: { id: { in: ids }, ...NA_VITRINE },
+      select: vehicleSelect,
+    });
+    const porId = new Map(rows.map((r) => [r.id, r]));
+    const noAr = ids.map((id) => porId.get(id)).filter((r): r is VehicleRow => r !== undefined);
+    const premium = temAcessoCompleto(user.plan);
+    const items = noAr.map((v, idx) => this.toItem(v, !premium && idx >= FREE_CATALOG_LIMIT, true));
+    return { items, sairam: ids.length - noAr.length };
+  }
+
+  /** Quais destes carros o comprador salvou nos Favoritos (uma busca só). Loja e admin: nenhum. */
+  private async favoritosDoComprador(user: SafeUser, vehicleIds: string[]): Promise<Set<string>> {
+    if (user.role !== UserRole.revendedor || vehicleIds.length === 0) return new Set();
+    const salvos = await this.prisma.lead.findMany({
+      where: {
+        visitorId: user.id,
+        favorited: true,
+        deletedAt: null,
+        listing: { vehicleId: { in: vehicleIds } },
+      },
+      select: { listing: { select: { vehicleId: true } } },
+    });
+    return new Set(salvos.map((s) => s.listing.vehicleId));
+  }
+
+  private toItem(v: VehicleRow, locked = false, favoritado = false): CatalogItem {
     // Card bloqueado (free): não enviamos dados sensíveis reais — o blur é UX,
     // mas os dados nem saem do backend (regra de ouro do paywall).
     if (locked) {
@@ -627,6 +679,7 @@ export class CatalogService {
         storeId: "",
         storeName: "",
         locked: true,
+        favoritado: false,
       };
     }
     return {
@@ -653,6 +706,7 @@ export class CatalogService {
       storeId: v.storeId,
       storeName: v.store?.name ?? "",
       locked: false,
+      favoritado,
     };
   }
 }

@@ -7,8 +7,9 @@
  * Regras importantes: leva a ficha toda ("cadê os opcionais e o resto?"): câmbio e combustível, cor,
  *   único dono, revisado na concessionária, todos os opcionais, FIPE e preço, a Avaliação e as
  *   Observações — só o que o carro tem. Placa e categoria não vão.
- *   Os dois compartilhar levam o link só com o carro aprovado (no ar) — pra todo mundo, o negociador
- *   também; aguardando, sem link (14/12/2026). A foto: no celular vai junto pelo compartilhar do aparelho
+ *   Os dois compartilhar levam o link só com o carro aprovado (no ar) e nunca quando quem manda é o
+ *   negociador (vaiComLink; 14/12/2026 à tarde: "perfil do negociador não gera link em momento algum" —
+ *   de manhã ia pra ele também); aguardando, sem link. A foto: no celular vai junto pelo compartilhar do aparelho
  *   (useFotoPraEnviar); no computador, um clique abre o WhatsApp Web (linkDoWhatsAppWeb) e a foto vem na
  *   prévia do link (só com o carro no ar; aguardando, no computador vai só o texto). O "Tenho interesse" pra loja mantém o link: vai pro
  *   número da loja, onde não dá pra anexar foto, e é o link que mostra o carro com a foto.
@@ -58,6 +59,14 @@ export interface OpcoesDaMensagem {
   comLink?: boolean;
   /** O "Tenho interesse" do comprador pra loja (página do carro): a pergunta vai antes do link. */
   interesse?: boolean;
+}
+
+/**
+ * O link do anúncio vai nos compartilhar (card de Meus veículos e página do carro)? Só com o carro no ar
+ * e nunca pelo negociador (14/12/2026: "perfil do negociador não gera link em momento algum").
+ */
+export function vaiComLink(status: string, papel: string | null | undefined): boolean {
+  return status === "ACTIVE" && papel !== "funcionario";
 }
 
 export function mensagemDoCarro(
