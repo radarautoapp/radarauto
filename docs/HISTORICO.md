@@ -386,3 +386,16 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   que também". Liberado: o convite de quem já é da equipe de outra unidade aceita negociador ou gestor, e virar negociador
   não exige estar numa unidade só. O menu de trocar de loja já servia. Conferido na prévia com uma segunda loja de
   teste. Testes: 320.
+- Mensagem do WhatsApp: "queria que a cidade fosse embaixo do nome da loja". O 📍 cidade/UF subiu pra linha logo
+  depois do nome da loja, antes do carro. Vale pro card, pro Compartilhar anúncio e pro Tenho interesse (mesma mensagem).
+- "Negociador tá conseguindo ver a aba Visitas, não pode": saiu do menu dele e o "Ver visitas" de Meus veículos também;
+  quem digitar o endereço volta pro início e a API recusa (NOT_ALLOWED). Em Meus veículos ele continua vendo os
+  números de visualizações dos carros dele. Visitas fica só pro dono e o gestor.
+- "Em visitas, se for morno, já deve passar o contato": o número agora vem pros quentes e mornos (antes só de quem tinha
+  clicado no WhatsApp); o frio fica sem. A política de privacidade já diz que o contato do interessado vai pra loja.
+  Conferido na prévia com 3 interessados de teste (quente, morno e frio) e com o negociador. Testes: 323.
+- "Hoje pra criar uma loja é necessário nome e CPF da pessoa?" Sim. "Não quero que seja obrigatório e quero remover dos
+  steps": o cadastro da loja ficou CNPJ → Revisão → WhatsApp → Senha. A conta nasce com o nome da loja (dá pra trocar em
+  Minha conta) e sem CPF (Minha conta mostra "Ainda não tem"). O CPF da pessoa não era usado em mais nada. Na prévia o
+  convite mostrou os 4 passos e o envio passou sem nome e CPF (parou no CNPJ de teste, que não é automotivo); a criação
+  da conta com o nome da loja está nos testes. Testes: 327.

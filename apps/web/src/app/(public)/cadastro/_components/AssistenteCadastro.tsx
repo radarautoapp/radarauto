@@ -5,8 +5,9 @@
  *  - /cadastro (modo "revendedor"): o site público só cadastra revendedor.
  *    Nome → CPF → E-mail → Código do e-mail → Telefone → Senha.
  *  - /convite-loja/[token] (modo "lojista"): o lojista convidado pelo admin.
- *    CNPJ → Revisão → Nome → CPF → Telefone → Senha. O e-mail é o do convite (aparece travado no
- *    1º passo) e não tem código de e-mail: o link do convite já prova que o e-mail é dele.
+ *    CNPJ → Revisão → Telefone → Senha. O e-mail é o do convite (aparece travado no
+ *    1º passo) e não tem código de e-mail: o link do convite já prova que o e-mail é dele. Sem nome e
+ *    CPF da pessoa (14/12/2026): a API dá à conta o nome da loja (dá pra trocar em Minha conta).
  *
  * Regras importantes: quem decide é o back-end (CNPJ automotivo, CPF/e-mail livres, convite válido,
  *   loja já liberada pra vender). Aqui só validações de formato e os pré-checks de CPF/e-mail.
@@ -159,9 +160,8 @@ export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element 
     try {
       const res = lojista
         ? await authApi.registerLojista({
-            name: userForm.name,
+            // sem nome e CPF (14/12/2026): a conta nasce com o nome da loja
             phone: userForm.phone,
-            cpf: normalizeCpf(userForm.cpf),
             password: userForm.password,
             cnpj: cnpjData?.cnpj ?? cnpjInput.replace(/\D/g, ""),
             inviteToken: lojista.token,

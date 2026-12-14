@@ -2,7 +2,7 @@
  * /convite-loja/[token] — o lojista convidado pelo admin cadastra a loja.
  *
  * Fluxo: GET /convites-loja/:token → e-mail do convite → o passo a passo de lojista
- * (AssistenteCadastro modo "lojista": CNPJ → Revisão → Nome → CPF → Telefone → Senha, com o e-mail
+ * (AssistenteCadastro modo "lojista": CNPJ → Revisão → Telefone → Senha, com o e-mail
  * travado). O POST /auth/register/lojista leva o token; a loja já nasce liberada pra vender.
  * Quem já tem conta de dono ou gestor (11/12/2026, várias unidades): não refaz o cadastro — entra com a
  * conta (o login volta pra cá) e manda só o CNPJ da unidade nova (POST /auth/register/nova-unidade); o

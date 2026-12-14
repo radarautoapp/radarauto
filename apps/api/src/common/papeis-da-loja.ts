@@ -7,10 +7,11 @@
  *  - Dono da loja (lojista): tudo, inclusive a Loja (nome, telefone, logo, freteiros) e quem é gestor.
  *  - Gestor: o mesmo que o dono nos carros (vê todos, preço de venda, aprova, publica direto), nas
  *    Visualizações e na Equipe (convida e remove funcionários). NÃO mexe na Loja nem em gestores.
- *  - Funcionário: só os carros que ele cadastrou (common/quem-mexe-no-carro.ts).
+ *  - Funcionário (Negociador): só os carros que ele cadastrou (common/quem-mexe-no-carro.ts); não vê as
+ *    Visitas (14/12/2026, veAsVisitas).
  *  - Admin: age como o dono nos carros (como antes).
- * Usado em: vehicles.service, catalog.service, quem-mexe-no-carro, employees.service, stores.service e
- *   auth.service (sessão em vários aparelhos).
+ * Usado em: vehicles.service, catalog.service, quem-mexe-no-carro, employees.service, stores.service,
+ *   leads.service (Visitas) e auth.service (sessão em vários aparelhos).
  */
 import { UserRole } from "@prisma/client";
 
@@ -26,5 +27,13 @@ export function ehDaLoja(role: UserRole): boolean {
 
 /** Cuida da equipe: o dono e o gestor (o gestor só dos funcionários). */
 export function cuidaDaEquipe(role: UserRole): boolean {
+  return role === UserRole.lojista || role === UserRole.gestor;
+}
+
+/**
+ * Vê as Visitas (os interessados e o contato deles): o dono e o gestor. O negociador não (14/12/2026:
+ * "negociador tá conseguindo ver a aba visitas, não pode").
+ */
+export function veAsVisitas(role: UserRole): boolean {
   return role === UserRole.lojista || role === UserRole.gestor;
 }

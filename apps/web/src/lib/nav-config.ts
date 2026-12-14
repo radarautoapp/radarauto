@@ -3,8 +3,9 @@
  *
  * Define itens de menu por role e pela situação da loja (sellingStatus, que só o admin muda, em
  * Lojistas). Regra de 09/12/2026: LOJA SÓ VENDE e só o REVENDEDOR COMPRA. Revendedor: Radar e
- * Favoritos (Compras saiu do menu em 09/12/2026; /app/compras volta pro Radar). Lojista: Meus veículos, Visualizações, Equipe e Loja; funcionário: Meus
- * veículos e Visualizações (segue a loja). Loja inativa (o admin deixou Inativo em Lojistas): os dois
+ * Favoritos (Compras saiu do menu em 09/12/2026; /app/compras volta pro Radar). Lojista: Meus veículos, Visualizações, Equipe e Loja; gestor: Meus
+ * veículos, Visualizações e Equipe; negociador (funcionário): só Meus veículos — as Visitas saíram em
+ * 14/12/2026 ("negociador tá conseguindo ver a aba visitas, não pode"). Loja inativa (o admin deixou Inativo em Lojistas): os dois
  * veem o aviso de loja inativa e o lojista ainda tem a Loja. A API também barra o Radar pra loja
  * (STORE_DOES_NOT_BUY). Planos não vai existir na Flashcar (decisão de 07/12): fora do menu; a rota
  * antiga continua (o "Desbloquear" dos cards trancados ainda leva pra ela).
@@ -129,7 +130,8 @@ export const NAV_ITEMS: Record<string, NavConfigItem> = {
 /** Menu de cada papel com a loja vendendo (APPROVED). Loja só vende; quem compra é o revendedor. */
 export const NAV_BY_ROLE: Record<UserRole, string[]> = {
   lojista: ["mine", "leads", "team", "settings"],
-  funcionario: ["mine", "leads"],
+  // o negociador não vê as Visitas (14/12/2026); a API também recusa (NOT_ALLOWED)
+  funcionario: ["mine"],
   // o gestor (11/12/2026): tudo do dono menos a Loja (configurações)
   gestor: ["mine", "leads", "team"],
   revendedor: ["vehicles", "favorites"],
@@ -199,6 +201,8 @@ const ROTAS_DE_VENDA = [
   "/app/leads",
   "/app/funcionarios",
 ];
+/** As Visitas: só do dono e do gestor (14/12/2026); o negociador volta pro início dele. */
+const ROTAS_DAS_VISITAS = ["/app/interessados", "/app/leads"];
 const dentro = (pathname: string, rotas: string[]): boolean =>
   rotas.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 
@@ -221,6 +225,7 @@ export function destinoSeNaoPode(
   if ((role === "lojista" || role === "gestor") && /^\/app\/catalogo\/[^/]+$/.test(pathname))
     return null;
   if (dentro(pathname, ROTAS_DE_COMPRA)) return inicio;
+  if (role === "funcionario" && dentro(pathname, ROTAS_DAS_VISITAS)) return inicio;
   if (lojaInativa(role, sellingStatus) && dentro(pathname, ROTAS_DE_VENDA)) return inicio;
   if (!lojaInativa(role, sellingStatus) && sellingStatus && pathname === "/app/loja-inativa")
     return inicio;

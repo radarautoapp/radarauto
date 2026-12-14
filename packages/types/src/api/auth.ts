@@ -19,9 +19,11 @@ export interface RegisterRevendedorRequest {
 
 /** Lojista só se cadastra pelo convite do admin: o e-mail da conta vem do convite (`inviteToken`). */
 export interface RegisterLojistaRequest {
-  name: string;
+  /** Opcional desde 14/12/2026 (o site não pede mais): sem ele, a conta leva o nome da loja. */
+  name?: string;
   phone: string;
-  cpf: string;
+  /** Opcional desde 14/12/2026 (o site não pede mais): sem ele, a conta fica sem CPF. */
+  cpf?: string;
   password: string;
   cnpj: string;
   inviteToken: string;

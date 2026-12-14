@@ -12,6 +12,7 @@ import { UserRole } from "@prisma/client";
 
 import { SafeUser } from "../auth/auth.service";
 
+import { veAsVisitas } from "../../common/papeis-da-loja";
 import { paywallLigado, temAcessoCompleto } from "../../common/paywall";
 import { garantirQueCompra } from "../../common/quem-compra";
 import { filtroDosCarrosQueVe } from "../../common/quem-mexe-no-carro";
@@ -117,16 +118,24 @@ export class LeadsService {
 
   /**
    * Lista os veículos da loja do usuário com seus leads agrupados, para a tela
-   * de leads (acordeon). O lojista vê todos os carros da loja; o funcionário, só os que ele
-   * cadastrou (10/12/2026, common/quem-mexe-no-carro.ts). Cada veículo traz um resumo (total, HOT) e a lista de
-   * leads ordenada por engajamento (pontos desc). Telefone só é exposto para
-   * leads que tentaram contato (intenção explícita — LGPD).
+   * Visitas. Só o dono e o gestor abrem (o negociador recebe 403 NOT_ALLOWED, 14/12/2026:
+   * "negociador tá conseguindo ver a aba visitas, não pode"); os dois veem todos os carros da loja.
+   * Cada veículo traz um resumo (total, HOT) e a lista de leads ordenada por engajamento (pontos desc).
+   * Telefone: vai pros quentes e mornos (14/12/2026: "se for morno, já deve passar o contato") e pra
+   * quem tentou contato; o frio fica sem. A política de privacidade avisa que o contato do interessado
+   * vai pra loja anunciante.
    */
   async listForStore(user: SafeUser) {
     if (!user.storeId) {
       throw new ForbiddenException({
         code: "NO_STORE",
         message: "Você não tem uma loja associada.",
+      });
+    }
+    if (!veAsVisitas(user.role)) {
+      throw new ForbiddenException({
+        code: "NOT_ALLOWED",
+        message: "As visitas são só do dono e do gestor da loja.",
       });
     }
 
@@ -158,7 +167,6 @@ export class LeadsService {
         year: true,
         photos: true,
         price: true,
-        clientPrice: true,
         listing: {
           select: {
             id: true,
@@ -185,12 +193,18 @@ export class LeadsService {
 
     const now = new Date();
 
-    // Para exibir telefone (só de quem contatou), buscamos os telefones dos
-    // visitantes relevantes em lote.
+    // O telefone vai pros quentes e mornos e pra quem tentou contato (14/12/2026); buscamos os
+    // telefones desses visitantes em lote.
+    const passaOContato = (l: {
+      score: string;
+      whatsappClicked: boolean;
+      telegramClicked: boolean;
+    }): boolean =>
+      l.score === "HOT" || l.score === "WARM" || l.whatsappClicked || l.telegramClicked;
     const contactVisitorIds = new Set<string>();
     for (const v of vehicles) {
       for (const l of v.listing?.leads ?? []) {
-        if (l.whatsappClicked || l.telegramClicked) contactVisitorIds.add(l.visitorId);
+        if (passaOContato(l)) contactVisitorIds.add(l.visitorId);
       }
     }
     const phoneById = new Map<string, string>();
@@ -216,11 +230,10 @@ export class LeadsService {
             lastSeen: l.lastSeen,
             now,
           });
-          const contacted = l.whatsappClicked || l.telegramClicked;
           return {
             id: l.id,
             name: l.name,
-            phone: contacted ? (phoneById.get(l.visitorId) ?? null) : null,
+            phone: passaOContato(l) ? (phoneById.get(l.visitorId) ?? null) : null,
             score: l.score,
             points,
             clicks: l.clicks,
@@ -241,8 +254,8 @@ export class LeadsService {
         model: v.model,
         version: v.version,
         year: v.year,
-        // só o dono da loja vê o preço de venda; o funcionário vê o do cliente (10/12/2026)
-        price: user.role === UserRole.funcionario ? (v.clientPrice ?? 0) : v.price,
+        // o preço de venda: só o dono e o gestor abrem as Visitas (14/12/2026)
+        price: v.price,
         coverPhoto: v.photos[0] ?? null,
         totalLeads: leads.length,
         hotCount,

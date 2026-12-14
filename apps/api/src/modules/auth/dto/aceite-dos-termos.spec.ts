@@ -44,3 +44,24 @@ describe.each([
     expect(await erroDoAceite(classe, { ...corpo, acceptTerms: true })).toBe(false);
   });
 });
+
+describe("cadastro de lojista sem nome e CPF (14/12/2026)", () => {
+  const semNomeNemCpf = {
+    phone: lojista.phone,
+    password: lojista.password,
+    cnpj: lojista.cnpj,
+    inviteToken: lojista.inviteToken,
+    acceptTerms: true,
+  };
+
+  it("passa sem nome e sem CPF", async () => {
+    expect(await validate(plainToInstance(RegisterLojistaDto, semNomeNemCpf))).toEqual([]);
+  });
+
+  it("se vier um CPF fora do formato, é recusado", async () => {
+    const erros = await validate(
+      plainToInstance(RegisterLojistaDto, { ...semNomeNemCpf, cpf: "abc" }),
+    );
+    expect(erros.some((e) => e.property === "cpf")).toBe(true);
+  });
+});

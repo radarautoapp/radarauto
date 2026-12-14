@@ -38,8 +38,10 @@ export const EMPTY_USER: UserForm = {
 /**
  * Passos de cada cadastro. O site público só cadastra revendedor; o lojista só entra pelo convite do
  * admin (/convite-loja/[token]) — o e-mail vem do convite, por isso o lojista não tem passo de e-mail.
+ * O lojista não tem nome nem CPF (14/12/2026: "não quero que seja obrigatório e quero remover dos steps
+ * de cadastro da loja"): a conta nasce com o nome da loja e sem CPF.
  */
 export const STEPS_BY_TYPE: Record<AccountType, StepKey[]> = {
   revendedor: ["name", "cpf", "email", "verify-email", "phone", "password"],
-  lojista: ["cnpj", "review", "name", "cpf", "phone", "password"],
+  lojista: ["cnpj", "review", "phone", "password"],
 };

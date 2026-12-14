@@ -2,8 +2,11 @@
  * LeadsService — testes do gating Premium (Engine de Leads é exclusivo Premium).
  *
  * O acesso vale para toda a loja: o gating olha o plano do LOJISTA DONO, não o
- * do usuário que chama (um funcionário é sempre free, mas herda o acesso da
+ * do usuário que chama (o gestor é sempre free, mas herda o acesso da
  * loja). Estes testes travam esse comportamento contra regressão.
+ *
+ * Só o dono e o gestor abrem as Visitas; o negociador (funcionario) recebe NOT_ALLOWED (14/12/2026).
+ * O telefone vai pros quentes e mornos e pra quem tentou contato; o frio fica sem (14/12/2026).
  *
  * A cobrança está desligada desde 09/12/2026 (common/paywall.ts: liberado pra todos): os testes da
  * trava ligam a chave; o bloco "cobrança desligada" garante que toda loja acessa.
@@ -39,7 +42,13 @@ const funcionarioPremiumStore = {
   id: "u-3",
   storeId: "store-2",
   role: "funcionario",
-  plan: "free", // funcionário é sempre free, mas a loja é premium
+  plan: "free",
+} as never;
+const gestorPremiumStore = {
+  id: "u-5",
+  storeId: "store-2",
+  role: "gestor",
+  plan: "free", // o gestor é sempre free, mas a loja é premium
 } as never;
 const semLoja = { id: "u-4", storeId: null, role: "revendedor", plan: "premium" } as never;
 
@@ -80,10 +89,10 @@ describe("LeadsService — gating Premium", () => {
     expect(res).toBeDefined();
   });
 
-  it("funcionário de loja premium → acessa (herda o plano da loja)", async () => {
+  it("gestor de loja premium → acessa (herda o plano da loja)", async () => {
     // o owner lookup encontra o lojista premium da mesma loja
     prisma.storeMember.findFirst.mockResolvedValue({ user: { plan: "premium" } });
-    const res = await service.listForStore(funcionarioPremiumStore);
+    const res = await service.listForStore(gestorPremiumStore);
     expect(res).toBeDefined();
     // confirma que o gating consultou o DONO (lojista) da loja, não o próprio user
     expect(prisma.storeMember.findFirst).toHaveBeenCalledWith(
@@ -155,8 +164,8 @@ describe("LeadsService.track — só o revendedor vira interessado (loja só ven
   });
 });
 
-describe("LeadsService — preço do carro na lista de interessados (10/12/2026)", () => {
-  it("o funcionário recebe o preço do cliente; o dono, o de venda", async () => {
+describe("LeadsService — preço do carro na lista de interessados", () => {
+  it("o dono e o gestor recebem o preço de venda", async () => {
     const prisma = createLeadsPrismaMock();
     prisma.storeMember.findFirst.mockResolvedValue({ user: { plan: "premium" } });
     prisma.vehicle.findMany.mockResolvedValue([
@@ -174,29 +183,97 @@ describe("LeadsService — preço do carro na lista de interessados (10/12/2026)
     ]);
     const service = new LeadsService(prisma as never);
 
-    const doFuncionario = await service.listForStore(funcionarioPremiumStore);
+    const doGestor = await service.listForStore(gestorPremiumStore);
     const doDono = await service.listForStore(lojistaPremiumStore);
 
-    expect(doFuncionario.items[0]?.price).toBe(6_000_000);
+    expect(doGestor.items[0]?.price).toBe(6_890_000);
     expect(doDono.items[0]?.price).toBe(6_890_000);
   });
 });
 
-describe("LeadsService — funcionário só vê os carros que ele cadastrou (10/12/2026)", () => {
-  it("a busca do funcionário filtra por quem cadastrou; a do lojista pega a loja toda", async () => {
+describe("LeadsService — o negociador não abre as Visitas (14/12/2026)", () => {
+  afterEach(() => {
+    PAYWALL.ligado = false;
+  });
+
+  it.each([true, false])(
+    "negociador recebe NOT_ALLOWED sem buscar nada (cobrança ligada: %s)",
+    async (ligada) => {
+      PAYWALL.ligado = ligada;
+      const prisma = createLeadsPrismaMock();
+      const service = new LeadsService(prisma as never);
+
+      await expect(service.listForStore(funcionarioPremiumStore)).rejects.toMatchObject({
+        response: { code: "NOT_ALLOWED" },
+      });
+      expect(prisma.vehicle.findMany).not.toHaveBeenCalled();
+      expect(prisma.storeMember.findFirst).not.toHaveBeenCalled();
+    },
+  );
+
+  it("o dono e o gestor veem a loja toda", async () => {
     const prisma = createLeadsPrismaMock();
     const service = new LeadsService(prisma as never);
 
-    await service.listForStore(funcionarioPremiumStore);
+    await service.listForStore(gestorPremiumStore);
     expect(prisma.vehicle.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        where: { storeId: "store-2", deletedAt: null, listing: { createdById: "u-3" } },
-      }),
+      expect.objectContaining({ where: { storeId: "store-2", deletedAt: null } }),
     );
 
     await service.listForStore(lojistaPremiumStore);
     expect(prisma.vehicle.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ where: { storeId: "store-2", deletedAt: null } }),
     );
+  });
+});
+
+describe("LeadsService — telefone dos quentes e mornos (14/12/2026)", () => {
+  const lead = (id: string, score: string, contato = false) => ({
+    id: `lead-${id}`,
+    visitorId: id,
+    name: `Pessoa ${id}`,
+    score,
+    clicks: 1,
+    avgTimeSeconds: 10,
+    favorited: false,
+    whatsappClicked: contato,
+    telegramClicked: false,
+    lastSeen: new Date(),
+  });
+
+  it("quente e morno vêm com o telefone; o frio, sem", async () => {
+    const prisma = createLeadsPrismaMock();
+    prisma.vehicle.findMany.mockResolvedValue([
+      {
+        id: "v-1",
+        brand: "Volkswagen",
+        model: "Polo",
+        version: "1.0 TSI",
+        year: 2023,
+        photos: [],
+        price: 6_890_000,
+        listing: {
+          id: "l-1",
+          leads: [lead("quente", "HOT"), lead("morno", "WARM"), lead("frio", "COLD")],
+        },
+      },
+    ]);
+    prisma.user.findMany.mockImplementation(({ where }: { where: { id: { in: string[] } } }) =>
+      Promise.resolve(where.id.in.map((id) => ({ id, phone: `tel-${id}` }))),
+    );
+    const service = new LeadsService(prisma as never);
+
+    const res = await service.listForStore(lojistaPremiumStore);
+    const telefone = (nome: string) =>
+      res.items[0]?.leads.find((l) => l.name === `Pessoa ${nome}`)?.phone;
+
+    expect(telefone("quente")).toBe("tel-quente");
+    expect(telefone("morno")).toBe("tel-morno");
+    expect(telefone("frio")).toBeNull();
+    // o telefone do frio nem é buscado
+    const buscados = (
+      prisma.user.findMany.mock.calls[0]?.[0] as { where: { id: { in: string[] } } }
+    ).where.id.in;
+    expect(buscados.sort()).toEqual(["morno", "quente"]);
   });
 });

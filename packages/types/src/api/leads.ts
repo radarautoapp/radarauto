@@ -7,7 +7,7 @@ export type LeadScoreLabel = "COLD" | "WARM" | "HOT";
 export interface LeadItem {
   id: string;
   name: string;
-  /** Telefone só vem quando o lead tentou contato (LGPD). */
+  /** Telefone: vem pros quentes e mornos e pra quem tentou contato; o frio fica sem (14/12/2026). */
   phone: string | null;
   score: LeadScoreLabel;
   /** Pontuação fina 0–100 (ordenação/visual). */

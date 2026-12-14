@@ -4,7 +4,8 @@
  * Cobertura crítica (Regra 27):
  *   - registerRevendedor: feliz, email duplicado, cpf duplicado, cpf inválido,
  *     token de email errado, token de telefone errado
- *   - registerLojista: feliz, cnpj duplicado, cnpj inativo
+ *   - registerLojista: feliz, sem nome e CPF (14/12/2026), CPF ainda conferido se vier, cnpj duplicado,
+ *     cnpj inativo
  *   - registerFuncionario: ok, não-lojista bloqueado
  *   - login: credenciais válidas, senha errada, email inexistente,
  *     conta desativada (sem vazar existência de email)
@@ -241,6 +242,60 @@ describe("AuthService", () => {
         }),
       );
       expect(result.user.role).toBe("lojista");
+    });
+
+    it("sem nome e CPF (14/12/2026): a conta leva o nome da loja e fica sem CPF", async () => {
+      verificationService.consumeToken.mockResolvedValue(undefined);
+      prisma.user.findUnique.mockResolvedValue(null);
+      prisma.store.findUnique.mockResolvedValue(null);
+      cnpjService.lookup.mockResolvedValue({
+        legalName: "FLASH CAR STORE LTDA",
+        tradeName: "Flash Car",
+        cnpj: VALID_CNPJ,
+        city: "Blumenau",
+        state: "SC",
+        phone: null,
+        email: null,
+        openedAt: "23/05/2019",
+        status: "ATIVA",
+        mainActivityCode: "4511102",
+        secondaryActivityCodes: [],
+      });
+      prisma.store.create.mockResolvedValue({ id: "store-1" });
+      prisma.user.create.mockResolvedValue(makeUser({ role: "lojista", storeId: "store-1" }));
+      prisma.session.create.mockResolvedValue({ id: "session-1", expiresAt: new Date() });
+      const semNomeNemCpf = {
+        phone: dto.phone,
+        password: dto.password,
+        cnpj: dto.cnpj,
+        inviteToken: dto.inviteToken,
+        acceptTerms: true,
+      };
+
+      await service.registerLojista(semNomeNemCpf, FAKE_CTX);
+
+      expect(prisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ name: "Flash Car", cpf: null, role: "lojista" }),
+        }),
+      );
+      // nem procura CPF no banco
+      expect(prisma.user.findUnique).not.toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ cpf: expect.anything() }) }),
+      );
+    });
+
+    it("se o CPF vier (aba aberta antes da mudança), continua conferido", async () => {
+      verificationService.consumeToken.mockResolvedValue(undefined);
+      prisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.registerLojista({ ...dto, cpf: "111.111.111-11" }, FAKE_CTX),
+      ).rejects.toMatchObject({ response: { code: "INVALID_CPF" } });
+      await expect(
+        service.registerLojista({ ...dto, cpf: "..........." }, FAKE_CTX),
+      ).rejects.toMatchObject({ response: { code: "INVALID_CPF" } });
+      expect(prisma.store.create).not.toHaveBeenCalled();
     });
 
     it("rejeita se cnpj inválido", async () => {

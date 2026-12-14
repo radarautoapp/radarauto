@@ -2,8 +2,10 @@
  * RegisterLojistaDto
  *
  * Lojista só se cadastra por convite do admin: o `inviteToken` do link substitui o código do e-mail
- * (o e-mail da conta é o do convite). Também exige CPF e CNPJ válidos e o aceite dos termos e da
- * privacidade; o código do telefone é opcional.
+ * (o e-mail da conta é o do convite). Exige CNPJ válido e o aceite dos termos e da privacidade; o
+ * código do telefone é opcional. Nome e CPF da pessoa são opcionais desde 14/12/2026 ("não quero que
+ * seja obrigatório"): o site não pede mais; sem nome, a conta leva o nome da loja; sem CPF, fica vazio.
+ * Se vierem (uma aba aberta antes da mudança), continuam conferidos.
  */
 import {
   Equals,
@@ -16,10 +18,11 @@ import {
 } from "class-validator";
 
 export class RegisterLojistaDto {
+  @IsOptional()
   @IsString()
   @MinLength(2)
   @MaxLength(120)
-  name!: string;
+  name?: string;
 
   @IsString()
   @Matches(/^[\d\s()\-+]+$/, { message: "Telefone inválido" })
@@ -27,10 +30,11 @@ export class RegisterLojistaDto {
   @MaxLength(20)
   phone!: string;
 
+  @IsOptional()
   @IsString()
   @Length(11, 14, { message: "CPF deve ter 11 dígitos" })
   @Matches(/^[\d.\-]+$/, { message: "CPF inválido" })
-  cpf!: string;
+  cpf?: string;
 
   @IsString()
   @MinLength(8, { message: "A senha deve ter no mínimo 8 caracteres" })

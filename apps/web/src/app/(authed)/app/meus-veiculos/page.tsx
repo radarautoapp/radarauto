@@ -215,7 +215,13 @@ export default function MeusVeiculosPage(): JSX.Element {
         <Vazio icone="car" titulo="Nenhum carro cadastrado" />
       ) : (
         <>
-          <VitrineLoja veiculos={vehicles} linkVisitas="/app/interessados" />
+          {/* o "Ver visitas" só pro dono e o gestor: o negociador não vê as Visitas (14/12/2026) */}
+          <VitrineLoja
+            veiculos={vehicles}
+            linkVisitas={
+              user?.role === "lojista" || user?.role === "gestor" ? "/app/interessados" : undefined
+            }
+          />
 
           <div className="mv-secao" id="seus-anuncios">
             <h2 className="pn-h2">Seus anúncios</h2>

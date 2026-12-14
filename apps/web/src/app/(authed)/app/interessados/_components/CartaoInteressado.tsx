@@ -5,8 +5,9 @@
  *   iniciais na cor da temperatura, nome, quando viu por último, os pontos (0–100) com a barra,
  *   o carro que ele olhou, o que ele fez e o número, que abre a conversa no WhatsApp (10/12/2026).
  * Contexto: colunas Quentes / Mornos / Frios de /app/interessados.
- * Regras importantes: o telefone só vem do backend quando a pessoa tentou contato (LGPD); o botão
- *   do WhatsApp só aparece com ele. Temperatura e pontos vêm prontos do backend (lead-score.ts).
+ * Regras importantes: o telefone vem do backend pros quentes e mornos e pra quem tentou contato
+ *   (14/12/2026; o frio fica sem); o botão do WhatsApp só aparece com ele. Temperatura e pontos vêm
+ *   prontos do backend (lead-score.ts).
  * A11y: o link do WhatsApp diz com quem abre a conversa; a barra é decorativa (os pontos estão em texto).
  */
 "use client";

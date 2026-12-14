@@ -69,10 +69,11 @@ export function mensagemDoCarro(
   const ano = c.yearModel && c.yearModel !== c.year ? `${c.year}/${c.yearModel}` : `${c.year}`;
   const linhas = [
     `🚗 *${loja || "Flashcar"}*`,
+    // a cidade logo embaixo do nome da loja (14/12/2026)
+    `📍 ${c.city}/${c.state}`,
     L,
     `*${c.brand} ${c.model} ${ano}*`,
     L,
-    `📍 ${c.city}/${c.state}`,
     `🛣️ ${c.km.toLocaleString("pt-BR")} km`,
   ];
   // a ficha (14/12/2026)

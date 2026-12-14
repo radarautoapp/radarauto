@@ -125,7 +125,9 @@ export class AuthService {
    * Lojista só entra convidado pelo admin (StoreInvitesService): o convite diz o e-mail da conta e
    * prova que ele é do lojista (por isso não tem código de e-mail). A loja já nasce liberada pra
    * vender (decisão de 09/12: quem o admin convidou não precisa de aprovação). O convite é marcado
-   * como usado na mesma transação que cria a loja.
+   * como usado na mesma transação que cria a loja. Nome e CPF da pessoa são opcionais (14/12/2026: o
+   * site não pede mais): sem nome, a conta leva o nome da loja (dá pra trocar em Minha conta); sem CPF,
+   * fica vazio. Se vierem, continuam conferidos (CPF válido e livre).
    */
   async registerLojista(dto: RegisterLojistaDto, ctx: AuthContext): Promise<AuthResult> {
     const convite = await this.storeInvites.conferir(dto.inviteToken);
@@ -135,11 +137,16 @@ export class AuthService {
     }
     await this.ensureEmailAvailable(email);
 
-    const cpf = this.normalizeCpf(dto.cpf);
-    await this.ensureCpfValid(cpf);
-    await this.ensureCpfAvailable(cpf);
+    // o CPF é opcional (14/12/2026); se vier, tem que ser válido e livre
+    const cpf = dto.cpf?.trim() ? this.normalizeCpf(dto.cpf) : null;
+    if (cpf !== null) {
+      await this.ensureCpfValid(cpf);
+      await this.ensureCpfAvailable(cpf);
+    }
 
     const { cnpj, lookup } = await this.lojaPeloCnpj(dto.cnpj);
+    // sem o nome da pessoa (14/12/2026), a conta leva o nome da loja
+    const nomeDaConta = dto.name?.trim() || lookup.tradeName?.trim() || lookup.legalName;
 
     const passwordHash = await this.hashPassword(dto.password);
     const normalizedPhone = this.normalizePhone(dto.phone);
@@ -167,7 +174,7 @@ export class AuthService {
         data: {
           email,
           passwordHash,
-          name: dto.name,
+          name: nomeDaConta,
           phone: normalizedPhone,
           cpf,
           role: UserRole.lojista,

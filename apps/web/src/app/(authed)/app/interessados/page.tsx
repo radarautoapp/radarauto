@@ -1,7 +1,8 @@
 /**
  * /app/interessados — Visualizações: quem se interessou pelos carros da loja (até 09/12/2026 era
  * /app/leads, que agora leva pra cá; na tela, "lead" se chama "interessado").
- * O lojista vê os carros da loja toda; o funcionário, só os que ele cadastrou (10/12/2026, a API filtra).
+ * Só o dono e o gestor (os carros da loja toda); o negociador não abre (14/12/2026: o menu não tem e a
+ * API recusa com NOT_ALLOWED; quem digitar o endereço volta pro início, lib/nav-config.ts).
  *
  * Visual: "Visualizações · B · Quentes primeiro" (quadro, 08/12). Três colunas — Quentes, Mornos,
  * Frios — com um cartão por interessado (CartaoInteressado), do mais quente pro mais frio; em cima,
