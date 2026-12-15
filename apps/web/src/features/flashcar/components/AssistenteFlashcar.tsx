@@ -22,6 +22,10 @@ export type AssistenteFlashcarProps<K extends string> = {
   nextLabel: string;
   /** Texto do botão enquanto valida/salva. */
   busyLabel: string;
+  /** O campo do passo já mostra o erro embaixo dele: a caixa vermelha não repete. */
+  erroNoCampo?: boolean;
+  /** O "Já tem conta? Entrar", com a volta de onde a pessoa veio. */
+  hrefEntrar?: string;
   /** Erro extra a mostrar além do wizard.error. */
   extraError?: string | null;
 };
@@ -57,8 +61,10 @@ export function AssistenteFlashcar<K extends string>({
   nextLabel,
   busyLabel,
   extraError = null,
+  erroNoCampo = false,
+  hrefEntrar = "/login",
 }: AssistenteFlashcarProps<K>): JSX.Element {
-  const erro = wizard.error ?? extraError;
+  const erro = erroNoCampo ? null : (wizard.error ?? extraError);
   const animacao = wizard.direction === "forward" ? "fc-etapa-frente" : "fc-etapa-volta";
   return (
     <div className="fc-assistente">
@@ -80,7 +86,7 @@ export function AssistenteFlashcar<K extends string>({
               Passo {wizard.stepIndex + 1} de {wizard.totalSteps}
             </span>
           </span>
-          <Link href="/login" className="fc-ja-tem">
+          <Link href={hrefEntrar} className="fc-ja-tem">
             Já tem conta? <strong>Entrar</strong>
           </Link>
         </div>

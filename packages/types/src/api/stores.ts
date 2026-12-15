@@ -28,6 +28,18 @@ export interface PublicStore {
   updatedAt: string;
 }
 
+/** GET /stores/me/resumo — o que a moldura do painel mostra da loja (a equipe toda lê, inclusive o negociador). */
+export interface ResumoDaLojaResponse {
+  store: {
+    id: string;
+    name: string;
+    logoUrl: string | null;
+    city: string;
+    state: string;
+    sellingStatus: StoreSellingStatus;
+  };
+}
+
 export interface GetMyStoreResponse {
   store: PublicStore;
 }

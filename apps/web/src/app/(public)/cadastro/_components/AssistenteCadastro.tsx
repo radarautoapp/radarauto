@@ -19,6 +19,7 @@
  */
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -26,8 +27,8 @@ import type { CnpjLookupResponse } from "@radar/types";
 import { useWizard } from "@radar/ui";
 
 import { authApi } from "@/lib/auth-api";
-import { DESTINO_PADRAO, destinoSeguro } from "@/lib/destino-seguro";
-import { toFriendlyError } from "@/lib/error-messages";
+import { comVolta, DESTINO_PADRAO, destinoSeguro } from "@/lib/destino-seguro";
+import { resolveError, toFriendlyError } from "@/lib/error-messages";
 import { isValidCpf, maskCpf, normalizeCpf } from "@/lib/cpf";
 import { AssistenteFlashcar } from "@/features/flashcar/components/AssistenteFlashcar";
 import { AuthFlashcar } from "@/features/flashcar/components/AuthFlashcar";
@@ -51,6 +52,13 @@ import { EMPTY_USER, STEPS_BY_TYPE, type StepKey, type UserForm } from "./types"
 export type AssistenteCadastroProps =
   | { modo: "revendedor" }
   | { modo: "lojista"; convite: { token: string; email: string } };
+
+/** A API não aceita mais a confirmação do e-mail: tem que confirmar de novo. */
+const COMPROVANTE_VENCIDO = new Set([
+  "INVALID_VERIFICATION_TOKEN",
+  "VERIFICATION_TOKEN_ALREADY_USED",
+  "VERIFICATION_TARGET_MISMATCH",
+]);
 
 export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element {
   const router = useRouter();
@@ -141,8 +149,8 @@ export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element 
       try {
         const res = await authApi.checkEmail(userForm.email);
         if (!res.available) {
-          setEmailStepError("Este email já está cadastrado.");
-          return "Este email já está cadastrado.";
+          setEmailStepError("Este e-mail já está cadastrado.");
+          return "Este e-mail já está cadastrado.";
         }
         return null;
       } catch (err) {
@@ -179,7 +187,15 @@ export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element 
       setSession(res.user, res.sessionId);
       setSuccess(true);
     } catch (err) {
-      throw new Error(toFriendlyError(err));
+      const { code, message } = resolveError(err);
+      // a confirmação do e-mail venceu (30 min) ou já foi usada: volta pro passo do código, que manda um novo. Antes a
+      // pessoa ficava presa: o aviso mandava refazer e o passo dizia "Email verificado!" (15/12/2026)
+      if (!lojista && COMPROVANTE_VENCIDO.has(code)) {
+        setEmailVerifToken(null);
+        wizard.goTo(steps.indexOf("verify-email"), "back");
+        throw new Error("A confirmação do e-mail venceu. Digite o código novo que enviamos.");
+      }
+      throw new Error(message);
     } finally {
       setSubmitting(false);
     }
@@ -237,6 +253,12 @@ export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element 
           wizard={wizard}
           nextLabel={wizard.isLastStep ? "Criar conta" : "Continuar"}
           busyLabel={submitting ? "Criando conta…" : "Validando…"}
+          erroNoCampo={
+            (currentStep === "cpf" && !!cpfStepError) ||
+            (currentStep === "email" && !!emailStepError)
+          }
+          // quem veio de um link de carro continua voltando pra ele depois de entrar
+          hrefEntrar={comVolta("/login", destino)}
         >
           {lojista && currentStep === "cnpj" && (
             <div className="fc-convite-loja">
@@ -369,13 +391,13 @@ export function AssistenteCadastro(props: AssistenteCadastroProps): JSX.Element 
               </span>
               <span>
                 Li e aceito os{" "}
-                <a href="/termos" target="_blank" rel="noopener noreferrer">
+                <Link href="/termos" target="_blank" rel="noopener noreferrer">
                   termos de uso
-                </a>{" "}
+                </Link>{" "}
                 e a{" "}
-                <a href="/privacidade" target="_blank" rel="noopener noreferrer">
+                <Link href="/privacidade" target="_blank" rel="noopener noreferrer">
                   política de privacidade
-                </a>
+                </Link>
                 .
               </span>
             </label>

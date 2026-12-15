@@ -19,14 +19,14 @@ import { ApiClientError } from "./api";
 
 export const MESSAGES: Record<string, string> = {
   // ===== Auth =====
-  INVALID_CREDENTIALS: "Email ou senha incorretos.",
+  INVALID_CREDENTIALS: "E-mail ou senha incorretos.",
   INVALID_CURRENT_PASSWORD: "A senha atual está incorreta.",
   UNAUTHORIZED: "Faça login novamente.",
   SESSION_INVALID: "Sessão expirada. Faça login novamente.",
   USER_DISABLED: "Esta conta está desativada. Fale com o suporte.",
 
   // ===== Cadastro =====
-  EMAIL_ALREADY_EXISTS: "Este email já está cadastrado.",
+  EMAIL_ALREADY_EXISTS: "Este e-mail já está cadastrado.",
   CPF_ALREADY_EXISTS: "Este CPF já está cadastrado.",
   CNPJ_ALREADY_EXISTS: "Este CNPJ já está cadastrado em outra loja.",
   INVALID_CPF: "CPF inválido. Confira os dígitos.",
@@ -35,13 +35,14 @@ export const MESSAGES: Record<string, string> = {
   CNPJ_NOT_FOUND: "CNPJ não encontrado na Receita Federal.",
   CNPJ_INACTIVE: "Este CNPJ está com situação cadastral irregular.",
   CNPJ_NOT_AUTOMOTIVE:
-    "Este CNPJ não pertence ao ramo automotivo. O RadarAuto é exclusivo para lojas e revendas de veículos.",
+    "Este CNPJ não pertence ao ramo automotivo. A Flashcar é exclusiva para lojas e revendas de veículos.",
   WEAK_PASSWORD: "A senha precisa ter no mínimo 8 caracteres.",
 
   // ===== Verificação OTP =====
   VERIFICATION_INVALID_CODE: "Código incorreto ou expirado.",
   VERIFICATION_TOO_MANY_ATTEMPTS: "Muitas tentativas incorretas. Peça um novo código.",
   VERIFICATION_COOLDOWN: "Aguarde alguns segundos antes de pedir um novo código.",
+  VERIFICATION_DAILY_CAP: "Você já pediu muitos códigos hoje. Tente de novo amanhã.",
   VERIFICATION_TOKEN_INVALID: "Verificação expirada. Reinicie o processo.",
   VERIFICATION_NOT_FOUND: "Código não encontrado. Peça um novo.",
 
@@ -50,7 +51,8 @@ export const MESSAGES: Record<string, string> = {
   EMPLOYEE_ALREADY_ACTIVE: "Essa pessoa já ativou a conta.",
   ONLY_OWNER_MANAGES_MANAGERS: "Só o dono da loja mexe com gestores.",
   INVITE_NOT_FOUND: "Convite inválido ou expirado.",
-  INVITE_ALREADY_USED: "Este convite já foi usado.",
+  INVITE_ALREADY_USED:
+    "Este convite já foi usado ou trocado por um mais novo. Procure o último e-mail que recebeu.",
   INVITE_EXPIRED: "Este convite expirou. Peça pra loja enviar um novo.",
   INVALID_NAME: "Nome inválido.",
   INVALID_PASSWORD: "Senha deve ter pelo menos 8 caracteres.",
@@ -62,7 +64,7 @@ export const MESSAGES: Record<string, string> = {
   STORE_INVITE_EXPIRED: "Esse convite venceu. Peça um novo pra Flashcar.",
   EMAIL_IN_USE: "Esse e-mail já tem conta na Flashcar.",
   ACCOUNT_DISABLED: "Sua conta está inativa. Fale com a Flashcar.",
-  REVENDEDOR_NOT_FOUND: "Revendedor não encontrado.",
+  REVENDEDOR_NOT_FOUND: "Comprador não encontrado.",
   WEB_BASE_URL_MISSING: "O endereço do site não está configurado na API.",
 
   // ===== Logo upload =====
@@ -76,6 +78,12 @@ export const MESSAGES: Record<string, string> = {
   // ===== Loja =====
   STORE_NOT_FOUND: "Loja não encontrada.",
   STORE_ACCESS_DENIED: "Apenas o lojista pode gerenciar a loja.",
+  // A unidade da tela não é mais a da sessão (trocada em outra aba, 15/12/2026)
+  UNIT_CHANGED:
+    "Você abriu outra loja em outra aba. Volte pra loja desta tela pelo menu ou atualize a página.",
+  SELLING_NOT_APPROVED: "A loja está inativa. Fale com a Flashcar.",
+  PHOTO_NOT_READABLE: "Uma das fotos não abriu. Escolha outra ou tire de novo.",
+  PAYLOAD_TOO_LARGE: "O envio ficou grande demais. Tente com menos fotos.",
   // Várias unidades (11/12/2026)
   ALREADY_IN_TEAM: "Essa pessoa já está na equipe desta unidade.",
   UNIT_NOT_FOUND: "Você não está mais nessa unidade.",
@@ -122,6 +130,16 @@ export function toFriendlyError(err: unknown): string {
     return err.message;
   }
   return MESSAGES.UNKNOWN ?? "Erro inesperado.";
+}
+
+/**
+ * A API respondeu que aquilo não existe (ou não vale) mais? Sem internet, API fora e limite de tentativas não dizem
+ * nada sobre o carro ou o convite: nesses casos a tela oferece "Tentar de novo" em vez de "não existe mais".
+ */
+export function naoExisteMais(err: unknown): boolean {
+  return (
+    err instanceof ApiClientError && err.status >= 400 && err.status < 500 && err.status !== 429
+  );
 }
 
 /**

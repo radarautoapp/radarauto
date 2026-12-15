@@ -19,7 +19,8 @@
  *  - Reenvio invalida os convites abertos da mesma pessoa nesta unidade e cria outro.
  *  - Remoção: tira o vínculo. Se era a última unidade da pessoa, desativa a conta como antes (soft delete,
  *    libera o e-mail, revoga as sessões); se ela tem outras, só sai desta (as sessões abertas nesta unidade
- *    caem e a unidade "de casa" passa pra outra).
+ *    caem e a unidade "de casa" passa pra outra que ela aceitou). Cancelar um convite que quem já tem conta
+ *    ainda não aceitou tira só o convite, nunca a conta (15/12/2026).
  */
 import {
   BadRequestException,
@@ -42,6 +43,16 @@ import {
 import * as argon2 from "argon2";
 import { randomBytes } from "crypto";
 
+import {
+  botao,
+  linkPraCopiar,
+  molduraFlashcar,
+  nota,
+  paragrafo,
+  podeIgnorar,
+} from "../../common/email/moldura-flashcar";
+import { enderecoDoSite } from "../../common/endereco-do-site";
+import { escaparHtml } from "../../common/escapar-html";
 import { PrismaService } from "../../prisma/prisma.service";
 import { cuidaDaEquipe } from "../../common/papeis-da-loja";
 import { SafeUser } from "../auth/auth.service";
@@ -126,6 +137,7 @@ export class EmployeesService {
     this.assertCuidaDaEquipe(actor);
     // gestor só o dono convida (11/12/2026)
     if (papel === "gestor") this.assertDono(actor);
+    enderecoDoSite(this.config, this.logger); // sem o endereço do site o convite falha antes de gravar nada
     const normalized = email.trim().toLowerCase();
     const storeId = actor.storeId!;
     const role = papel === "gestor" ? UserRole.gestor : UserRole.funcionario;
@@ -181,6 +193,7 @@ export class EmployeesService {
         message: "Essa pessoa já aceitou o convite.",
       });
     }
+    enderecoDoSite(this.config, this.logger); // antes de invalidar o convite que a pessoa já tem
 
     // invalida os convites abertos desta pessoa nesta unidade (mantém histórico marcando usedAt)
     await this.prisma.employeeInvite.updateMany({
@@ -239,10 +252,15 @@ export class EmployeesService {
       where: { userId: user.id, deletedAt: null, id: { not: vinculo.id } },
       orderBy: { createdAt: "asc" },
     });
+    // Um convite que a pessoa ainda não aceitou, pra quem já tem conta (comprador ou gente de outra unidade):
+    // cancelar tira o convite, nunca a conta. Antes o comprador, que não tem outra unidade, caía na "última
+    // unidade" e perdia a conta (auditoria de 15/12/2026).
+    const eraSoConvite = vinculo.status === StoreMemberStatus.PENDING && this.temConta(user);
 
-    if (outras.length > 0) {
-      // está em outras unidades (ou era só um convite pra quem já tem conta): sai só desta
-      const casa = outras.find((o) => o.status === StoreMemberStatus.ACTIVE) ?? outras[0]!;
+    if (outras.length > 0 || eraSoConvite) {
+      // sai só desta. A unidade "de casa" passa pra outra que a pessoa aceitou; convite pendente não conta
+      // (dava acesso à outra loja sem ela aceitar). Sem nenhuma, fica sem unidade até aceitar um convite.
+      const casa = outras.find((o) => o.status === StoreMemberStatus.ACTIVE) ?? null;
       await this.prisma.$transaction(async (tx) => {
         await tx.storeMember.update({ where: { id: vinculo.id }, data: { deletedAt: agora } });
         await tx.session.updateMany({
@@ -260,7 +278,7 @@ export class EmployeesService {
         if (user.storeId === storeId) {
           await tx.user.update({
             where: { id: user.id },
-            data: { storeId: casa.storeId, role: casa.role },
+            data: casa ? { storeId: casa.storeId, role: casa.role } : { storeId: null },
           });
         }
       });
@@ -630,12 +648,15 @@ export class EmployeesService {
     actor: SafeUser,
     opcoes: { role: UserRole; contaExistente: boolean; contaDeComprador?: boolean },
   ): Promise<void> {
-    const baseUrl = this.config.get<string>("WEB_BASE_URL") ?? "http://localhost:3000";
-    const link = `${baseUrl}/convite/${invite.token}`;
+    const site = enderecoDoSite(this.config, this.logger);
+    const link = `${site}/convite/${invite.token}`;
     const store = await this.prisma.store.findUnique({
       where: { id: actor.storeId! },
     });
     const storeName = store?.name ?? "uma loja";
+    // no HTML, só texto escapado: os dois nomes são digitados por quem usa o sistema
+    const lojaNoHtml = escaparHtml(storeName);
+    const quemConvidou = escaparHtml(actor.name);
 
     // na tela o funcionário se chama negociador (11/12/2026)
     const comoPapel = opcoes.role === UserRole.gestor ? " como gestor" : " como negociador";
@@ -650,46 +671,39 @@ export class EmployeesService {
       : null;
     const text = `Olá!
 
-${actor.name} convidou você pra fazer parte da equipe da ${storeName}${comoPapel} no RadarAuto.
+${actor.name} convidou você pra fazer parte da equipe da ${storeName}${comoPapel} na Flashcar.
 
 ${oQueFazer} (válido por ${INVITE_EXPIRATION_DAYS} dias):
 
 ${link}
 ${avisoDoComprador ? `\n${avisoDoComprador}\n` : ""}
-Se você não esperava esse convite, pode ignorar este email.
+Se você não esperava esse convite, pode ignorar este e-mail.
 
-— Equipe RadarAuto`;
+— Equipe Flashcar`;
 
-    const html = `<!doctype html>
-<html lang="pt-BR">
-<body style="font-family: system-ui, -apple-system, sans-serif; background: #f5f7fb; padding: 32px 16px; margin: 0;">
-  <div style="max-width: 560px; margin: 0 auto; background: white; border-radius: 12px; padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
-    <h1 style="margin: 0 0 16px; font-size: 22px; color: #0f172a;">Você foi convidado pra ${storeName}</h1>
-    <p style="margin: 0 0 16px; color: #475569; line-height: 1.6;">
-      <strong>${actor.name}</strong> convidou você pra fazer parte da equipe${comoPapel} no RadarAuto.
-    </p>
-    <p style="margin: 0 0 24px; color: #475569; line-height: 1.6;">
-      ${opcoes.contaExistente ? "Você já tem conta na Flashcar: clique no botão, entre com ela e aceite." : "Clique no botão abaixo pra criar sua senha e ativar sua conta."} O link expira em ${INVITE_EXPIRATION_DAYS} dias.
-    </p>
-    ${avisoDoComprador ? `<p style="margin: 0 0 24px; padding: 12px 14px; border-radius: 8px; background: #fef9c3; color: #0f172a; line-height: 1.6;">${avisoDoComprador}</p>` : ""}
-    <div style="text-align: center; margin: 28px 0;">
-      <a href="${link}" style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
-        Aceitar convite
-      </a>
-    </div>
-    <p style="margin: 0 0 8px; color: #64748b; font-size: 13px;">
-      Ou copie esse link no navegador:
-    </p>
-    <p style="margin: 0 0 24px; color: #2563eb; font-size: 13px; word-break: break-all;">
-      ${link}
-    </p>
-    <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-    <p style="margin: 0; color: #94a3b8; font-size: 12px;">
-      Se você não esperava esse convite, pode ignorar este email com segurança.
-    </p>
-  </div>
-</body>
-</html>`;
+    const html = molduraFlashcar({
+      assunto: escaparHtml(subject),
+      titulo: `Você foi convidado pra ${lojaNoHtml}`,
+      site,
+      miolo: [
+        paragrafo(
+          `<strong style="color:#121212;">${quemConvidou}</strong> convidou você pra fazer parte da equipe${comoPapel} na Flashcar. ${
+            opcoes.contaExistente
+              ? "Você já tem conta: toque no botão, entre com ela e aceite."
+              : "Toque no botão pra criar sua senha e ativar sua conta."
+          }`,
+        ),
+        avisoDoComprador
+          ? `<p style="margin:0 0 28px; padding:14px 16px; border-radius:12px; background-color:#fdf3c0; font-size:14px; line-height:1.55; color:#121212;">${escaparHtml(avisoDoComprador)}</p>`
+          : "",
+        botao("Aceitar convite", link),
+        nota(`O link vale ${INVITE_EXPIRATION_DAYS} dias.`),
+      ]
+        .filter(Boolean)
+        .join("\n              "),
+      rodape: `${linkPraCopiar(link)}
+              ${podeIgnorar("Não esperava esse convite? Pode ignorar este e-mail.")}`,
+    });
 
     await this.email.send({ to: employee.email, subject, text, html });
   }

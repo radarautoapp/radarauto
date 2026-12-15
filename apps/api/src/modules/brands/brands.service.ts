@@ -9,6 +9,7 @@
  */
 import { Injectable } from "@nestjs/common";
 
+import { combinaComABusca, palavrasDaBusca } from "../../common/busca";
 import { PrismaService } from "../../prisma/prisma.service";
 
 const BRAND_SELECT = {
@@ -35,14 +36,14 @@ export class BrandsService {
     });
   }
 
-  /** Busca em todas as marcas (com ou sem logo). */
+  /** Busca em todas as marcas (com ou sem logo), sem acento: "citroen" acha a Citroën. São ~100: filtra em memória. */
   async search(q: string) {
-    const term = q.trim();
-    if (!term) return this.listWithLogo();
-    return this.prisma.brand.findMany({
-      where: { name: { contains: term, mode: "insensitive" } },
+    const palavras = palavrasDaBusca(q);
+    if (palavras.length === 0) return this.listWithLogo();
+    const todas = await this.prisma.brand.findMany({
       orderBy: [{ order: "asc" }, { name: "asc" }],
       select: BRAND_SELECT,
     });
+    return todas.filter((b) => combinaComABusca(palavras, b.name));
   }
 }

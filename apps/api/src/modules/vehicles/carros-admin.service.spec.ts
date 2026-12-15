@@ -34,6 +34,19 @@ describe("CarrosAdminService.listar", () => {
     });
   });
 
+  it("a busca vai palavra por palavra, e a placa é achada com ou sem traço", async () => {
+    const { prisma, service } = criar();
+
+    await service.listar({ q: "honda abc-1d23" });
+
+    const chamada = prisma.vehicle.findMany.mock.calls[0] as unknown as [
+      { where: { AND: [{ AND: { OR: Record<string, unknown>[] }[] }] } },
+    ];
+    const texto = JSON.stringify(chamada[0].where);
+    expect(texto).toContain('"brand":{"contains":"honda"');
+    expect(texto).toContain('"plate":{"contains":"abc1d23"');
+  });
+
   it("monta a linha: capa, interessados e a loja inativa", async () => {
     const { prisma, service } = criar();
     prisma.vehicle.findMany.mockResolvedValueOnce([

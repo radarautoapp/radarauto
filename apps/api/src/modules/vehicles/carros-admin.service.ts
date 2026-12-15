@@ -64,15 +64,29 @@ export class CarrosAdminService {
     const q = textoDaBusca(query.q);
     const base: Prisma.VehicleWhereInput = {
       deletedAt: null,
+      // palavra por palavra ("honda civic" = marca Honda + modelo Civic), cada uma em qualquer campo
       ...(q
         ? {
-            OR: [
-              { brand: { contains: q, mode: "insensitive" } },
-              { model: { contains: q, mode: "insensitive" } },
-              { version: { contains: q, mode: "insensitive" } },
-              { plate: { contains: q.replace(/[^A-Za-z0-9]/g, ""), mode: "insensitive" } },
-              { store: { is: { name: { contains: q, mode: "insensitive" } } } },
-            ],
+            AND: q
+              .split(/\s+/)
+              .slice(0, 8)
+              .map((palavra) => {
+                // a placa é guardada sem traço: "ABC-1D23" acha, e um pedaço dela também
+                const placa = palavra.replace(/[^A-Za-z0-9]/g, "");
+                return {
+                  OR: [
+                    { brand: { contains: palavra, mode: "insensitive" as const } },
+                    { model: { contains: palavra, mode: "insensitive" as const } },
+                    { version: { contains: palavra, mode: "insensitive" as const } },
+                    ...(placa
+                      ? [{ plate: { contains: placa, mode: "insensitive" as const } }]
+                      : []),
+                    {
+                      store: { is: { name: { contains: palavra, mode: "insensitive" as const } } },
+                    },
+                  ],
+                };
+              }),
           }
         : {}),
     };

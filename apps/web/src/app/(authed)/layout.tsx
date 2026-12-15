@@ -14,14 +14,18 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
+import { PaginaErro, SetaErro } from "@/features/flashcar/components/PaginaErro";
 import { openSans } from "@/features/flashcar/fonte";
 import { JanelaConfirmar } from "@/features/flashcar/painel/JanelaConfirmar";
 import { PainelShell } from "@/features/flashcar/painel/PainelShell";
 
+import { tokenStorage } from "@/lib/api";
 import { authApi } from "@/lib/auth-api";
-import { storesApi } from "@/lib/stores-api";
+import { comBase } from "@/lib/base";
+import { marcarSaida } from "@/lib/saida";
+import { CHAVE_DA_LOJA, storesApi } from "@/lib/stores-api";
 import {
   destinoSeNaoPode,
   initialsFromName,
@@ -31,6 +35,8 @@ import {
 } from "@/lib/nav-config";
 import { useAuthGuard } from "@/lib/use-auth-guard";
 import { useAuthExpired } from "@/lib/use-auth-expired";
+import { useContaDaPagina } from "@/lib/useContaDaPagina";
+import { useUnidadeTrocada } from "@/lib/useUnidadeTrocada";
 import { useVersaoNova } from "@/lib/useVersaoNova";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -54,11 +60,12 @@ export default function AuthedLayout({
 }): JSX.Element | null {
   useAuthExpired();
   useVersaoNova(); // depois de publicar, o painel aberto se atualiza quando a pessoa volta (15/12/2026)
+  useUnidadeTrocada(); // trocou de loja em outra aba: esta se atualiza (15/12/2026)
+  useContaDaPagina(); // saiu, ou entrou outra conta: esta página não mostra mais a de antes (15/12/2026)
 
-  const { ready, isAuthenticated } = useAuthGuard();
+  const { ready, isAuthenticated, falhou, tentarDeNovo } = useAuthGuard();
   const user = useAuthStore((s) => s.user);
   const clearSession = useAuthStore((s) => s.clearSession);
-  const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
   const [editId, setEditId] = useState<string | null>(null);
@@ -66,40 +73,20 @@ export default function AuthedLayout({
     setEditId(new URLSearchParams(window.location.search).get("id"));
   }, [pathname]);
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const [store, setStore] = useState<{
-    name: string;
-    logoUrl: string | null;
-    sellingStatus: "NONE" | "PENDING" | "APPROVED" | null;
-  } | null>(null);
 
-  // Lojista e funcionário exibem o nome/logo da loja no rodapé da sidebar, e
-  // usam o sellingStatus dela pra decidir o menu (ver navForRole).
+  // A loja da moldura: o dono e o gestor veem o nome e a logo dela no menu, e a situação decide o menu de todos da
+  // equipe (loja inativa: só o aviso; navForRole). O negociador continua com o nome dele. Quem muda o nome ou a logo
+  // na Loja atualiza isto com CHAVE_DA_LOJA.
   const hasStore =
     !!user?.storeId &&
     (user.role === "lojista" || user.role === "gestor" || user.role === "funcionario");
-  useEffect(() => {
-    if (!hasStore) {
-      setStore(null);
-      return;
-    }
-    let active = true;
-    storesApi
-      .getMine()
-      .then((res) => {
-        if (active)
-          setStore({
-            name: res.store.name,
-            logoUrl: res.store.logoUrl ?? null,
-            sellingStatus: res.store.sellingStatus ?? null,
-          });
-      })
-      .catch(() => {
-        if (active) setStore(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [hasStore]);
+  const { data: lojaDaMoldura } = useQuery({
+    queryKey: [...CHAVE_DA_LOJA, user?.storeId],
+    queryFn: () => storesApi.resumo(),
+    enabled: hasStore,
+    staleTime: 60_000,
+  });
+  const store = hasStore ? (lojaDaMoldura?.store ?? null) : null;
 
   const navItems = useMemo(
     () => (user ? navForRole(user.role, store?.sellingStatus ?? undefined) : []),
@@ -126,6 +113,18 @@ export default function AuthedLayout({
     return sub?.parentId;
   }, [pathname, navItems]);
 
+  // sem internet ou API fora ao abrir: avisa e deixa tentar de novo (antes ia pro login, como se tivesse saído)
+  if (falhou) {
+    return (
+      <PaginaErro marca="Ops!" titulo="Sem conexão. Confira sua internet">
+        <button type="button" className="fc-erro-botao" onClick={tentarDeNovo}>
+          Tentar de novo
+          <SetaErro />
+        </button>
+      </PaginaErro>
+    );
+  }
+
   if (!ready || !isAuthenticated || !user) {
     return (
       // o "carregando" do design novo (11/12/2026: era o texto do design antigo)
@@ -136,25 +135,29 @@ export default function AuthedLayout({
   }
 
   const roleMeta = ROLE_META[user.role];
-  const displayName = store ? store.name : user.name;
+  const lojaNoMenu = user.role === "funcionario" ? null : store;
+  const displayName = lojaNoMenu ? lojaNoMenu.name : user.name;
   const sidebarUser = {
     name: displayName,
     initials: initialsFromName(displayName),
     roleLabel: roleMeta.label,
     roleIcon: roleMeta.icon,
-    imageUrl: store?.logoUrl ?? null,
+    imageUrl: lojaNoMenu?.logoUrl ?? null,
   };
 
+  // Sai e abre o login do zero (página nova): nada da conta que saiu fica na memória, e o login não leva a volta pra
+  // esta tela — quem entra em seguida, com outro papel, caía nela (15/12/2026). O admin volta pro login dele.
   const doLogout = async (): Promise<void> => {
-    try {
-      await authApi.logout();
-    } finally {
-      clearSession();
-      // esquece o que veio da conta que saiu (o /auth/me guardado mostrava o menu e o papel dela por
-      // até 1 minuto pra quem entrasse em seguida na mesma aba — 11/12/2026)
-      queryClient.clear();
-      router.replace("/login");
-    }
+    marcarSaida();
+    const login = user.role === "admin" ? "/admin/login" : "/login";
+    // avisa a API e espera no máximo 4 s: com a internet ruim, sair não pode ficar esperando
+    await Promise.race([
+      authApi.logout().catch(() => undefined),
+      new Promise((pronto) => setTimeout(pronto, 4000)),
+    ]);
+    tokenStorage.clear();
+    clearSession(); // a tela sai em branco: é ela que o navegador guarda pro "Voltar"
+    window.location.assign(comBase(login));
   };
 
   const pageMeta = inferPageMeta(pathname, navItems, editId);

@@ -11,6 +11,7 @@ import type {
   ListaAdminQuery,
   ListStoresForAdminResponse,
   RemoveStoreLogoResponse,
+  ResumoDaLojaResponse,
   SetSellingStatusRequest,
   UpdateStoreRequest,
   UpdateStoreResponse,
@@ -18,10 +19,11 @@ import type {
 } from "@radar/types";
 
 import { queryDaLista } from "./admin-listas";
-import { apiFetch, tokenStorage } from "./api";
+import { apiFetch } from "./api";
 import { comprimirFoto, FOTO_LOGO } from "./comprimir-foto";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+/** A busca do resumo da loja na moldura do painel (a tela Loja invalida depois de mudar o nome ou a logo). */
+export const CHAVE_DA_LOJA = ["loja", "resumo"] as const;
 
 export const storesApi = {
   /** Freteiros da loja (10/12/2026): quem é da loja lê; só o lojista adiciona e tira. */
@@ -43,6 +45,11 @@ export const storesApi = {
     return apiFetch<GetMyStoreResponse>("/stores/me", { method: "GET" });
   },
 
+  /** Nome, logo e situação da loja, pra moldura do painel: a equipe toda lê, inclusive o negociador. */
+  async resumo(): Promise<ResumoDaLojaResponse> {
+    return apiFetch<ResumoDaLojaResponse>("/stores/me/resumo");
+  },
+
   async updateMine(body: UpdateStoreRequest): Promise<UpdateStoreResponse> {
     return apiFetch<UpdateStoreResponse>("/stores/me", {
       method: "PATCH",
@@ -50,39 +57,13 @@ export const storesApi = {
     });
   },
 
-  /**
-   * Upload de logo (multipart). Não usa apiFetch porque precisa de FormData
-   * (apiFetch sempre serializa body como JSON).
-   */
+  /** Upload de logo (multipart). */
   async uploadLogo(file: Blob, filename = "logo.jpg"): Promise<UploadStoreLogoResponse> {
     // logo menor antes de enviar (a API na Vercel aceita até 4,5 MB por envio)
     const pronta = await comprimirFoto(file, filename, FOTO_LOGO);
     const form = new FormData();
     form.append("file", pronta, pronta.name);
-
-    const token = tokenStorage.get();
-    const res = await fetch(`${API_URL}/api/v1/stores/me/logo`, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: form,
-    });
-
-    if (!res.ok) {
-      let body: { code?: string; message?: string } = {};
-      try {
-        body = await res.json();
-      } catch {
-        // ignore
-      }
-      const { ApiClientError } = await import("./api");
-      throw new ApiClientError(
-        body.code ?? "UNKNOWN_ERROR",
-        body.message ?? "Falha no upload.",
-        res.status,
-      );
-    }
-
-    return (await res.json()) as UploadStoreLogoResponse;
+    return apiFetch<UploadStoreLogoResponse>("/stores/me/logo", { method: "POST", body: form });
   },
 
   async removeLogo(): Promise<RemoveStoreLogoResponse> {

@@ -7,9 +7,9 @@
  * Segurança:
  *   - Código 6 dígitos numéricos via crypto.randomInt
  *   - Hash argon2id antes de persistir (NUNCA em texto puro — Regra 29)
- *   - Cooldown 60s entre envios pro mesmo target+channel
- *   - Cap diário 5 códigos/target+channel
- *   - Max 5 tentativas por código (depois invalida)
+ *   - Cooldown 60s entre envios pro mesmo target+channel (com trava no banco: vale com pedidos simultâneos)
+ *   - Cap diário por target+channel: 5 códigos do mesmo IP e 15 no total; envio que falhou não conta
+ *   - Max 5 tentativas por código (depois invalida), contadas no banco antes de conferir
  *   - Expira em 10 minutos
  *   - Pré-check de email único antes de gastar email (UX rápida + economia) — só no cadastro
  *   - "Esqueceu a senha?" (14/12/2026): sendPasswordResetCode / confirmPasswordResetCode usam o mesmo
@@ -32,10 +32,11 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { VerificationChannel } from "@prisma/client";
+import { Prisma, VerificationChannel } from "@prisma/client";
 import * as argon2 from "argon2";
 import { randomInt, randomUUID } from "crypto";
 
+import { travar } from "../../common/trava";
 import { PrismaService } from "../../prisma/prisma.service";
 import { EMAIL_VERIFICATION_SENDER } from "./providers/email-verification.token";
 import { MockSmsProvider } from "./providers/mock-sms.provider";
@@ -62,7 +63,10 @@ interface VerificationTokenPayload {
 export class VerificationService {
   private readonly codeTtlMs = 10 * 60 * 1000;
   private readonly cooldownMs = 60 * 1000;
+  /** Códigos por dia pro mesmo destino vindos do mesmo IP… */
   private readonly maxPerDay = 5;
+  /** …e somando todo mundo: sem isto, cinco pedidos de um estranho travavam a troca de senha da pessoa por 24 h. */
+  private readonly maxPerDayGeral = 15;
   private readonly maxAttempts = 5;
   private readonly tokenTtlSeconds = 30 * 60;
   private readonly usedJtis = new Set<string>();
@@ -118,28 +122,38 @@ export class VerificationService {
     ipAddress: string | undefined,
     motivo: MotivoDoCodigo,
   ): Promise<SendResult> {
-    await this.assertCooldown(channel, target);
-    await this.assertDailyCap(channel, target);
-
     const code = this.generateCode();
     const codeHash = await argon2.hash(code, { type: argon2.argon2id });
     const expiresAt = new Date(Date.now() + this.codeTtlMs);
 
-    await this.prisma.verification.create({
-      data: {
-        channel,
-        target,
-        codeHash,
-        expiresAt,
-        ipAddress: ipAddress ?? null,
-      },
+    // Um pedido por vez pro mesmo destino (a trava do banco vale entre as cópias da API e cai sozinha no fim da
+    // transação): pedidos simultâneos passavam todos pela espera de 60 s antes de o primeiro gravar o código.
+    const gravado = await this.prisma.$transaction(async (tx) => {
+      await travar(tx, `codigo:${channel}:${target}`);
+      await this.assertCooldown(tx, channel, target);
+      await this.assertDailyCap(tx, channel, target, ipAddress ?? null);
+      return tx.verification.create({
+        data: {
+          channel,
+          target,
+          codeHash,
+          expiresAt,
+          ipAddress: ipAddress ?? null,
+        },
+      });
     });
 
     if (process.env.NODE_ENV !== "production") {
       this.lastCodeByTarget.set(`${channel}:${target}`, { code, expiresAt });
     }
 
-    await this.providers[channel].send(target, code, motivo);
+    try {
+      await this.providers[channel].send(target, code, motivo);
+    } catch (err) {
+      // não saiu: este código não conta na espera nem no limite do dia, a pessoa pode pedir de novo já
+      await this.prisma.verification.delete({ where: { id: gravado.id } }).catch(() => undefined);
+      throw err;
+    }
 
     return {
       expiresAt,
@@ -198,7 +212,14 @@ export class VerificationService {
       });
     }
 
-    if (verification.attempts >= this.maxAttempts) {
+    // A tentativa conta ANTES de conferir, no banco e numa tacada só. Contando depois (lia, conferia, gravava +1),
+    // uma rajada de palpites simultâneos lia sempre 0 e todos eram conferidos: dava pra adivinhar o código de
+    // "Esqueceu a senha?" de outra pessoa (auditoria de 15/12/2026).
+    const tentativa = await this.prisma.verification.updateMany({
+      where: { id: verification.id, verifiedAt: null, attempts: { lt: this.maxAttempts } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (tentativa.count === 0) {
       throw new HttpException(
         {
           code: "VERIFICATION_TOO_MANY_ATTEMPTS",
@@ -210,20 +231,24 @@ export class VerificationService {
 
     const ok = await argon2.verify(verification.codeHash, code);
     if (!ok) {
-      await this.prisma.verification.update({
-        where: { id: verification.id },
-        data: { attempts: verification.attempts + 1 },
-      });
+      const restantes = Math.max(0, this.maxAttempts - verification.attempts - 1);
       throw new BadRequestException({
         code: "INVALID_CODE",
-        message: `Código incorreto. Tentativas restantes: ${this.maxAttempts - verification.attempts - 1}.`,
+        message: `Código incorreto. Tentativas restantes: ${restantes}.`,
       });
     }
 
-    await this.prisma.verification.update({
-      where: { id: verification.id },
+    // Uso único, também com dois pedidos ao mesmo tempo: só o primeiro marca.
+    const usado = await this.prisma.verification.updateMany({
+      where: { id: verification.id, verifiedAt: null },
       data: { verifiedAt: new Date() },
     });
+    if (usado.count === 0) {
+      throw new NotFoundException({
+        code: "VERIFICATION_NOT_FOUND",
+        message: "Nenhum código ativo. Solicite um novo.",
+      });
+    }
 
     if (process.env.NODE_ENV !== "production") {
       this.lastCodeByTarget.delete(`${channel}:${target}`);
@@ -231,15 +256,37 @@ export class VerificationService {
   }
 
   /**
-   * Consome um token previamente emitido.
-   * Valida que: assinatura ok, propósito bate com o canal esperado,
-   * target bate com o esperado, e jti ainda não foi usado.
+   * Consome um token previamente emitido (confere e já gasta). Quando o que vem depois pode falhar (criar a
+   * conta), use `conferirToken` e só chame `gastarToken` quando deu certo: gastando antes, um erro qualquer no
+   * "Criar conta" obrigava a pessoa a refazer a verificação do e-mail.
    */
   async consumeToken(
     token: string,
     expectedChannel: VerificationChannel,
     expectedRawTarget: string,
   ): Promise<void> {
+    this.gastarToken(await this.conferirToken(token, expectedChannel, expectedRawTarget));
+  }
+
+  /** Marca o comprovante como usado (nesta cópia da API). */
+  gastarToken(jti: string): void {
+    this.usedJtis.add(jti);
+    if (this.usedJtis.size > 10_000) {
+      const first = this.usedJtis.values().next().value;
+      if (first) this.usedJtis.delete(first);
+    }
+  }
+
+  /**
+   * Confere um token sem gastar e devolve o identificador dele.
+   * Valida que: assinatura ok, propósito bate com o canal esperado,
+   * target bate com o esperado, e jti ainda não foi usado.
+   */
+  async conferirToken(
+    token: string,
+    expectedChannel: VerificationChannel,
+    expectedRawTarget: string,
+  ): Promise<string> {
     const expectedTarget = this.normalize(expectedChannel, expectedRawTarget);
     const expectedPurpose =
       expectedChannel === "email" ? "email_verification" : "phone_verification";
@@ -271,11 +318,7 @@ export class VerificationService {
         message: "Esse comprovante já foi usado. Refaça a verificação.",
       });
     }
-    this.usedJtis.add(payload.jti);
-    if (this.usedJtis.size > 10_000) {
-      const first = this.usedJtis.values().next().value;
-      if (first) this.usedJtis.delete(first);
-    }
+    return payload.jti;
   }
 
   /**
@@ -323,7 +366,7 @@ export class VerificationService {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
       throw new BadRequestException({
         code: "INVALID_EMAIL",
-        message: "Email inválido.",
+        message: "E-mail inválido.",
       });
     }
   }
@@ -336,14 +379,18 @@ export class VerificationService {
     if (exists) {
       throw new ConflictException({
         code: "EMAIL_ALREADY_EXISTS",
-        message: "Este email já está cadastrado.",
+        message: "Este e-mail já está cadastrado.",
       });
     }
   }
 
-  private async assertCooldown(channel: VerificationChannel, target: string): Promise<void> {
+  private async assertCooldown(
+    db: Prisma.TransactionClient,
+    channel: VerificationChannel,
+    target: string,
+  ): Promise<void> {
     const cutoff = new Date(Date.now() - this.cooldownMs);
-    const recent = await this.prisma.verification.findFirst({
+    const recent = await db.verification.findFirst({
       where: { channel, target, createdAt: { gt: cutoff } },
       orderBy: { createdAt: "desc" },
     });
@@ -354,18 +401,27 @@ export class VerificationService {
         {
           code: "VERIFICATION_COOLDOWN",
           message: `Aguarde ${remaining} segundos antes de pedir um novo código.`,
+          details: { cooldownSeconds: remaining },
         },
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
   }
 
-  private async assertDailyCap(channel: VerificationChannel, target: string): Promise<void> {
+  private async assertDailyCap(
+    db: Prisma.TransactionClient,
+    channel: VerificationChannel,
+    target: string,
+    ipAddress: string | null,
+  ): Promise<void> {
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const count = await this.prisma.verification.count({
+    const desteIp = await db.verification.count({
+      where: { channel, target, ipAddress, createdAt: { gt: cutoff } },
+    });
+    const deTodos = await db.verification.count({
       where: { channel, target, createdAt: { gt: cutoff } },
     });
-    if (count >= this.maxPerDay) {
+    if (desteIp >= this.maxPerDay || deTodos >= this.maxPerDayGeral) {
       throw new HttpException(
         {
           code: "VERIFICATION_DAILY_CAP",

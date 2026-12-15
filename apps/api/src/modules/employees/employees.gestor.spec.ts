@@ -125,6 +125,7 @@ function servico(opcoes: { pessoas?: Linha[]; vinculos?: Linha[] } = {}) {
     prisma,
     tx,
     email,
+    config,
     service: new EmployeesService(prisma as never, config as never, email as never),
   };
 }
@@ -253,6 +254,22 @@ describe("EmployeesService — a equipe da unidade (11/12/2026)", () => {
     });
     // a conta não foi apagada (nada de e-mail arquivado)
     expect(JSON.stringify(tx.user.update.mock.calls)).not.toContain("radar.archive");
+  });
+
+  it("unidade de casa: convite que a pessoa não aceitou não vira acesso (15/12/2026)", async () => {
+    const { tx, service } = servico({
+      pessoas: [pessoa("u-ana", "funcionario", { storeId: "loja-1" })],
+      vinculos: [
+        vinculo("u-ana", "loja-1", "funcionario"),
+        vinculo("u-ana", "loja-2", "gestor", { status: "PENDING" }),
+      ],
+    });
+    await service.remove(dono, "u-ana");
+    // fica sem unidade até aceitar o convite da loja 2; a conta continua
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: "u-ana" },
+      data: { storeId: null },
+    });
   });
 
   it("trocar o papel: o dono promove; o gestor não; quem tem outra unidade também vira negociador (14/12/2026)", async () => {
@@ -386,6 +403,52 @@ describe("EmployeesService — comprador vira da equipe (14/12/2026)", () => {
       where: { id: "u-caio" },
       data: { storeId: "loja-1", role: "funcionario" },
     });
+  });
+
+  it("cancelar o convite de um comprador tira só o convite: a conta dele fica inteira (15/12/2026)", async () => {
+    const caio = pessoa("u-caio", "revendedor", { storeId: null, cpf: "52998224725" });
+    const { prisma, tx, service } = servico({
+      pessoas: [caio],
+      vinculos: [vinculo("u-caio", "loja-1", "funcionario", { status: "PENDING" })],
+    });
+
+    await service.remove(gestor, "u-caio");
+
+    // o vínculo sai e o convite fecha; nada na pessoa (nem e-mail, nem CPF, nem apagada)
+    expect(tx.storeMember.update).toHaveBeenCalledTimes(1);
+    expect(tx.employeeInvite.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ userId: "u-caio" }) }),
+    );
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it("sem o endereço do site o convite falha com aviso, antes de gravar ou invalidar qualquer coisa", async () => {
+    const { config, email, tx, prisma, service } = servico({
+      pessoas: [pessoa("u-ana", "funcionario", { status: "PENDING_ACTIVATION" })],
+      vinculos: [vinculo("u-ana", "loja-1", "funcionario", { status: "PENDING" })],
+    });
+    config.get.mockReturnValue(undefined as never);
+
+    const semEndereco = { response: { code: "WEB_BASE_URL_MISSING" } };
+    await expect(service.invite(dono, "nova@x.com")).rejects.toMatchObject(semEndereco);
+    await expect(service.resendInvite(dono, "u-ana")).rejects.toMatchObject(semEndereco);
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.employeeInvite.create).not.toHaveBeenCalled();
+    expect(tx.employeeInvite.updateMany).not.toHaveBeenCalled();
+    expect(email.send).not.toHaveBeenCalled();
+  });
+
+  it("o nome de quem convida entra escapado no e-mail (nada de link no lugar do nome)", async () => {
+    const { email, service } = servico();
+    const esperto = {
+      ...(gestor as unknown as Linha),
+      name: '<a href="https://golpe.example">Ganhe</a>',
+    } as never;
+    await service.invite(esperto, "alvo@x.com");
+    const html = email.send.mock.calls[0]?.[0].html as string;
+    expect(html).not.toContain('<a href="https://golpe.example');
+    expect(html).toContain("&lt;a href=&quot;https://golpe.example");
   });
 
   it("o e-mail de quem já é da equipe de outra unidade não leva o aviso de comprador", async () => {

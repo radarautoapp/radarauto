@@ -3,6 +3,7 @@
  * (res.err, que o pino-http grava na linha "request errored"; 09/12/2026).
  */
 import { ArgumentsHost, BadRequestException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 
 import { HttpExceptionFilter } from "./http-exception.filter";
 
@@ -46,5 +47,30 @@ describe("HttpExceptionFilter", () => {
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.err).toBeUndefined();
+  });
+
+  it("o que o express recusa antes do Nest não vira 500 (corpo grande: 413; JSON quebrado: 400)", () => {
+    for (const status of [413, 400]) {
+      const { host: h, res } = host();
+      filtro.catch(Object.assign(new Error("request entity too large"), { status }), h);
+      expect(res.status).toHaveBeenCalledWith(status);
+      expect(res.err).toBeUndefined();
+    }
+  });
+
+  it("dois cadastros iguais ao mesmo tempo: o banco recusa e a resposta é 409 com o motivo", () => {
+    const { host: h, res } = host();
+    filtro.catch(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "6",
+        meta: { target: ["email"] },
+      }),
+      h,
+    );
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "EMAIL_ALREADY_EXISTS" }),
+    );
   });
 });

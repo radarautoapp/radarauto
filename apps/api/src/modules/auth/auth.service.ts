@@ -21,7 +21,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { Plan, StoreMemberStatus, StoreSellingStatus, User, UserRole } from "@prisma/client";
+import { StoreMemberStatus, StoreSellingStatus, User, UserRole } from "@prisma/client";
 
 import { newUserSubscription } from "../../common/promo";
 import * as argon2 from "argon2";
@@ -35,7 +35,6 @@ import { StoreInvitesService } from "../store-invites/store-invites.service";
 import { VerificationService } from "../verification/verification.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { LoginDto } from "./dto/login.dto";
-import { RegisterFuncionarioDto } from "./dto/register-funcionario.dto";
 import { RegisterLojistaDto } from "./dto/register-lojista.dto";
 import { RegisterRevendedorDto } from "./dto/register-revendedor.dto";
 
@@ -92,9 +91,18 @@ export class AuthService {
   ) {}
 
   async registerRevendedor(dto: RegisterRevendedorDto, ctx: AuthContext): Promise<AuthResult> {
-    await this.verificationService.consumeToken(dto.emailVerificationToken, "email", dto.email);
+    // os comprovantes só são gastos depois que a conta nasceu: se algo falhar no meio, "Criar conta" de novo funciona
+    const comprovantes = [
+      await this.verificationService.conferirToken(dto.emailVerificationToken, "email", dto.email),
+    ];
     if (dto.phoneVerificationToken) {
-      await this.verificationService.consumeToken(dto.phoneVerificationToken, "phone", dto.phone);
+      comprovantes.push(
+        await this.verificationService.conferirToken(
+          dto.phoneVerificationToken,
+          "phone",
+          dto.phone,
+        ),
+      );
     }
     await this.ensureEmailAvailable(dto.email);
 
@@ -117,6 +125,7 @@ export class AuthService {
         termsAcceptedAt: new Date(),
       },
     });
+    comprovantes.forEach((jti) => this.verificationService.gastarToken(jti));
 
     return this.createSessionAndIssueToken(user, ctx);
   }
@@ -132,9 +141,9 @@ export class AuthService {
   async registerLojista(dto: RegisterLojistaDto, ctx: AuthContext): Promise<AuthResult> {
     const convite = await this.storeInvites.conferir(dto.inviteToken);
     const email = convite.email;
-    if (dto.phoneVerificationToken) {
-      await this.verificationService.consumeToken(dto.phoneVerificationToken, "phone", dto.phone);
-    }
+    const comprovanteDoTelefone = dto.phoneVerificationToken
+      ? await this.verificationService.conferirToken(dto.phoneVerificationToken, "phone", dto.phone)
+      : null;
     await this.ensureEmailAvailable(email);
 
     // o CPF é opcional (14/12/2026); se vier, tem que ser válido e livre
@@ -146,7 +155,7 @@ export class AuthService {
 
     const { cnpj, lookup } = await this.lojaPeloCnpj(dto.cnpj);
     // sem o nome da pessoa (14/12/2026), a conta leva o nome da loja
-    const nomeDaConta = dto.name?.trim() || lookup.tradeName?.trim() || lookup.legalName;
+    const nomeDaConta = dto.name?.trim() || this.nomeDaLoja(lookup);
 
     const passwordHash = await this.hashPassword(dto.password);
     const normalizedPhone = this.normalizePhone(dto.phone);
@@ -156,12 +165,12 @@ export class AuthService {
       const store = await tx.store.create({
         data: {
           sellingStatus: StoreSellingStatus.APPROVED,
-          name: lookup.tradeName ?? lookup.legalName,
+          name: this.nomeDaLoja(lookup),
           legalName: lookup.legalName,
           tradeName: lookup.tradeName,
           cnpj,
-          initials: this.buildInitials(lookup.tradeName ?? lookup.legalName),
-          phone: lookup.phone ?? normalizedPhone,
+          initials: this.buildInitials(this.nomeDaLoja(lookup)),
+          phone: lookup.phone?.trim() || normalizedPhone,
           whatsapp: normalizedPhone,
           email: lookup.email,
           city: lookup.city,
@@ -194,32 +203,9 @@ export class AuthService {
       });
       return dono;
     });
+    if (comprovanteDoTelefone) this.verificationService.gastarToken(comprovanteDoTelefone);
 
     return this.createSessionAndIssueToken(user, ctx);
-  }
-
-  async registerFuncionario(dto: RegisterFuncionarioDto, actor: SafeUser): Promise<SafeUser> {
-    if (actor.role !== UserRole.lojista || !actor.storeId) {
-      throw new ForbiddenException({
-        code: "FORBIDDEN",
-        message: "Apenas lojistas podem cadastrar funcionários.",
-      });
-    }
-    await this.ensureEmailAvailable(dto.email);
-    const passwordHash = await this.hashPassword(dto.password);
-
-    const user = await this.prisma.user.create({
-      data: {
-        email: dto.email.toLowerCase(),
-        passwordHash,
-        name: dto.name,
-        phone: "",
-        role: UserRole.funcionario,
-        plan: Plan.free,
-        storeId: actor.storeId,
-      },
-    });
-    return this.stripPassword(user);
   }
 
   async login(dto: LoginDto, ctx: AuthContext): Promise<AuthResult> {
@@ -228,7 +214,7 @@ export class AuthService {
 
     const genericError = new UnauthorizedException({
       code: "INVALID_CREDENTIALS",
-      message: "Email ou senha incorretos.",
+      message: "E-mail ou senha incorretos.",
     });
 
     if (!user || user.deletedAt) throw genericError;
@@ -242,7 +228,7 @@ export class AuthService {
     if (!user.passwordHash) {
       throw new UnauthorizedException({
         code: "ACCOUNT_NOT_ACTIVATED",
-        message: "Conta ainda nao foi ativada. Use o link do convite recebido por email.",
+        message: "Conta ainda não foi ativada. Use o link do convite que chegou no e-mail.",
       });
     }
     const ok = await argon2.verify(user.passwordHash, dto.password);
@@ -490,13 +476,13 @@ export class AuthService {
       const loja = await tx.store.create({
         data: {
           sellingStatus: StoreSellingStatus.APPROVED,
-          name: lookup.tradeName ?? lookup.legalName,
+          name: this.nomeDaLoja(lookup),
           legalName: lookup.legalName,
           tradeName: lookup.tradeName,
           cnpj,
-          initials: this.buildInitials(lookup.tradeName ?? lookup.legalName),
+          initials: this.buildInitials(this.nomeDaLoja(lookup)),
           // o telefone da Receita; sem ele, o da pessoa (dá pra trocar depois na Loja)
-          phone: lookup.phone ?? user.phone ?? "",
+          phone: lookup.phone?.trim() || user.phone || "",
           whatsapp: user.phone ?? null,
           email: lookup.email,
           city: lookup.city,
@@ -535,7 +521,7 @@ export class AuthService {
     if (existing) {
       throw new ConflictException({
         code: "CNPJ_ALREADY_EXISTS",
-        message: "Este CNPJ já está cadastrado no RadarAuto.",
+        message: "Este CNPJ já está cadastrado na Flashcar.",
       });
     }
 
@@ -552,7 +538,7 @@ export class AuthService {
       throw new ConflictException({
         code: "CNPJ_NOT_AUTOMOTIVE",
         message:
-          "Este CNPJ não pertence ao ramo automotivo. O RadarAuto é exclusivo para lojas e revendas de veículos.",
+          "Este CNPJ não pertence ao ramo automotivo. A Flashcar é exclusiva para lojas e revendas de veículos.",
       });
     }
     return { cnpj, lookup };
@@ -600,7 +586,7 @@ export class AuthService {
     if (exists) {
       throw new ConflictException({
         code: "EMAIL_ALREADY_EXISTS",
-        message: "Este email já está cadastrado.",
+        message: "Este e-mail já está cadastrado.",
       });
     }
   }
@@ -693,7 +679,7 @@ export class AuthService {
   async refreshAccessToken(
     sessionId: string,
     refreshToken: string,
-  ): Promise<{ token: string; refreshToken: string; expiresAt: Date; sessionId: string }> {
+  ): Promise<{ token: string; refreshToken?: string; expiresAt: Date; sessionId: string }> {
     const invalid = new UnauthorizedException({
       code: "REFRESH_INVALID",
       message: "Sessão expirada. Faça login novamente.",
@@ -758,21 +744,16 @@ export class AuthService {
 
     // Caso pai-na-graca: outra requisicao concorrente (outra aba) JA rotacionou.
     // NAO rotacionamos de novo — senao cada aba geraria um token divergente e a
-    // "perdedora" cairia como reuse depois. Devolvemos o MESMO refresh token que
-    // veio (o pai, ainda valido na graca) + um access token novo. Assim as abas
-    // convergem pro mesmo token e ninguem e deslogado.
+    // "perdedora" cairia como reuse depois. Vai so um access token novo, SEM refresh token:
+    // devolvendo o pai, a aba atrasada gravava o token velho por cima do novo (as abas dividem o
+    // armazenamento) e dias depois a pessoa caia com "uso indevido da sessao" (15/12/2026).
     if (matchesParentInGrace) {
       // Grava a nova validade: o validateSession confere session.expiresAt em todo pedido.
       await this.prisma.session.update({
         where: { id: session.id },
         data: { expiresAt: cappedExpiresAt, lastSeenAt: new Date() },
       });
-      return {
-        token,
-        refreshToken,
-        expiresAt: cappedExpiresAt,
-        sessionId: session.id,
-      };
+      return { token, expiresAt: cappedExpiresAt, sessionId: session.id };
     }
 
     // Rotacao "lazy": so troca o refresh token quando esta perto de expirar
@@ -799,8 +780,10 @@ export class AuthService {
     const newRefreshExpiresAt = new Date();
     newRefreshExpiresAt.setDate(newRefreshExpiresAt.getDate() + this.refreshTtlDays);
 
-    await this.prisma.session.update({
-      where: { id: session.id },
+    // Só troca se ninguém trocou desde a leitura: duas abas ao mesmo tempo gravavam duas trocas e uma delas ficava
+    // com um token que o banco não conhecia mais. Quem chega depois leva só o access token novo.
+    const troca = await this.prisma.session.updateMany({
+      where: { id: session.id, refreshTokenHash: session.refreshTokenHash },
       data: {
         prevRefreshTokenHash: session.refreshTokenHash,
         refreshTokenHash: newRefreshHash,
@@ -810,6 +793,7 @@ export class AuthService {
         lastSeenAt: new Date(),
       },
     });
+    if (troca.count === 0) return { token, expiresAt: cappedExpiresAt, sessionId: session.id };
 
     return {
       token,
@@ -821,6 +805,16 @@ export class AuthService {
   private stripPassword(user: User): SafeUser {
     const { passwordHash: _ph, ...safe } = user as User & Record<string, unknown>;
     return safe as SafeUser;
+  }
+
+  /**
+   * O nome da loja na vitrine: o fantasia ou, sem ele, a razão social. A Receita manda o fantasia vazio ("") em
+   * muitos CNPJs, e a loja nascia sem nome nenhum. Razão social de MEI antigo termina com o CPF da pessoa: ele sai.
+   */
+  private nomeDaLoja(lookup: { tradeName: string | null; legalName: string }): string {
+    const fantasia = lookup.tradeName?.trim();
+    if (fantasia) return fantasia;
+    return lookup.legalName.trim().replace(/\s+\d{11}$/, "") || lookup.legalName.trim();
   }
 
   private buildInitials(name: string): string {

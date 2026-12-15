@@ -27,8 +27,14 @@ function criarServico(sellingStatus: "APPROVED" | "NONE", statusDoAnuncio: strin
       }),
     },
     store: { findUnique: jest.fn().mockResolvedValue({ sellingStatus }) },
-    listing: { update: jest.fn().mockResolvedValue({ status: "ACTIVE" }) },
+    listing: {
+      update: jest.fn().mockResolvedValue({ status: "ACTIVE" }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) => fn(prisma));
   const service = new VehiclesService(prisma as never, {} as never);
   return { prisma, service };
 }
@@ -178,7 +184,7 @@ describe("VehiclesService — o gestor (11/12/2026)", () => {
     const { prisma, service } = criarServico("APPROVED", "PENDING");
     (prisma.vehicle as unknown as { update: jest.Mock }).update = jest.fn();
     await service.approve(gestor, "v-1", { price: 9_990_000 });
-    expect(prisma.listing.update).toHaveBeenCalledWith(
+    expect(prisma.listing.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: "ACTIVE" }) }),
     );
   });

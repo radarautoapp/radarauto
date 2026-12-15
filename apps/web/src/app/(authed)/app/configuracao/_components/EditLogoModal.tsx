@@ -20,13 +20,11 @@ import Cropper, { type Area } from "react-easy-crop";
 import { AvisoErro, Button } from "@/features/flashcar/painel/campos";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 
+import { abrirFoto, formatosPraEscolher, FotoNaoAbre } from "@/lib/abrir-foto";
 import { toFriendlyError } from "@/lib/error-messages";
 import { storesApi } from "@/lib/stores-api";
 
 import { EditFieldModal, type EditFieldModalSuccess } from "./EditFieldModal";
-
-const ACCEPT_MIMES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_BYTES = 5 * 1024 * 1024; // 5MB no client (backend re-valida)
 
 export interface EditLogoModalProps {
   open: boolean;
@@ -36,6 +34,14 @@ export interface EditLogoModalProps {
 
 export function EditLogoModal({ open, onClose, onUpdated }: EditLogoModalProps): JSX.Element {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [abrindo, setAbrindo] = useState(false);
+  /** Troca a imagem do corte soltando a anterior da memória. */
+  const trocarImagem = useCallback((nova: string | null): void => {
+    setImageSrc((antes) => {
+      if (antes) URL.revokeObjectURL(antes);
+      return nova;
+    });
+  }, []);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
@@ -46,7 +52,7 @@ export function EditLogoModal({ open, onClose, onUpdated }: EditLogoModalProps):
 
   useEffect(() => {
     if (open) {
-      setImageSrc(null);
+      trocarImagem(null);
       setCrop({ x: 0, y: 0 });
       setZoom(1);
       setCroppedAreaPixels(null);
@@ -54,30 +60,30 @@ export function EditLogoModal({ open, onClose, onUpdated }: EditLogoModalProps):
       setSuccess(null);
       setSaving(false);
     }
-  }, [open]);
+  }, [open, trocarImagem]);
 
-  const onFileSelected = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  const escolher = (): void => {
+    const campo = fileInputRef.current;
+    if (!campo) return;
+    campo.accept = formatosPraEscolher();
+    campo.value = ""; // dá pra escolher o mesmo arquivo de novo
+    campo.click();
+  };
+
+  // qualquer foto do celular (HEIC, 50 MP, PNG com fundo transparente) vira um JPEG leve pro corte, como nas fotos do
+  // carro (lib/abrir-foto.ts): aqui a HEIC do Android não aparecia e foto acima de 5 MB era recusada (15/12/2026)
+  const onFileSelected = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0];
     if (!file) return;
     setError(null);
-
-    if (!ACCEPT_MIMES.includes(file.type)) {
-      setError("Formato inválido. Use JPEG, PNG ou WebP.");
-      return;
+    setAbrindo(true);
+    try {
+      trocarImagem(URL.createObjectURL(await abrirFoto(file)));
+    } catch (err) {
+      setError(err instanceof FotoNaoAbre ? err.message : new FotoNaoAbre().message);
+    } finally {
+      setAbrindo(false);
     }
-    if (file.size > MAX_BYTES) {
-      setError(`Arquivo muito grande. Máximo ${MAX_BYTES / 1024 / 1024} MB.`);
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.addEventListener("load", () => {
-      setImageSrc(reader.result as string);
-    });
-    reader.readAsDataURL(file);
-
-    // Limpa o input pra permitir selecionar o mesmo arquivo de novo
-    e.target.value = "";
   };
 
   const onCropComplete = useCallback((_: Area, areaPixels: Area) => {
@@ -112,7 +118,7 @@ export function EditLogoModal({ open, onClose, onUpdated }: EditLogoModalProps):
       title="Logo da loja"
       description={
         imageSrc
-          ? "Arraste, dê pinch ou use o slider pra enquadrar."
+          ? "Arraste a foto e use o zoom pra enquadrar."
           : "Escolha uma imagem quadrada de pelo menos 200×200 pixels."
       }
       onClose={onClose}
@@ -121,16 +127,20 @@ export function EditLogoModal({ open, onClose, onUpdated }: EditLogoModalProps):
       {!imageSrc && (
         <div className="logo-upload-empty">
           <IconeDuo nome="camera" tamanho={48} />
-          <p>JPEG, PNG ou WebP. Máximo 5 MB.</p>
           <input
             ref={fileInputRef}
             type="file"
-            accept={ACCEPT_MIMES.join(",")}
-            onChange={onFileSelected}
+            accept="image/*"
+            onChange={(e) => void onFileSelected(e)}
             style={{ display: "none" }}
           />
-          <Button variant="primary" onClick={() => fileInputRef.current?.click()} disabled={saving}>
-            Selecionar arquivo
+          <Button
+            variant="primary"
+            onClick={escolher}
+            disabled={saving || abrindo}
+            loading={abrindo}
+          >
+            {abrindo ? "Abrindo a foto..." : "Escolher foto"}
           </Button>
         </div>
       )}
@@ -181,7 +191,7 @@ export function EditLogoModal({ open, onClose, onUpdated }: EditLogoModalProps):
             <Button
               variant="ghost"
               onClick={() => {
-                setImageSrc(null);
+                trocarImagem(null);
                 setError(null);
               }}
               disabled={saving}

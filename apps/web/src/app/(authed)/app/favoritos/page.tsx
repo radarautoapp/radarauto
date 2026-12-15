@@ -80,10 +80,17 @@ export default function FavoritosPage(): JSX.Element {
       </div>
     );
   } else if (data.items.length === 0) {
+    // os salvos podem ter só saído do ar (o anúncio dura 24 h): "Nenhum carro salvo" parecia que tinha perdido tudo
     conteudo = (
       <Vazio
         icone="heart"
-        titulo="Nenhum carro salvo"
+        titulo={
+          data.sairam === 0
+            ? "Nenhum carro salvo"
+            : data.sairam === 1
+              ? "O carro que você salvou saiu do ar"
+              : `Os ${data.sairam} carros que você salvou saíram do ar`
+        }
         acao={{ rotulo: "Ver o Radar", icone: "radar", href: "/app/catalogo" }}
       />
     );

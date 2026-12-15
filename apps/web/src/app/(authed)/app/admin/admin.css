@@ -898,6 +898,11 @@
     font-size: 15px;
     white-space: normal;
   }
+  /* e-mail do dono, "% abaixo da FIPE" e km inteiros: quebram a linha em vez do "…" */
+  .fc-painel .ad-loja-dono {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .fc-painel .ad-loja-cid {
     display: block;
     font-size: 13px;
@@ -974,5 +979,13 @@
 @media (prefers-reduced-motion: no-preference) {
   .fc-painel .ad-esq {
     animation: pn-brilho 1.4s ease-in-out infinite;
+  }
+}
+
+/* tela estreita (celular com zoom de tela): o terceiro quadro do Painel ocupa a linha de baixo inteira
+   ("interessados na semana" saía do quadro) */
+@media (max-width: 350px) {
+  .fc-painel .ad-tile {
+    flex-basis: 40%;
   }
 }

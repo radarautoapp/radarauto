@@ -8,12 +8,15 @@ import { Body, Controller, Post, UseGuards } from "@nestjs/common";
 
 import type { RecommendPriceResponse } from "@radar/types";
 
+import { Roles } from "../../common/decorators/roles.decorator";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { RoleGuard } from "../../common/guards/role.guard";
 import { RecommendPriceDto } from "./dto/recommend-price.dto";
 import { PricingService } from "./pricing.service";
 
 @Controller("pricing")
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RoleGuard)
+@Roles("lojista", "gestor", "funcionario", "admin")
 export class PricingController {
   constructor(private readonly pricing: PricingService) {}
 

@@ -34,6 +34,7 @@ import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { CreateVehicleDto } from "./dto/create-vehicle.dto";
 import { UpdateVehicleDto } from "./dto/update-vehicle.dto";
 import { ApproveVehicleDto } from "./dto/approve-vehicle.dto";
+import { StatusVehicleDto } from "./dto/status-vehicle.dto";
 import { VehiclesService } from "./vehicles.service";
 
 const MAX_PHOTOS = 30;
@@ -92,9 +93,9 @@ export class VehiclesController {
   async setStatus(
     @CurrentUser() user: SafeUser,
     @Param("id") id: string,
-    @Body("action") action: "pause" | "activate",
+    @Body() dto: StatusVehicleDto,
   ) {
-    return this.vehicles.setStatus(user, id, action);
+    return this.vehicles.setStatus(user, id, dto.action);
   }
 
   @Delete(":id")

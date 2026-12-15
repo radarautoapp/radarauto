@@ -29,14 +29,15 @@ import {
   Logger,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import sharp from "sharp";
 
 import { SafeUser } from "../auth/auth.service";
 
 import { computeRankingScore } from "../../common/ranking";
+import { abrirImagem } from "../../common/imagem/abrir-imagem";
 import { listingExpiresAt } from "../../common/listing-ttl";
 import { ehDaLoja, mandaComoDono } from "../../common/papeis-da-loja";
 import { filtroDosCarrosQueVe, garantirQuePodeMexer } from "../../common/quem-mexe-no-carro";
+import { travar } from "../../common/trava";
 
 import { PrismaService } from "../../prisma/prisma.service";
 import { IStorageService, STORAGE_SERVICE } from "../storage/storage.interface";
@@ -411,23 +412,34 @@ export class VehiclesService {
       publishedAt,
       now,
     });
-    // O preço que veio do funcionário é o do cliente; o de venda (o que o comprador vê) é este (09/12/2026).
-    await this.prisma.vehicle.update({
-      where: { id: vehicle.id },
-      data: { price: dto.price, clientPrice: vehicle.clientPrice ?? vehicle.price },
-    });
-    const updated = await this.prisma.listing.update({
-      where: { id: vehicle.listing.id },
-      data: {
-        status: "ACTIVE",
-        approvedById: user.id,
-        approvedAt: now,
-        publishedAt,
-        expiresAt: listingExpiresAt(now),
-        rankingScore,
-        bumpedAt: now,
-      },
-      select: { status: true },
+    const listingId = vehicle.listing.id;
+    await this.prisma.$transaction(async (tx) => {
+      // um de cada vez neste carro (common/trava.ts): o negociador salvando no mesmo instante punha no ar o preço do
+      // cliente por cima do de venda, e dois donos aprovando juntos gravavam um preço por cima do outro (15/12/2026)
+      await travar(tx, `carro:${vehicle.id}`);
+      const { count } = await tx.listing.updateMany({
+        where: { id: listingId, status: "PENDING" },
+        data: {
+          status: "ACTIVE",
+          approvedById: user.id,
+          approvedAt: now,
+          publishedAt,
+          expiresAt: listingExpiresAt(now),
+          rankingScore,
+          bumpedAt: now,
+        },
+      });
+      if (count === 0) {
+        throw new ForbiddenException({
+          code: "NOT_PENDING",
+          message: "Esse veículo não está aguardando aprovação.",
+        });
+      }
+      // O preço que veio do funcionário é o do cliente; o de venda (o que o comprador vê) é este (09/12/2026).
+      await tx.vehicle.update({
+        where: { id: vehicle.id },
+        data: { price: dto.price, clientPrice: vehicle.clientPrice ?? vehicle.price },
+      });
     });
 
     this.logger.log({
@@ -436,7 +448,7 @@ export class VehiclesService {
       by: user.id,
     });
 
-    return { id: vehicleId, status: updated.status };
+    return { id: vehicleId, status: "ACTIVE" as const };
   }
 
   /**
@@ -568,41 +580,41 @@ export class VehiclesService {
       });
     }
 
-    const precos = this.precosDaEdicao(user, dto, existing);
     const now = new Date();
-    const updated = await this.prisma.vehicle.update({
-      where: { id: existing.id },
-      data: {
-        brand: dto.brand,
-        model: dto.model,
-        version: dto.version,
-        year: dto.year,
-        yearModel: dto.yearModel,
-        km: dto.km,
-        fuel: dto.fuel,
-        transm: dto.transm,
-        color: dto.color,
-        colorHex: dto.colorHex,
-        plate: dto.plate ?? null,
-        // a categoria que o carro já tem fica (o cadastro não pergunta mais; 10/12/2026)
-        category: dto.category?.trim() || existing.category,
-        price: precos.venda,
-        clientPrice: precos.cliente,
-        fipe: dto.fipe,
-        city: local.city,
-        state: local.state,
-        optionals: dto.optionals ?? [],
-        obs: dto.obs ?? null,
-        // sem o campo (site antigo), os gastos ficam como estão; vazio apaga
-        expensesNote:
-          dto.expensesNote === undefined ? existing.expensesNote : dto.expensesNote.trim() || null,
-        photos: finalPhotos,
-        delivery: dto.delivery ?? false,
-        // sem o campo (site antigo), fica o que estava
-        singleOwner: dto.singleOwner ?? existing.singleOwner,
-        dealerServiceKm:
-          dto.dealerServiceKm === undefined ? existing.dealerServiceKm : dto.dealerServiceKm,
-      },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // Um de cada vez neste carro, com os preços e a situação relidos depois da trava: o dono pode ter publicado
+      // enquanto esta edição subia as fotos, e o preço de venda dele não pode voltar pro do cliente.
+      await travar(tx, `carro:${existing.id}`);
+      const atual = await tx.vehicle.findUnique({
+        where: { id: existing.id },
+        select: { price: true, clientPrice: true, listing: { select: { status: true } } },
+      });
+      const precos = this.precosDaEdicao(user, dto, atual ?? existing);
+      return tx.vehicle.update({
+        where: { id: existing.id },
+        data: {
+          // A ficha (marca, modelo, versão, ano, km, câmbio, cor, placa, categoria) e a FIPE não mudam na edição: a tela
+          // não mostra esses campos, e aceitar o que viesse no pedido deixava trocar o carro ou inflar a FIPE de um
+          // anúncio já aprovado (15/12/2026).
+          price: precos.venda,
+          clientPrice: precos.cliente,
+          city: local.city,
+          state: local.state,
+          optionals: dto.optionals ?? [],
+          obs: dto.obs ?? null,
+          // sem o campo (site antigo), os gastos ficam como estão; vazio apaga
+          expensesNote:
+            dto.expensesNote === undefined
+              ? existing.expensesNote
+              : dto.expensesNote.trim() || null,
+          photos: finalPhotos,
+          delivery: dto.delivery ?? false,
+          // sem o campo (site antigo), fica o que estava
+          singleOwner: dto.singleOwner ?? existing.singleOwner,
+          dealerServiceKm:
+            dto.dealerServiceKm === undefined ? existing.dealerServiceKm : dto.dealerServiceKm,
+        },
+      });
     });
 
     // Recalcula o Radar Score com os dados novos.
@@ -768,6 +780,8 @@ export class VehiclesService {
         message: "Adicione pelo menos uma foto do veículo.",
       });
     }
+    // avisa antes de subir as fotos que a loja está inativa (o cadastro também confere)
+    await this.assertCanSell(user.storeId);
     if (photos.length > FOTOS_POR_ENVIO) {
       throw new BadRequestException({
         code: "TOO_MANY_PHOTOS",
@@ -807,12 +821,14 @@ export class VehiclesService {
     }
   }
 
-  /** Normaliza foto: 4:3, cover, otimizada em webp. */
+  /** Normaliza foto: 4:3, cover, otimizada em webp. Foto corrompida ou com pixels demais: 400, com o motivo. */
   private async processPhoto(input: Buffer): Promise<Buffer> {
-    return sharp(input)
-      .rotate() // respeita EXIF
-      .resize(PHOTO_WIDTH, PHOTO_HEIGHT, { fit: "cover", position: "centre" })
-      .webp({ quality: 82 })
-      .toBuffer();
+    return abrirImagem(input, (imagem) =>
+      imagem
+        .rotate() // respeita EXIF
+        .resize(PHOTO_WIDTH, PHOTO_HEIGHT, { fit: "cover", position: "centre" })
+        .webp({ quality: 82 })
+        .toBuffer(),
+    );
   }
 }

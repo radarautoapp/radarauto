@@ -10,8 +10,17 @@ import { IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Min } from "clas
 import type { CatalogSort } from "@radar/types";
 
 const SORTS: CatalogSort[] = ["relevance", "price_asc", "price_desc", "recent"];
+/** O maior número que o banco guarda nessas colunas. */
+const TETO = 2_147_483_647;
 
-/** "true"/"1" → true; resto → false. Aceita boolean já convertido. */
+/** Número do filtro: acima do que o banco guarda (int), vira o teto em vez de derrubar a busca com erro. */
+const ateOTeto = ({ value }: { value: unknown }): unknown =>
+  typeof value === "number" && value > TETO ? TETO : value;
+
+/**
+ * "true"/"1" → true; resto → false. Aceita boolean já convertido. Lê do pedido original (`obj`): a conversão
+ * automática do Nest chega antes e transforma o texto "false" em verdadeiro.
+ */
 function toBool(value: unknown): boolean | undefined {
   if (value === undefined || value === null || value === "") return undefined;
   if (typeof value === "boolean") return value;
@@ -62,41 +71,46 @@ export class CatalogQueryDto {
 
   @IsOptional()
   @Type(() => Number)
+  @Transform(ateOTeto)
   @IsInt()
   @Min(0)
   priceMin?: number;
 
   @IsOptional()
   @Type(() => Number)
+  @Transform(ateOTeto)
   @IsInt()
   @Min(0)
   priceMax?: number;
 
   @IsOptional()
   @Type(() => Number)
+  @Transform(ateOTeto)
   @IsInt()
   @Min(0)
   yearMin?: number;
 
   @IsOptional()
   @Type(() => Number)
+  @Transform(ateOTeto)
   @IsInt()
   @Min(0)
   yearMax?: number;
 
   @IsOptional()
   @Type(() => Number)
+  @Transform(ateOTeto)
   @IsInt()
   @Min(0)
   kmMax?: number;
 
   @IsOptional()
-  @Transform(({ value }) => toBool(value))
+  @Transform(({ obj }) => toBool((obj as { delivery?: unknown }).delivery))
   @IsBoolean()
   delivery?: boolean;
 
   @IsOptional()
-  @Transform(({ value }) => toBool(value))
+  @Transform(({ obj }) => toBool((obj as { opportunitiesOnly?: unknown }).opportunitiesOnly))
   @IsBoolean()
   opportunitiesOnly?: boolean;
 

@@ -4,11 +4,7 @@
  * Estende a base e adiciona regras pra React/Next.js.
  */
 module.exports = {
-  extends: [
-    "./index.js",
-    "plugin:react/recommended",
-    "plugin:react-hooks/recommended",
-  ],
+  extends: ["./index.js", "plugin:react/recommended", "plugin:react-hooks/recommended"],
   plugins: ["react", "react-hooks"],
   settings: {
     react: { version: "detect" },

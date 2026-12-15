@@ -217,12 +217,26 @@ describe("LeadsService — o negociador não abre as Visitas (14/12/2026)", () =
 
     await service.listForStore(gestorPremiumStore);
     expect(prisma.vehicle.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ where: { storeId: "store-2", deletedAt: null } }),
+      expect.objectContaining({
+        // loja inativa não recebe os contatos (15/12/2026)
+        where: {
+          storeId: "store-2",
+          deletedAt: null,
+          store: { is: { sellingStatus: "APPROVED" } },
+        },
+      }),
     );
 
     await service.listForStore(lojistaPremiumStore);
     expect(prisma.vehicle.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ where: { storeId: "store-2", deletedAt: null } }),
+      expect.objectContaining({
+        // loja inativa não recebe os contatos (15/12/2026)
+        where: {
+          storeId: "store-2",
+          deletedAt: null,
+          store: { is: { sellingStatus: "APPROVED" } },
+        },
+      }),
     );
   });
 });
@@ -331,7 +345,10 @@ describe("LeadsService.track — favorito (14/12/2026)", () => {
         create: jest.fn().mockResolvedValue(undefined),
         update: jest.fn().mockResolvedValue(undefined),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) => fn(prisma));
     return { prisma, service: new LeadsService(prisma as never) };
   }
   const leadBase = {
@@ -386,5 +403,28 @@ describe("LeadsService.track — favorito (14/12/2026)", () => {
       expect.objectContaining({ data: expect.objectContaining({ favorited: true }) }),
     );
     expect(prisma.listing.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("lê o interessado depois da trava: dois eventos juntos não gravam um por cima do outro", async () => {
+    const { prisma, service } = servico(leadBase);
+
+    await service.track(semLoja, "v1", { type: "contact", channel: "whatsapp" });
+
+    const trava = prisma.$executeRaw.mock.invocationCallOrder[0]!;
+    const leitura = prisma.lead.findFirst.mock.invocationCallOrder[0]!;
+    expect(trava).toBeLessThan(leitura);
+    expect(prisma.lead.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ whatsappClicked: true }) }),
+    );
+  });
+
+  it("o tempo de um envio para em 30 minutos", async () => {
+    const { prisma, service } = servico(leadBase);
+
+    await service.track(semLoja, "v1", { type: "time", seconds: 999_999 });
+
+    expect(prisma.lead.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ avgTimeSeconds: 30 + 1800 }) }),
+    );
   });
 });

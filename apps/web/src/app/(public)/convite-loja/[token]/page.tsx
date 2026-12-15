@@ -23,8 +23,9 @@ import { ComContaDoConvite } from "@/features/flashcar/convite/ComContaDoConvite
 import { ConviteOk } from "@/features/flashcar/convite/ConviteOk";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { authApi } from "@/lib/auth-api";
+import { comBase } from "@/lib/base";
 import { convitesLojaApi } from "@/lib/convites-loja-api";
-import { toFriendlyError } from "@/lib/error-messages";
+import { naoExisteMais, toFriendlyError } from "@/lib/error-messages";
 
 import { AssistenteCadastro } from "../../cadastro/_components/AssistenteCadastro";
 import { maskCnpj } from "../../cadastro/_components/masks";
@@ -34,22 +35,25 @@ export default function ConviteLojaPage(): JSX.Element {
   const token = params.token;
 
   const [convite, setConvite] = useState<ConviteLojaPublico | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
+  // "acabou" = a API disse que o convite não vale; senão, não deu pra abrir agora (tem Tentar de novo)
+  const [erro, setErro] = useState<{ acabou: boolean; mensagem: string } | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     let cancelado = false;
+    setErro(null);
     (async () => {
       try {
         const res = await convitesLojaApi.ver(token);
         if (!cancelado) setConvite(res);
       } catch (err) {
-        if (!cancelado) setErro(toFriendlyError(err));
+        if (!cancelado) setErro({ acabou: naoExisteMais(err), mensagem: toFriendlyError(err) });
       }
     })();
     return () => {
       cancelado = true;
     };
-  }, [token]);
+  }, [token, tentativa]);
 
   if (convite && !convite.contaExistente) {
     return <AssistenteCadastro modo="lojista" convite={{ token, email: convite.email }} />;
@@ -59,14 +63,27 @@ export default function ConviteLojaPage(): JSX.Element {
     <AuthFlashcar compacto>
       {erro ? (
         <div className="fc-form fc-convite-estado">
-          <h1 className="fc-titulo">Esse convite não vale mais</h1>
+          <h1 className="fc-titulo">
+            {erro.acabou ? "Esse convite não vale mais" : "Não deu pra abrir o convite"}
+          </h1>
           <div className="auth-error" role="alert">
-            <span>{erro}</span>
+            <span>{erro.mensagem}</span>
           </div>
-          <Link href="/login" className="fc-botao lv-brilho">
-            Ir pro login
-            <span className="lv-brilho-f" aria-hidden="true" />
-          </Link>
+          {erro.acabou ? (
+            <Link href="/login" className="fc-botao lv-brilho">
+              Ir pro login
+              <span className="lv-brilho-f" aria-hidden="true" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="fc-botao lv-brilho"
+              onClick={() => setTentativa((n) => n + 1)}
+            >
+              Tentar de novo
+              <span className="lv-brilho-f" aria-hidden="true" />
+            </button>
+          )}
         </div>
       ) : convite ? (
         <NovaUnidade token={token} email={convite.email} />
@@ -96,7 +113,7 @@ function NovaUnidade({ token, email }: { token: string; email: string }): JSX.El
       await authApi.novaUnidade({ inviteToken: token, cnpj });
       setPronta(true);
       // recarrega inteiro já na unidade nova
-      setTimeout(() => window.location.assign("/app"), 1200);
+      setTimeout(() => window.location.assign(comBase("/app")), 1200);
     } catch (err) {
       setErro(toFriendlyError(err));
       setSalvando(false);

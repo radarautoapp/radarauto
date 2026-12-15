@@ -31,6 +31,8 @@ export interface PrismaMock {
     findFirst: jest.Mock;
     create: jest.Mock;
     update: jest.Mock;
+    updateMany: jest.Mock;
+    delete: jest.Mock;
     count: jest.Mock;
   };
   phoneVerification: {
@@ -50,6 +52,8 @@ export interface PrismaMock {
     count: jest.Mock;
   };
   $transaction: jest.Mock;
+  /** A trava do banco (common/trava.ts). */
+  $executeRaw: jest.Mock;
 }
 
 export function createPrismaMock(): PrismaMock {
@@ -77,6 +81,8 @@ export function createPrismaMock(): PrismaMock {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      delete: jest.fn().mockResolvedValue({}),
       count: jest.fn(),
     },
     phoneVerification: {
@@ -97,6 +103,7 @@ export function createPrismaMock(): PrismaMock {
     $transaction: jest.fn((callback: (tx: PrismaMock) => Promise<unknown>) =>
       callback(mock),
     ) as unknown as jest.Mock,
+    $executeRaw: jest.fn().mockResolvedValue(1),
   };
   return mock;
 }

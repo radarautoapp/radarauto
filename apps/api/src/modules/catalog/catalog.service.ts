@@ -31,6 +31,7 @@ import type {
 
 import { SafeUser } from "../auth/auth.service";
 
+import { combinaComABusca, palavrasDaBusca, semAcento } from "../../common/busca";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CatalogQueryDto } from "./dto/catalog-query.dto";
 
@@ -90,6 +91,9 @@ const vehicleSelect = {
 
 type VehicleRow = Prisma.VehicleGetPayload<{ select: typeof vehicleSelect }>;
 
+/** Os filtros que também são listas na tela do Radar. */
+type FiltroDaTela = "marca" | "categoria" | "combustivel" | "cor";
+
 @Injectable()
 export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
@@ -105,16 +109,21 @@ export class CatalogService {
       MAX_PAGE_SIZE,
     );
 
-    const where = this.buildWhere(query);
-
     // Busca o conjunto filtrado (sem paginar) para: contagem real pós-filtro
     // de opcionais/oportunidade, facetas e strip de oportunidades.
     // O volume do catálogo nesta fase é pequeno; quando crescer, migramos
     // contagem/facetas para queries agregadas dedicadas.
-    const all = await this.prisma.vehicle.findMany({
-      where,
+    const base = await this.prisma.vehicle.findMany({
+      where: this.buildWhere(query),
       select: vehicleSelect,
     });
+    // A busca (palavra por palavra, sem acento) e os filtros que são listas na tela (marca, categoria, combustível e
+    // cor) entram aqui, em memória: cada lista é montada SEM o próprio filtro — senão, escolhida uma marca, as
+    // outras sumiam e só dava pra trocar limpando (15/12/2026).
+    const passa = this.filtrosDaTela(query);
+    const combina = (v: VehicleRow, menos?: FiltroDaTela): boolean =>
+      passa.every((f) => f.nome === menos || f.aceita(v));
+    const all = base.filter((v) => combina(v));
 
     // Filtros que dependem de cálculo derivado (diff) ou de array (opcionais)
     // são aplicados em memória sobre o conjunto já reduzido pelo banco.
@@ -138,8 +147,8 @@ export class CatalogService {
     const start = (effectivePage - 1) * pageSize;
     const pageRows = sorted.slice(start, start + pageSize);
 
-    const oppRows = sorted
-      .filter((v) => this.calcDiff(v.price, v.fipe) <= OPP_STRIP_DIFF)
+    const bemAbaixo = sorted.filter((v) => this.calcDiff(v.price, v.fipe) <= OPP_STRIP_DIFF);
+    const oppRows = [...bemAbaixo]
       .sort((a, b) => this.calcDiff(a.price, a.fipe) - this.calcDiff(b.price, b.fipe))
       .slice(0, OPP_STRIP_LIMIT);
     // o coração cheio nos carros que o comprador salvou (14/12/2026), numa busca só
@@ -156,7 +165,12 @@ export class CatalogService {
 
     const opportunities = oppRows.map((v) => this.toItem(v, false, favs.has(v.id)));
 
-    const facets = this.buildFacets(all);
+    const facets = this.buildFacets(all, {
+      marca: base.filter((v) => combina(v, "marca")),
+      categoria: base.filter((v) => combina(v, "categoria")),
+      combustivel: base.filter((v) => combina(v, "combustivel")),
+      cor: base.filter((v) => combina(v, "cor")),
+    });
     // Estados e cidades com carro na vitrine, sem o filtro de local (senão, escolhido um estado,
     // a lista só mostraria ele): o site mostra as cidades do estado escolhido (10/12/2026).
     const locais = await this.prisma.vehicle.findMany({
@@ -185,29 +199,37 @@ export class CatalogService {
       lockedCount,
       facets,
       opportunities,
+      // a faixa leva até OPP_STRIP_LIMIT carros; o número do topo ("N bem abaixo da FIPE") é o de todos
+      opportunitiesTotal: bemAbaixo.length,
     };
   }
 
-  /** WHERE do Prisma: a vitrine pública (NA_VITRINE) + filtros diretos. */
+  /** A busca e os filtros que também são listas na tela, conferidos em memória (ver list). */
+  private filtrosDaTela(
+    query: CatalogQueryDto,
+  ): { nome: FiltroDaTela | "busca"; aceita: (v: VehicleRow) => boolean }[] {
+    const palavras = palavrasDaBusca(query.q);
+    const igual = (a: string, b: string): boolean => semAcento(a) === semAcento(b);
+    const { brand, category, fuel, color } = query;
+    return [
+      {
+        nome: "busca",
+        aceita: (v) =>
+          combinaComABusca(palavras, `${v.brand} ${v.model} ${v.version ?? ""} ${v.year}`),
+      },
+      { nome: "marca", aceita: (v) => !brand || igual(v.brand, brand) },
+      { nome: "categoria", aceita: (v) => !category || igual(v.category, category) },
+      { nome: "combustivel", aceita: (v) => !fuel || igual(v.fuel, fuel) },
+      { nome: "cor", aceita: (v) => !color || igual(v.color, color) },
+    ];
+  }
+
+  /** WHERE do Prisma: a vitrine pública (NA_VITRINE) + filtros diretos (os das listas ficam em filtrosDaTela). */
   private buildWhere(query: CatalogQueryDto): Prisma.VehicleWhereInput {
     const and: Prisma.VehicleWhereInput[] = [NA_VITRINE];
 
-    if (query.q && query.q.trim()) {
-      const q = query.q.trim();
-      and.push({
-        OR: [
-          { brand: { contains: q, mode: "insensitive" } },
-          { model: { contains: q, mode: "insensitive" } },
-          { version: { contains: q, mode: "insensitive" } },
-        ],
-      });
-    }
-    if (query.brand) and.push({ brand: { equals: query.brand, mode: "insensitive" } });
-    if (query.category) and.push({ category: { equals: query.category, mode: "insensitive" } });
     if (query.city) and.push({ city: { equals: query.city, mode: "insensitive" } });
     if (query.state) and.push({ state: { equals: query.state, mode: "insensitive" } });
-    if (query.fuel) and.push({ fuel: { equals: query.fuel, mode: "insensitive" } });
-    if (query.color) and.push({ color: { equals: query.color, mode: "insensitive" } });
     if (query.loja) and.push({ storeId: query.loja });
     if (query.delivery === true) and.push({ store: { services: { some: FRETE_ATIVO } } });
     if (query.delivery === false) and.push({ store: { services: { none: FRETE_ATIVO } } });
@@ -240,11 +262,19 @@ export class CatalogService {
       relevance: (a, b) => feed(b) - feed(a),
     };
     const fn = cmp[sort ?? "relevance"] ?? cmp.relevance;
-    return [...rows].sort(fn);
+    // empate (mesmo preço, mesma nota) desempata pelo id: sem isto a ordem podia mudar entre a página 1 e a 2, e um
+    // carro repetia enquanto outro sumia
+    return [...rows].sort((a, b) => fn(a, b) || a.id.localeCompare(b.id));
   }
 
-  /** Facetas a partir do conjunto filtrado pelo banco (antes de opcionais/opp). */
-  private buildFacets(rows: VehicleRow[]): CatalogResponse["facets"] {
+  /**
+   * Facetas a partir do conjunto filtrado (antes de opcionais/opp). As listas que também são filtro usam o conjunto
+   * sem o próprio filtro (`semProprio`), pra dar pra trocar de marca sem limpar tudo.
+   */
+  private buildFacets(
+    rows: VehicleRow[],
+    semProprio: Record<FiltroDaTela, VehicleRow[]>,
+  ): CatalogResponse["facets"] {
     const brandCount = new Map<string, number>();
     const categories = new Set<string>();
     const fuels = new Set<string>();
@@ -252,12 +282,13 @@ export class CatalogService {
     const colors = new Map<string, string | null>();
     const optionals = new Set<string>();
 
-    for (const v of rows) {
-      brandCount.set(v.brand, (brandCount.get(v.brand) ?? 0) + 1);
-      if (v.category) categories.add(v.category);
-      if (v.fuel) fuels.add(v.fuel);
-      if (v.city) cities.add(v.city);
+    for (const v of semProprio.marca) brandCount.set(v.brand, (brandCount.get(v.brand) ?? 0) + 1);
+    for (const v of semProprio.categoria) if (v.category) categories.add(v.category);
+    for (const v of semProprio.combustivel) if (v.fuel) fuels.add(v.fuel);
+    for (const v of semProprio.cor)
       if (v.color && !colors.has(v.color)) colors.set(v.color, v.colorHex);
+    for (const v of rows) {
+      if (v.city) cities.add(v.city);
       for (const o of v.optionals) optionals.add(o);
     }
 
@@ -290,7 +321,7 @@ export class CatalogService {
   /**
    * Preview publico (sem auth) de um veiculo — dados nao-sensiveis para o card
    * de compartilhamento (Open Graph no WhatsApp). NAO inclui contato/seller.
-   * Retorna null se o veiculo nao existir ou nao estiver ACTIVE.
+   * 404 se o veiculo nao existir ou nao estiver no ar (antes vinha 200 vazio).
    */
   async preview(id: string): Promise<{
     id: string;
@@ -305,7 +336,7 @@ export class CatalogService {
     city: string;
     state: string;
     coverPhoto: string | null;
-  } | null> {
+  }> {
     const v = await this.prisma.vehicle.findFirst({
       where: { id, ...NA_VITRINE },
       select: {
@@ -323,7 +354,12 @@ export class CatalogService {
         photos: true,
       },
     });
-    if (!v) return null;
+    if (!v) {
+      throw new NotFoundException({
+        code: "VEHICLE_NOT_FOUND",
+        message: "Esse carro não está mais no ar.",
+      });
+    }
     return {
       id: v.id,
       brand: v.brand,
@@ -500,7 +536,10 @@ export class CatalogService {
             state: true,
             photos: true,
           },
-          take: 24,
+          // os mais novos primeiro, com folga: "Outras oportunidades" escolhe os maiores descontos entre eles
+          // (eram 24 carros em ordem nenhuma)
+          orderBy: { listing: { publishedAt: "desc" } },
+          take: 200,
         });
 
     const similarFull = similarRows

@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { authApi } from "@/lib/auth-api";
+import { comBase } from "@/lib/base";
 import { useSession } from "@/lib/use-session";
 
 export interface ComContaDoConviteProps {
@@ -65,7 +66,7 @@ export function ComContaDoConvite({
         // as chaves deste aparelho já foram apagadas (o logout limpa mesmo se a API não responder)
       }
       // recarrega inteiro: a sessão some de todo lugar e o login volta pra cá
-      window.location.assign(login);
+      window.location.assign(comBase(login));
     };
     return (
       <>

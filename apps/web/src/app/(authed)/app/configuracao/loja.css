@@ -295,7 +295,8 @@
 }
 .fc-painel .lj-previa-tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* dois quadros (Avaliação e Cidade): o ano da loja saiu em 12/12/2026 e deixava um buraco do lado */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .fc-painel .lj-previa-tile {
@@ -378,6 +379,15 @@
 /* celular estreito (09/12/2026): o "Adicionar logo" desce pra linha de baixo em vez de espremer
    o "Ainda não tem" em duas linhas */
 @media (max-width: 420px) {
+  /* e-mail e CNPJ inteiros: quebram em até duas linhas antes do "…" */
+  .fc-painel .lj-valor {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .fc-painel .lj-linha-logo {
     flex-wrap: wrap;
     row-gap: 10px;
@@ -438,6 +448,12 @@
 .fc-painel .lj-campo input:focus {
   outline: none;
   border-color: var(--fc-tinta);
+}
+@media (max-width: 900px) {
+  /* abaixo de 16px o iPhone dá zoom na página ao tocar no campo */
+  .fc-painel .lj-campo input {
+    font-size: 16px;
+  }
 }
 .fc-painel .lj-adicionar:disabled {
   opacity: 0.5;

@@ -80,6 +80,7 @@ Antes de tocar em backend:
 - Confirmar que **o problema do passo 1 está resolvido**
 
 **Critério de saída do Design-First** (Regra 2):
+
 > Quando a tela tem fluxo navegável end-to-end com mock data, estados cobertos, e foi validada visualmente → pode partir pro backend daquela feature.
 
 Não precisa ter o app inteiro mockado. Só a feature em questão.
@@ -98,6 +99,7 @@ Agora sim, backend real:
 **Para cada endpoint, aplica a skill `creating-endpoint`.**
 
 Regras de negócio **vivem no backend** (Regras 6, 7):
+
 - Ranking
 - Lead scoring
 - Lifecycle de anúncios
@@ -111,7 +113,11 @@ Regras de negócio **vivem no backend** (Regras 6, 7):
 const vehicles = MOCK_VEHICLES;
 
 // Depois:
-const { data: vehicles, isLoading, error } = useQuery({
+const {
+  data: vehicles,
+  isLoading,
+  error,
+} = useQuery({
   queryKey: ["vehicles", filters],
   queryFn: () => api.vehicles.list(filters),
 });
@@ -125,10 +131,12 @@ const { data: vehicles, isLoading, error } = useQuery({
 ## Passo 7 — Testes (Regra 27)
 
 **Backend:**
+
 - Unit tests em services com regra de negócio
 - Integration tests nos endpoints críticos (auth, paywall, lifecycle)
 
 **Frontend:**
+
 - Hooks com lógica (ex: `useLeadScoring`, `usePaywall`)
 - Smoke test no fluxo principal (E2E ou integration)
 
@@ -137,10 +145,12 @@ Não precisa 100% coverage. Foca no que **vale dinheiro / quebra produção**.
 ## Passo 8 — Observability (Regras 18, 31)
 
 **Analytics de produto** (Regra 18):
+
 - Eventos chave gerados (com propósito claro)
 - Documentar quais eventos novos foram criados e o que medem
 
 **Observabilidade técnica** (Regra 31):
+
 - Logs estruturados com correlation ID
 - Métricas de latência/erro nos endpoints novos
 - Sentry capturando exceções

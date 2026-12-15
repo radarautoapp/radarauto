@@ -12,7 +12,7 @@
  *
  * Genérico em K (tipo das chaves de step).
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 export type WizardDirection = "forward" | "back";
 
@@ -25,7 +25,7 @@ export interface UseWizardOptions<K extends string> {
    * bloquear, ou null pra liberar. Ex: checar email duplicado.
    */
   onBeforeNext?: (key: K) => Promise<string | null>;
-  /** Chamado ao tentar avançar do último step. */
+  /** Chamado ao tentar avançar do último step. Se der certo, o wizard fica ocupado: quem usa troca de tela. */
   onComplete?: () => Promise<void> | void;
 }
 
@@ -57,6 +57,8 @@ export function useWizard<K extends string>(options: UseWizardOptions<K>): Wizar
   const [direction, setDirection] = useState<WizardDirection>("forward");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // trava na hora do toque: o `busy` só vale no próximo desenho da tela, e dois toques juntos passavam
+  const rodando = useRef(false);
 
   // Clamp do index caso a lista de steps encolha (ex: troca de tipo de conta)
   const safeIndex = Math.min(stepIndex, Math.max(0, steps.length - 1));
@@ -87,53 +89,61 @@ export function useWizard<K extends string>(options: UseWizardOptions<K>): Wizar
   }, [safeIndex, busy]);
 
   const goNext = useCallback(async (): Promise<void> => {
-    if (busy) return;
+    if (busy || rodando.current) return;
     if (validateStep && !validateStep(currentStep)) return;
-
-    // Pré-check assíncrono
-    if (onBeforeNext) {
-      setBusy(true);
-      setError(null);
-      try {
-        const errMsg = await onBeforeNext(currentStep);
-        if (errMsg) {
-          setError(errMsg);
-          return;
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Algo deu errado.");
-        return;
-      } finally {
-        setBusy(false);
-      }
-    }
-
-    // Último step → complete
-    if (isLastStep) {
-      if (onComplete) {
+    rodando.current = true;
+    let concluiu = false;
+    try {
+      // Pré-check assíncrono
+      if (onBeforeNext) {
         setBusy(true);
         setError(null);
         try {
-          await onComplete();
+          const errMsg = await onBeforeNext(currentStep);
+          if (errMsg) {
+            setError(errMsg);
+            return;
+          }
         } catch (err) {
           setError(err instanceof Error ? err.message : "Algo deu errado.");
+          return;
         } finally {
           setBusy(false);
         }
       }
-      return;
-    }
 
-    // Avança
-    setDirection("forward");
-    setStepIndex(safeIndex + 1);
-    setError(null);
+      // Último step → complete
+      if (isLastStep) {
+        if (onComplete) {
+          setBusy(true);
+          setError(null);
+          try {
+            // deu certo: continua travado até a tela trocar (destravando, um segundo toque concluía de novo — o
+            // mesmo carro entrava duas vezes no ar)
+            await onComplete();
+            concluiu = true;
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Algo deu errado.");
+            setBusy(false);
+          }
+        }
+        return;
+      }
+
+      // Avança
+      setDirection("forward");
+      setStepIndex(safeIndex + 1);
+      setError(null);
+    } finally {
+      if (!concluiu) rodando.current = false;
+    }
   }, [busy, validateStep, currentStep, onBeforeNext, isLastStep, onComplete, safeIndex]);
 
   const reset = useCallback((): void => {
     setStepIndex(0);
     setDirection("forward");
     setBusy(false);
+    rodando.current = false;
     setError(null);
   }, []);
 

@@ -30,6 +30,7 @@ Antes de criar evento novo, todas as 3 perguntas devem ter resposta clara:
 Padrão: `<domínio>.<ação>` — snake_case, verbo no passado quando ação concreta.
 
 ✅ Bom:
+
 - `vehicle.viewed`
 - `vehicle.favorited`
 - `whatsapp.clicked`
@@ -39,6 +40,7 @@ Padrão: `<domínio>.<ação>` — snake_case, verbo no passado quando ação co
 - `listing.expired`
 
 ❌ Ruim:
+
 - `click1` (não diz nada)
 - `userDidThing` (camelCase, vago)
 - `vehiclePageOpenedByUserSomehow` (verboso)
@@ -48,21 +50,23 @@ Padrão: `<domínio>.<ação>` — snake_case, verbo no passado quando ação co
 
 ```ts
 type AnalyticsEvent = {
-  event: string;              // "vehicle.viewed"
-  userId: string | null;      // null se anônimo
-  sessionId: string;          // sempre
-  timestamp: Date;            // server-side, não client
-  properties: Record<string, unknown>;  // contexto específico
+  event: string; // "vehicle.viewed"
+  userId: string | null; // null se anônimo
+  sessionId: string; // sempre
+  timestamp: Date; // server-side, não client
+  properties: Record<string, unknown>; // contexto específico
 };
 ```
 
 **Properties padrão (incluir sempre que aplicável):**
+
 - `vehicleId`, `storeId`, `listingId` — IDs de recursos
 - `source` — de onde veio (`"catalog" | "store_page" | "search" | "deeplink"`)
 - `plan` — `"free" | "premium"` do usuário
 - `role` — role do usuário
 
 **Evitar:**
+
 - PII direto (`email`, `phone`) — usar IDs
 - Dados grandes (HTML, payloads) — só metadados
 - Timestamps gerados no client (relógio do client é mentiroso)
@@ -91,6 +95,7 @@ async findOne(id: string, user: User) {
 ```
 
 **Vantagens:**
+
 - Não pode ser bloqueado por ad-blocker
 - Dado consistente (cálculo único)
 - Pode incluir info que cliente não tem
@@ -112,6 +117,7 @@ Quando frontend dispara, é **complemento**, não substitui o backend.
 Se o evento já é disparado no backend, **não duplicar no frontend** (ou vice-versa).
 
 Ex: `vehicle.viewed`:
+
 - Backend dispara quando GET `/vehicles/:id` é chamado
 - Frontend NÃO dispara `vehicle.viewed` também — fica registrado 2x
 
@@ -154,6 +160,7 @@ Toda introdução de evento novo é registrada em catálogo:
 # Event Catalog
 
 ## vehicle.viewed
+
 - **Quando**: usuário (não-dono) abre detalhe de veículo
 - **Onde**: backend, `VehiclesService.findOne`
 - **Properties**: vehicleId, source, plan

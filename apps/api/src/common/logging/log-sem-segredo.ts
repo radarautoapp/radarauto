@@ -24,6 +24,8 @@ export const CAMPOS_ESCONDIDOS_NO_LOG = [
   "req.headers.cookie",
   'req.headers["x-cron-secret"]',
   "req.params.token",
+  // a busca do admin e do Radar vai na URL: pode ser nome, e-mail ou CNPJ
+  "req.query.q",
   "req.body.password",
   "req.body.passwordConfirm",
   "req.body.cpf",
@@ -44,7 +46,15 @@ const CAMINHOS_COM_SEGREDO: RegExp[] = [
   /(\/employees\/invite\/)[^/?#]+/g,
   // convite de lojista (o link do e-mail)
   /(\/convites-loja\/)[^/?#]+/g,
+  // o texto da busca (nome, e-mail, CNPJ)
+  /([?&]q=)[^&#]+/g,
 ];
+
+/** "ana.silva@loja.com" → "an…@loja.com": dá pra achar o envio no registro sem guardar o e-mail da pessoa. */
+export function emailSemDono(email: string): string {
+  const [conta = "", dominio = ""] = email.split("@");
+  return `${conta.slice(0, 2)}…@${dominio}`;
+}
 
 export function limparUrlDoLog(url: string | undefined): string | undefined {
   if (!url) return url;

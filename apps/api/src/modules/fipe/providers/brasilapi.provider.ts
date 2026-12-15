@@ -62,8 +62,15 @@ export class BrasilApiFipeProvider implements IFipeProvider {
   }
 
   async getPrice(_brandCode: string, _modelCode: string, yearCode: string): Promise<FipePrice> {
-    // Na BrasilAPI o preço final vem pelo código FIPE.
-    // O yearCode aqui carrega o codigoFipe quando disponível.
+    // Na BrasilAPI o preço sai pelo código FIPE ("005340-6"). O cadastro manda o ano-combustível ("2020-5"), que
+    // ela não entende: nem chama, pra pessoa não esperar por uma consulta que nunca dá certo, e quem responde é a
+    // Parallelum (15/12/2026).
+    if (!/^\d{6}-\d$/.test(yearCode)) {
+      throw new HttpException(
+        { code: "FIPE_PROVIDER_ERROR", message: "BrasilAPI: preço só pelo código FIPE." },
+        502,
+      );
+    }
     const data = await this.fetch<BrasilApiPrice[]>(`${BASE}/preco/v1/${yearCode}`);
     const first = data[0];
     if (!first) {

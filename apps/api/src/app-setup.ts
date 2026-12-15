@@ -51,8 +51,12 @@ export function configurarApp(app: NestExpressApplication): void {
   // Formato de erro padronizado — Regra 28
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  // CORS — origens permitidas vêm de env
-  const corsOrigins = config.get<string>("CORS_ORIGINS", "http://localhost:3000").split(",");
+  // CORS — origens permitidas vêm de env (obrigatória). Espaço ou barra no fim não barram o login (15/12/2026)
+  const corsOrigins = config
+    .getOrThrow<string>("CORS_ORIGINS")
+    .split(",")
+    .map((origem) => origem.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
   app.enableCors({
     origin: corsOrigins,
     credentials: true,

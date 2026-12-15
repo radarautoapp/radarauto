@@ -27,8 +27,10 @@ async function main(): Promise<void> {
   if (process.env.NODE_ENV === "production") {
     throw new Error("Seed bloqueado em producao.");
   }
+  // trava dupla de verdade: sem a confirmacao explicita, nao roda (so avisava e seguia, e o NODE_ENV do Mac nao e
+  // "production" nem quando o DATABASE_URL aponta pro banco de producao)
   if (process.env.ALLOW_SEED !== "1" && process.env.NODE_ENV !== "test") {
-    console.warn("Atencao: rodando seed fora de NODE_ENV=test. Use ALLOW_SEED=1 pra confirmar.");
+    throw new Error("Seed bloqueado: confira o DATABASE_URL e rode com ALLOW_SEED=1.");
   }
 
   console.log("Seed: criando contas de teste...");

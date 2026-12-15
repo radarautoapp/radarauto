@@ -14,32 +14,43 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { tokenStorage } from "./api";
+import { semBase } from "./base";
 import { comVolta } from "./destino-seguro";
+import { saiuDeProposito } from "./saida";
 import { useSession } from "./use-session";
 
 /** /login com a volta pro lugar atual do painel (só caminho interno: comVolta confere). */
-function loginComVolta(): string {
-  return comVolta("/login", window.location.pathname + window.location.search);
+export function loginComVolta(): string {
+  return comVolta("/login", semBase(window.location.pathname) + window.location.search);
 }
 
-export function useAuthGuard(): { ready: boolean; isAuthenticated: boolean } {
+export function useAuthGuard(): {
+  ready: boolean;
+  isAuthenticated: boolean;
+  /** Não deu pra conferir a sessão (sem internet ou API fora). */
+  falhou: boolean;
+  tentarDeNovo: () => void;
+} {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading } = useSession();
+  const { user, isAuthenticated, isLoading, falhou, tentarDeNovo } = useSession();
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    // saiu de propósito: quem leva pro login é o Sair, sem a volta pra esta tela
+    if (typeof window === "undefined" || saiuDeProposito()) return;
     const hasToken = !!tokenStorage.get();
     if (!hasToken) {
       router.replace(loginComVolta());
       return;
     }
-    if (!isLoading && !isAuthenticated) {
+    if (!isLoading && !isAuthenticated && !falhou) {
       router.replace(loginComVolta());
     }
-  }, [router, isAuthenticated, isLoading]);
+  }, [router, isAuthenticated, isLoading, falhou]);
 
   return {
     ready: !isLoading && isAuthenticated,
     isAuthenticated: !!user,
+    falhou,
+    tentarDeNovo,
   };
 }

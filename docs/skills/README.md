@@ -6,15 +6,15 @@ Cada skill é um documento procedural que o agente lê **antes de executar taref
 
 ## Skills
 
-| # | Skill | Quando usar |
-|---|---|---|
-| 1 | **creating-component** | Criar qualquer componente React novo (UI) |
-| 2 | **creating-endpoint** | Criar qualquer endpoint HTTP (API) |
-| 3 | **safe-change** | Modificar qualquer código existente |
-| 4 | **creating-feature** | Construir feature completa do zero (UI + API + DB) |
-| 5 | **writing-business-logic** | Implementar qualquer regra de negócio crítica |
-| 6 | **creating-analytics-event** | Adicionar/modificar evento de telemetria |
-| 7 | **handling-pii-data** | Manipular qualquer dado pessoal (LGPD) |
+| #   | Skill                        | Quando usar                                        |
+| --- | ---------------------------- | -------------------------------------------------- |
+| 1   | **creating-component**       | Criar qualquer componente React novo (UI)          |
+| 2   | **creating-endpoint**        | Criar qualquer endpoint HTTP (API)                 |
+| 3   | **safe-change**              | Modificar qualquer código existente                |
+| 4   | **creating-feature**         | Construir feature completa do zero (UI + API + DB) |
+| 5   | **writing-business-logic**   | Implementar qualquer regra de negócio crítica      |
+| 6   | **creating-analytics-event** | Adicionar/modificar evento de telemetria           |
+| 7   | **handling-pii-data**        | Manipular qualquer dado pessoal (LGPD)             |
 
 ## Como o agente decide qual skill usar
 

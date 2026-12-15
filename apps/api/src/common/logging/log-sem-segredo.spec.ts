@@ -4,6 +4,7 @@ import { pinoHttp } from "pino-http";
 import {
   CAMPOS_ESCONDIDOS_NO_LOG,
   CENSURA_DO_LOG,
+  emailSemDono,
   limparUrlDoLog,
   pedidoSemSegredo,
 } from "./log-sem-segredo";
@@ -21,6 +22,13 @@ describe("log-sem-segredo", () => {
     );
     expect(limparUrlDoLog("/api/v1/vehicles?page=2")).toBe("/api/v1/vehicles?page=2");
     expect(limparUrlDoLog(undefined)).toBeUndefined();
+  });
+
+  it("a busca do admin (nome, e-mail, CNPJ) e o e-mail de quem recebe não ficam no registro", () => {
+    expect(limparUrlDoLog("/api/v1/stores/admin/all?q=ana%40loja.com&page=2")).toBe(
+      "/api/v1/stores/admin/all?q=[REDACTED]&page=2",
+    );
+    expect(emailSemDono("ana.silva@loja.com")).toBe("an…@loja.com");
   });
 
   it("o log do pedido não leva a chave das tarefas, o token do convite nem o login", () => {

@@ -6,9 +6,7 @@
  */
 import type { LeadsResponse } from "@radar/types";
 
-import { apiFetch, tokenStorage } from "@/lib/api";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+import { API_URL, apiFetch, tokenStorage } from "@/lib/api";
 
 export const leadsApi = {
   /** Lista os leads da loja, agrupados por veículo (tela do lojista). */
@@ -43,15 +41,13 @@ export const leadsApi = {
   time(vehicleId: string, seconds: number): void {
     try {
       const token = tokenStorage.get();
-      void fetch(`${API_URL}/api/v1/leads/${vehicleId}/time`, {
+      if (!token) return;
+      fetch(`${API_URL}/api/v1/leads/${vehicleId}/time`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ seconds }),
         keepalive: true,
-      });
+      }).catch(() => undefined);
     } catch {
       /* best-effort */
     }

@@ -72,8 +72,11 @@ export class FipeService {
   }
 
   async getPrice(brandCode: string, modelCode: string, yearCode: string): Promise<FipePrice> {
-    // Preço não cacheia (pode variar por mês de referência)
-    return this.withFallback(this.providers, (p) => p.getPrice(brandCode, modelCode, yearCode));
+    // Guardado em memória por CACHE_TTL_MS: o valor só muda na virada do mês, e quem preenche o cadastro vai e volta
+    // no mesmo carro. Poupa a fonte, que tem limite de consultas.
+    return this.cached(`price:${brandCode}:${modelCode}:${yearCode}`, () =>
+      this.withFallback(this.providers, (p) => p.getPrice(brandCode, modelCode, yearCode)),
+    );
   }
 
   /** Anos-modelo disponíveis pra marca (32000 = 0 km). */

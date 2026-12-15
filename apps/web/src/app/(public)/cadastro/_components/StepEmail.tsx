@@ -25,7 +25,7 @@ export function StepEmail({
         label="E-mail"
         htmlFor="email"
         error={error}
-        hint={error ? undefined : "Vamos mandar um código pra confirmar."}
+        hint={error ? undefined : "Vamos enviar um código pra confirmar."}
       >
         <Input
           id="email"

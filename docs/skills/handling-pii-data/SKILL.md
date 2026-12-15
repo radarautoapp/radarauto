@@ -9,13 +9,13 @@ Dado pessoal **NUNCA é "só mais um campo no banco"**. LGPD + boas práticas ob
 
 ## 0. Mapeamento do que é PII no RadarAuto
 
-| Categoria | Exemplos | Sensibilidade |
-|---|---|---|
-| Identificadores diretos | nome completo, email, telefone, WhatsApp, CPF/CNPJ | **Alta** |
-| Localização | endereço, cidade exata, lat/lng | **Alta** |
-| Comportamento atribuível | histórico de leads, favoritos, buscas | **Média** |
-| Conta | username, senha hash, role | **Média** |
-| Identificadores indiretos | userId, leadId, sessionId | **Baixa** (opacos) |
+| Categoria                 | Exemplos                                           | Sensibilidade      |
+| ------------------------- | -------------------------------------------------- | ------------------ |
+| Identificadores diretos   | nome completo, email, telefone, WhatsApp, CPF/CNPJ | **Alta**           |
+| Localização               | endereço, cidade exata, lat/lng                    | **Alta**           |
+| Comportamento atribuível  | histórico de leads, favoritos, buscas              | **Média**          |
+| Conta                     | username, senha hash, role                         | **Média**          |
+| Identificadores indiretos | userId, leadId, sessionId                          | **Baixa** (opacos) |
 
 Tudo "Alta/Média" segue esta skill.
 
@@ -48,6 +48,7 @@ model User {
 ```
 
 **Regras:**
+
 - Senha: **bcrypt** ou **argon2id** (nunca SHA, nunca texto puro)
 - CPF/cartão: encrypted at rest (chave em vault, não no código)
 - Email: pode ser plaintext pra lookup, mas log com hash
@@ -66,7 +67,7 @@ await prisma.user.update({
   where: { id },
   data: {
     deletedAt: new Date(),
-    email: `deleted-${id}@anonymized.local`,  // anonimizar pra liberar uniq
+    email: `deleted-${id}@anonymized.local`, // anonimizar pra liberar uniq
     phone: null,
     name: "[Removido]",
     // mantém id pra integridade referencial
@@ -96,6 +97,7 @@ logger.log({
 ```
 
 Quando precisar correlacionar PII em debug:
+
 - Usar **hash determinístico** (SHA-256 com salt do app)
 - Ou logar apenas **iniciais + ID** (`"J*** S*** [id=abc]"`)
 
@@ -150,6 +152,7 @@ async logSensitiveAction(input: {
 ```
 
 **Ações que exigem auditoria:**
+
 - Exclusão de conta (própria ou de outrem)
 - Exportação de dados (LGPD direito de portabilidade)
 - Mudança de email/telefone
@@ -160,6 +163,7 @@ async logSensitiveAction(input: {
 ## 6. Confirmação dupla pra ações destrutivas (Regra 29)
 
 Frontend exige confirmação explícita pra:
+
 - Excluir conta
 - Excluir funcionário
 - Remover lead
@@ -174,29 +178,32 @@ Backend: aceita só com flag `confirmed: true` no payload + log de auditoria.
 Endpoints obrigatórios pra LGPD:
 
 ### `GET /me/data-export`
+
 - Retorna todos os dados do usuário em formato estruturado (JSON)
 - Inclui: perfil, listings, leads gerados, eventos atribuíveis
 - Audita a operação
 
 ### `DELETE /me/account` (exclusão própria)
+
 - Soft-delete + anonimização
 - Mantém dados agregados anônimos (analytics, métricas)
 - Confirmação dupla
 - Audita
 
 ### Admin → exclusão por solicitação
+
 - Mesmo fluxo + ticket de origem documentado
 
 ## 8. Retenção de dados
 
-| Tipo | Retenção | Após retenção |
-|---|---|---|
-| Conta ativa | Indefinido | — |
-| Conta inativa > 24 meses | Aviso → anonimização | Dados agregados ficam |
-| Leads inativos > 12 meses | Anonimizar (nome, contato) | Métricas ficam |
-| Eventos de analytics | 18 meses | Agregar e anonimizar |
-| Logs de auditoria | 5 anos (compliance) | Arquivar offline |
-| Logs técnicos com PII | 30 dias | Deletar |
+| Tipo                      | Retenção                   | Após retenção         |
+| ------------------------- | -------------------------- | --------------------- |
+| Conta ativa               | Indefinido                 | —                     |
+| Conta inativa > 24 meses  | Aviso → anonimização       | Dados agregados ficam |
+| Leads inativos > 12 meses | Anonimizar (nome, contato) | Métricas ficam        |
+| Eventos de analytics      | 18 meses                   | Agregar e anonimizar  |
+| Logs de auditoria         | 5 anos (compliance)        | Arquivar offline      |
+| Logs técnicos com PII     | 30 dias                    | Deletar               |
 
 Job programado roda mensalmente.
 

@@ -80,7 +80,12 @@ export const BLANK_VEHICLE_FORM: VehicleFormState = {
   expensesNote: "",
 };
 
-const STORAGE_KEY = "radar:vehicle-draft";
+/**
+ * O rascunho é de quem está cadastrando, na loja aberta (`dono` = pessoa + unidade; 15/12/2026). Era um só por aparelho:
+ * no computador da loja, um negociador continuava o carro do outro.
+ */
+const PREFIXO = "radar:vehicle-draft";
+const chave = (dono: string): string => `${PREFIXO}:${dono}`;
 
 /** v1: form salvo direto (ordem antiga dos steps). v2: envelope { v, form }. */
 const DRAFT_VERSION = 2;
@@ -90,40 +95,40 @@ interface DraftEnvelope {
   form: Partial<VehicleFormState>;
 }
 
-export function loadDraft(): VehicleFormState | null {
+export function loadDraft(dono: string): VehicleFormState | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    // o rascunho antigo, sem dono, não dá pra saber de quem é
+    window.localStorage.removeItem(PREFIXO);
+    const raw = window.localStorage.getItem(chave(dono));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as DraftEnvelope | Partial<VehicleFormState>;
-    const isV2 =
-      !!parsed && typeof parsed === "object" && (parsed as DraftEnvelope).v === DRAFT_VERSION;
-    if (!isV2) {
-      // Formato antigo (pré-reordenação dos steps): descarta pra não abrir
-      // o wizard num estado inconsistente.
-      window.localStorage.removeItem(STORAGE_KEY);
+    const parsed = JSON.parse(raw) as DraftEnvelope;
+    if (parsed?.v !== DRAFT_VERSION) {
+      window.localStorage.removeItem(chave(dono));
       return null;
     }
-    return { ...BLANK_VEHICLE_FORM, ...(parsed as DraftEnvelope).form };
+    const form = { ...BLANK_VEHICLE_FORM, ...parsed.form };
+    // só aberto e fechado, sem escolher nem a marca: não é rascunho
+    return form.brandCode ? form : null;
   } catch {
     return null;
   }
 }
 
-export function saveDraft(form: VehicleFormState): void {
+export function saveDraft(dono: string, form: VehicleFormState): void {
   if (typeof window === "undefined") return;
   try {
     const envelope: DraftEnvelope = { v: DRAFT_VERSION, form };
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
+    window.localStorage.setItem(chave(dono), JSON.stringify(envelope));
   } catch {
     // ignora (quota, modo privado, etc.)
   }
 }
 
-export function clearDraft(): void {
+export function clearDraft(dono: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(chave(dono));
   } catch {
     // ignora
   }

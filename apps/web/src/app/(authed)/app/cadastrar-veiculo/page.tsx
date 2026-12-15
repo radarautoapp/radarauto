@@ -148,13 +148,13 @@ export default function CadastrarVeiculoPage(): JSX.Element {
   useEffect(() => {
     if (editId) return;
     storesApi
-      .getMine()
+      .resumo()
       .then((res) => {
         setStoreCity(res.store.city);
         setStoreState(res.store.state);
       })
       .catch(() => {
-        /* sem loja (revendedor) — usuário preenche manual */
+        /* a prévia fica sem a cidade; a API põe a da loja no carro de qualquer jeito */
       });
   }, [editId]);
 
@@ -184,11 +184,13 @@ export default function CadastrarVeiculoPage(): JSX.Element {
       } else {
         await vehiclesApi.create(payload, newPhotos, progresso);
       }
+    } catch (e) {
+      // o motivo em português ("Uma das fotos não abriu", "Sem conexão"…) em vez de "Algo deu errado" pra tudo
+      throw new Error(toFriendlyError(e));
     } finally {
       setEnvioFotos(null);
     }
-
-    router.push("/app/meus-veiculos");
+    // quem abre Meus veículos depois é o próprio cadastro (useVoltarDoCelular)
   };
 
   // Edição: enquanto o carro carrega (ou se não carregar), a tela já tem o título e o voltar.
@@ -226,7 +228,7 @@ export default function CadastrarVeiculoPage(): JSX.Element {
       mode={editId ? "edit" : "create"}
       initialForm={editForm ?? undefined}
       initialPhotoUrls={editId ? editPhotos : undefined}
-      onCancel={() => router.push("/app/meus-veiculos")}
+      onSair={() => router.replace("/app/meus-veiculos")}
       onComplete={handleComplete}
       envioFotos={envioFotos}
     />

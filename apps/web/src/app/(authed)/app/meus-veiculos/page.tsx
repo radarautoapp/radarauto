@@ -16,7 +16,7 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { VehicleListItem } from "@radar/types";
@@ -27,6 +27,7 @@ import { JanelaConfirmar } from "@/features/flashcar/painel/JanelaConfirmar";
 import { ErroDaLista, Vazio } from "@/features/flashcar/painel/Vazio";
 import { toFriendlyError } from "@/lib/error-messages";
 import { authApi } from "@/lib/auth-api";
+import { combina } from "@/lib/busca";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { vehiclesApi } from "../cadastrar-veiculo/_wizard/vehicles-api";
@@ -79,14 +80,33 @@ export default function MeusVeiculosPage(): JSX.Element {
   // carro do funcionário que o dono vai publicar (a janela pede o preço de venda — 10/12/2026)
   const [publicar, setPublicar] = useState<VehicleListItem | null>(null);
 
+  // Erro de uma ação (publicar, pausar, vender, excluir): um aviso por cima, a lista fica. Antes a lista inteira
+  // virava a mensagem de erro e o preço digitado na janela de publicar se perdia (15/12/2026).
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [erroPublicar, setErroPublicar] = useState<string | null>(null);
+  const avisoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const avisar = useCallback((texto: string): void => {
+    setAviso(texto);
+    if (avisoTimer.current) clearTimeout(avisoTimer.current);
+    avisoTimer.current = setTimeout(() => setAviso(null), 5000);
+  }, []);
+  useEffect(
+    () => () => {
+      if (avisoTimer.current) clearTimeout(avisoTimer.current);
+    },
+    [],
+  );
+
   const load = useCallback(async (opts?: { silent?: boolean }): Promise<void> => {
     if (!opts?.silent) setLoading(true);
-    setError(null);
+    if (!opts?.silent) setError(null);
     try {
       const res = await vehiclesApi.list();
       setVehicles(res.vehicles);
+      setError(null);
     } catch (err) {
-      setError(toFriendlyError(err));
+      // atualizar por trás falhou: a lista que está na tela continua
+      if (!opts?.silent) setError(toFriendlyError(err));
     } finally {
       if (!opts?.silent) setLoading(false);
     }
@@ -98,13 +118,13 @@ export default function MeusVeiculosPage(): JSX.Element {
 
   const onPublicar = async (v: VehicleListItem, precoDeVenda: number): Promise<void> => {
     setApprovingId(v.id);
+    setErroPublicar(null);
     try {
       await vehiclesApi.approve(v.id, precoDeVenda);
       setPublicar(null);
       await load({ silent: true });
     } catch (err) {
-      setPublicar(null);
-      setError(toFriendlyError(err));
+      setErroPublicar(toFriendlyError(err)); // a janela fica aberta, com o preço digitado
     } finally {
       setApprovingId(null);
     }
@@ -116,13 +136,12 @@ export default function MeusVeiculosPage(): JSX.Element {
 
   const onTogglePause = async (v: VehicleListItem): Promise<void> => {
     setBusyId(v.id);
-    setError(null);
     try {
       const action = v.status === "ACTIVE" ? "pause" : "activate";
       await vehiclesApi.setStatus(v.id, action);
       await load({ silent: true });
     } catch (err) {
-      setError(toFriendlyError(err));
+      avisar(toFriendlyError(err));
     } finally {
       setBusyId(null);
     }
@@ -130,13 +149,12 @@ export default function MeusVeiculosPage(): JSX.Element {
 
   const onToggleSold = async (v: VehicleListItem): Promise<void> => {
     setBusyId(v.id);
-    setError(null);
     try {
       const action = v.status === "SOLD" ? "unsell" : "sell";
       await vehiclesApi.setStatus(v.id, action);
       await load({ silent: true });
     } catch (err) {
-      setError(toFriendlyError(err));
+      avisar(toFriendlyError(err));
     } finally {
       setBusyId(null);
     }
@@ -147,24 +165,23 @@ export default function MeusVeiculosPage(): JSX.Element {
     const id = deleteTarget.id;
     setBusyId(id);
     setDeleteTarget(null);
-    setError(null);
     try {
       await vehiclesApi.remove(id);
       await load({ silent: true });
     } catch (err) {
-      setError(toFriendlyError(err));
+      avisar(toFriendlyError(err));
     } finally {
       setBusyId(null);
     }
   };
 
-  // Busca: só filtra o que já veio (marca, modelo e versão); não chama a API.
-  const termo = busca.trim().toLowerCase();
+  // Busca: só filtra o que já veio (marca, modelo e versão; palavra por palavra, sem acento); não chama a API.
+  const termo = busca.trim();
   const filtered =
     vehicles?.filter(
       (v) =>
         (filter === "all" || v.status === filter) &&
-        (!termo || `${v.brand} ${v.model} ${v.version}`.toLowerCase().includes(termo)),
+        combina(termo, `${v.brand} ${v.model} ${v.version} ${v.year}`),
     ) ?? [];
 
   // Contagem por filtro: "all" = total; demais = veículos naquele status.
@@ -173,8 +190,6 @@ export default function MeusVeiculosPage(): JSX.Element {
     if (key === "all") return vehicles.length;
     return vehicles.filter((v) => v.status === key).length;
   };
-
-  // Os atalhos da vitrine filtram a grade e levam até ela.
 
   return (
     <div className="mv">
@@ -253,7 +268,7 @@ export default function MeusVeiculosPage(): JSX.Element {
 
           {filtered.length === 0 ? (
             <p className="mv-vazio">
-              {termo ? `Nenhum anúncio com “${busca.trim()}”.` : "Nenhum veículo nesse filtro."}
+              {termo ? `Nenhum anúncio com “${termo}”.` : "Nenhum veículo nesse filtro."}
             </p>
           ) : (
             <div className="mv-grade">
@@ -264,7 +279,10 @@ export default function MeusVeiculosPage(): JSX.Element {
                   canApprove={canApprove}
                   approving={approvingId === v.id}
                   busy={busyId === v.id}
-                  onApprove={() => setPublicar(v)}
+                  onApprove={() => {
+                    setErroPublicar(null);
+                    setPublicar(v);
+                  }}
                   onEdit={() => onEdit(v.id)}
                   onTogglePause={() => void onTogglePause(v)}
                   onToggleSold={() => void onToggleSold(v)}
@@ -281,6 +299,7 @@ export default function MeusVeiculosPage(): JSX.Element {
       <JanelaPublicar
         carro={publicar}
         publicando={!!publicar && approvingId === publicar.id}
+        erro={erroPublicar}
         onPublicar={(preco) => {
           if (publicar) void onPublicar(publicar, preco);
         }}
@@ -299,6 +318,12 @@ export default function MeusVeiculosPage(): JSX.Element {
         onConfirmar={() => void onConfirmDelete()}
         onCancelar={() => setDeleteTarget(null)}
       />
+
+      {aviso && (
+        <div className="rd-toast" role="alert">
+          {aviso}
+        </div>
+      )}
     </div>
   );
 }

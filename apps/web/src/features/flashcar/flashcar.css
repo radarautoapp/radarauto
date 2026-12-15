@@ -4229,8 +4229,9 @@
 }
 .fc-auth .fc-carro-preco {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  gap: 0 12px;
   margin-top: 4px;
 }
 .fc-auth .fc-carro-preco strong {

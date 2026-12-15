@@ -15,13 +15,14 @@
 
 export const dynamic = "force-dynamic";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import type { PublicStore } from "@radar/types";
 
 import { toFriendlyError } from "@/lib/error-messages";
-import { storesApi } from "@/lib/stores-api";
+import { CHAVE_DA_LOJA, storesApi } from "@/lib/stores-api";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { EditStoreDescriptionModal } from "./_components/EditStoreDescriptionModal";
@@ -70,6 +71,7 @@ export default function LojaPage(): JSX.Element {
 
   const temLoja = !!user && user.role === "lojista" && !!user.storeId;
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   // a Loja é só do dono; quem não é vai pros dados dele (Minha conta)
   useEffect(() => {
@@ -96,7 +98,11 @@ export default function LojaPage(): JSX.Element {
   if (!user || !temLoja) return <div />;
 
   const fechar = (): void => setEditando(null);
-  const atualizou = (): void => void carregarLoja({ silent: true });
+  const atualizou = (): void => {
+    void carregarLoja({ silent: true });
+    // o nome e a logo do menu são os da loja
+    void queryClient.invalidateQueries({ queryKey: CHAVE_DA_LOJA });
+  };
 
   return (
     <div className={`lj${temLoja ? " com-previa" : ""}`}>

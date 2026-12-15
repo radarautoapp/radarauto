@@ -2,7 +2,9 @@
  * usePageTime
  *
  * Mede o tempo que o usuário passa com a página VISÍVEL (pausa ao trocar de
- * aba/minimizar) e envia o total uma vez, ao sair (desmontar ou fechar a aba).
+ * aba/minimizar) e envia a cada saída (trocar de aba, bloquear o celular, sair da página) só o que ainda não foi;
+ * a API soma. Antes só a primeira saída contava: quem bloqueava o celular e voltava pra ler o anúncio por 4 minutos
+ * ficava com os 10 segundos do começo, e a loja via um interessado "Frio" (15/12/2026).
  *
  * Usado pelo engine de leads para o sinal de engajamento (tempo na tela).
  *
@@ -18,14 +20,12 @@ export function usePageTime(
   // Refs evitam re-render e mantêm valor entre os listeners.
   const accumulatedMs = useRef(0);
   const segmentStart = useRef<number | null>(null);
-  const flushed = useRef(false);
 
   useEffect(() => {
     if (!vehicleId) return;
 
     accumulatedMs.current = 0;
     segmentStart.current = document.visibilityState === "visible" ? Date.now() : null;
-    flushed.current = false;
 
     // Fecha o segmento atual (visível) somando ao acumulador.
     const closeSegment = (): void => {
@@ -39,21 +39,17 @@ export function usePageTime(
       if (document.visibilityState === "visible") {
         segmentStart.current = Date.now();
       } else {
-        closeSegment();
-        // Aba escondida: bom momento para um flush de segurança.
         flush();
       }
     };
 
-    // Envia o total acumulado (uma vez). seconds arredondado.
+    // Envia o que juntou desde o último envio (segundos inteiros; menos de 2 s espera a próxima saída).
     const flush = (): void => {
       closeSegment();
       const seconds = Math.round(accumulatedMs.current / 1000);
-      // só envia se houve tempo relevante e ainda não enviou este montante
-      if (seconds >= 2 && !flushed.current) {
-        flushed.current = true;
-        onFlush(vehicleId, seconds);
-      }
+      if (seconds < 2) return;
+      accumulatedMs.current = 0;
+      onFlush(vehicleId, seconds);
     };
 
     document.addEventListener("visibilitychange", onVisibility);

@@ -1,15 +1,16 @@
 /**
  * Página Política de Privacidade
- * Propósito: política de privacidade (LGPD) do RadarAuto.
+ * Propósito: política de privacidade (LGPD) da Flashcar.
  * Contexto: rota /privacidade, route group (content).
  * ATENÇÃO: RASCUNHO — precisa de revisão jurídica / do encarregado (DPO)
  *   antes de publicar. Deve refletir a prática REAL de tratamento de dados.
  */
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidade — RadarAuto",
-  description: "Como o RadarAuto coleta, usa e protege seus dados pessoais (LGPD).",
+  title: "Política de Privacidade — Flashcar",
+  description: "Como a Flashcar coleta, usa e protege seus dados pessoais (LGPD).",
 };
 
 export default function PrivacidadePage() {
@@ -134,7 +135,7 @@ export default function PrivacidadePage() {
       <h2>11. Contato</h2>
       <p>
         Dúvidas sobre privacidade? Fale com a gente em{" "}
-        <a href="/contato">nossa página de contato</a>.
+        <Link href="/contato">nossa página de contato</Link>.
       </p>
     </>
   );

@@ -120,6 +120,44 @@ describe("VerificationService", () => {
       });
     });
 
+    it("cinco pedidos de um estranho não travam a pessoa: o limite é por IP, com teto de 15 no total", async () => {
+      prisma.verification.findFirst.mockResolvedValue(null);
+      prisma.verification.create.mockResolvedValue({ id: "v-9" });
+      // nenhum deste IP, 5 de outro
+      prisma.verification.count.mockResolvedValueOnce(0).mockResolvedValueOnce(5);
+      await expect(service.send("phone", VALID_PHONE, "200.1.1.1")).resolves.toBeDefined();
+      expect(prisma.verification.count.mock.calls[0][0].where).toMatchObject({
+        ipAddress: "200.1.1.1",
+      });
+
+      prisma.verification.count.mockResolvedValueOnce(0).mockResolvedValueOnce(15);
+      await expect(service.send("phone", VALID_PHONE, "200.1.1.1")).rejects.toMatchObject({
+        response: { code: "VERIFICATION_DAILY_CAP" },
+      });
+    });
+
+    it("confere a espera depois da trava: pedidos simultâneos não passam juntos", async () => {
+      prisma.verification.findFirst.mockResolvedValue(null);
+      prisma.verification.count.mockResolvedValue(0);
+      prisma.verification.create.mockResolvedValue({ id: "v-9" });
+
+      await service.send("phone", VALID_PHONE);
+
+      expect(prisma.$executeRaw.mock.invocationCallOrder[0]!).toBeLessThan(
+        prisma.verification.findFirst.mock.invocationCallOrder[0]!,
+      );
+    });
+
+    it("se o envio falhar, o código não conta na espera nem no limite do dia", async () => {
+      prisma.verification.findFirst.mockResolvedValue(null);
+      prisma.verification.count.mockResolvedValue(0);
+      prisma.verification.create.mockResolvedValue({ id: "v-9" });
+      smsProvider.send.mockRejectedValueOnce(new Error("provedor fora"));
+
+      await expect(service.send("phone", VALID_PHONE)).rejects.toThrow("provedor fora");
+      expect(prisma.verification.delete).toHaveBeenCalledWith({ where: { id: "v-9" } });
+    });
+
     it("não consulta User pra phone (só pra email)", async () => {
       prisma.verification.findFirst.mockResolvedValue(null);
       prisma.verification.count.mockResolvedValue(0);
@@ -210,8 +248,8 @@ describe("VerificationService", () => {
         }),
         expect.any(Object),
       );
-      expect(prisma.verification.update).toHaveBeenCalledWith({
-        where: { id: "v-1" },
+      expect(prisma.verification.updateMany).toHaveBeenLastCalledWith({
+        where: { id: "v-1", verifiedAt: null },
         data: { verifiedAt: expect.any(Date) },
       });
     });
@@ -255,14 +293,42 @@ describe("VerificationService", () => {
       await expect(service.confirm("phone", VALID_PHONE, "999999")).rejects.toMatchObject({
         response: { code: "INVALID_CODE" },
       });
-      expect(prisma.verification.update).toHaveBeenCalledWith({
-        where: { id: "v-1" },
-        data: { attempts: 3 },
+      expect(prisma.verification.updateMany).toHaveBeenCalledWith({
+        where: { id: "v-1", verifiedAt: null, attempts: { lt: 5 } },
+        data: { attempts: { increment: 1 } },
       });
+    });
+
+    it("rajada de palpites ao mesmo tempo: só 5 chegam a ser conferidos (15/12/2026)", async () => {
+      // o banco de verdade: a soma é atômica e para no limite
+      const linha = activeVerification() as { attempts: number };
+      prisma.verification.findFirst.mockImplementation(async () => ({ ...linha }));
+      prisma.verification.updateMany.mockImplementation(async () => {
+        if (linha.attempts >= 5) return { count: 0 };
+        linha.attempts += 1;
+        return { count: 1 };
+      });
+      (argon2.verify as jest.Mock).mockClear();
+      (argon2.verify as jest.Mock).mockResolvedValue(false);
+
+      const respostas = await Promise.allSettled(
+        Array.from({ length: 50 }, (_, i) =>
+          service.confirm("phone", VALID_PHONE, String(100_000 + i)),
+        ),
+      );
+
+      expect(argon2.verify).toHaveBeenCalledTimes(5);
+      const codigos = respostas.map(
+        (r) => (r as PromiseRejectedResult).reason.response.code as string,
+      );
+      expect(codigos.filter((c) => c === "INVALID_CODE")).toHaveLength(5);
+      expect(codigos.filter((c) => c === "VERIFICATION_TOO_MANY_ATTEMPTS")).toHaveLength(45);
+      (argon2.verify as jest.Mock).mockResolvedValue(true);
     });
 
     it("bloqueia após 5 tentativas", async () => {
       prisma.verification.findFirst.mockResolvedValue(activeVerification({ attempts: 5 }));
+      prisma.verification.updateMany.mockResolvedValueOnce({ count: 0 });
 
       await expect(service.confirm("phone", VALID_PHONE, "999999")).rejects.toMatchObject({
         response: { code: "VERIFICATION_TOO_MANY_ATTEMPTS" },

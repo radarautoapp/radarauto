@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import type { UnidadeDaConta } from "@radar/types";
 
 import { authApi } from "@/lib/auth-api";
+import { comBase } from "@/lib/base";
 import { useAuthStore } from "@/stores/auth.store";
 
 import { IconeDuo } from "./IconeDuo";
@@ -62,7 +63,7 @@ export function UnidadesNoMenu({ aberto }: { aberto: boolean }): JSX.Element | n
       const r = await authApi.trocarUnidade(u.storeId);
       if (sessionId) setSession(r.user, sessionId);
       // recarrega o painel inteiro já na unidade nova (listas, números, menu e a bolinha da conta)
-      window.location.assign("/app");
+      window.location.assign(comBase("/app"));
     } catch {
       setErro("Não deu pra trocar de unidade. Tente de novo.");
       setTrocando(null);

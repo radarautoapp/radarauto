@@ -19,7 +19,6 @@ import {
   GoneException,
   Inject,
   Injectable,
-  InternalServerErrorException,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
@@ -28,6 +27,7 @@ import { ConfigService } from "@nestjs/config";
 import { Prisma, StoreInvite } from "@prisma/client";
 import { createHash, randomBytes } from "crypto";
 
+import { enderecoDoSite } from "../../common/endereco-do-site";
 import { PrismaService } from "../../prisma/prisma.service";
 import { EMAIL_SERVICE, IEmailService } from "../email/email.interface";
 import { emailConviteLoja } from "./email-convite-loja";
@@ -83,7 +83,7 @@ export class StoreInvitesService {
 
   async convidar(emailBruto: string, adminId: string): Promise<ConviteLojaResumo> {
     const email = emailBruto.trim().toLowerCase();
-    const site = this.siteObrigatorio();
+    const site = enderecoDoSite(this.config, this.logger);
 
     const jaTemConta = await this.prisma.user.findUnique({ where: { email } });
     // dono ou gestor que já tem conta pode ganhar outra unidade (11/12/2026); os outros não
@@ -118,7 +118,7 @@ export class StoreInvitesService {
       contaExistente: !!jaTemConta,
     });
     try {
-      await this.email.send({ to: email, ...conteudo, from: this.remetente() });
+      await this.email.send({ to: email, ...conteudo });
     } catch (err) {
       await this.prisma.storeInvite.update({
         where: { id: convite.id },
@@ -127,7 +127,7 @@ export class StoreInvitesService {
       this.logger.error(`Convite de lojista não saiu (convite ${convite.id}): ${String(err)}`);
       throw new ServiceUnavailableException({
         code: "EMAIL_SEND_FAILED",
-        message: "Não deu pra mandar o e-mail agora. Tente de novo em instantes.",
+        message: "Não deu pra enviar o e-mail agora. Tente de novo em instantes.",
       });
     }
 
@@ -240,24 +240,5 @@ export class StoreInvitesService {
       expiresAt: c.expiresAt,
       vencido: c.expiresAt.getTime() <= Date.now(),
     };
-  }
-
-  private siteObrigatorio(): string {
-    const site = this.config.get<string>("WEB_BASE_URL")?.trim().replace(/\/+$/, "");
-    if (!site) {
-      this.logger.error("WEB_BASE_URL não configurado: não dá pra montar o link do convite.");
-      throw new InternalServerErrorException({
-        code: "WEB_BASE_URL_MISSING",
-        message: "O endereço do site não está configurado na API.",
-      });
-    }
-    return site;
-  }
-
-  /** Mesmo endereço do EMAIL_FROM, com o nome Flashcar (sem EMAIL_FROM, fica o padrão do provedor). */
-  private remetente(): string | undefined {
-    const from = this.config.get<string>("EMAIL_FROM");
-    const endereco = from?.match(/<([^>]+)>/)?.[1] ?? from?.trim();
-    return endereco ? `Flashcar <${endereco}>` : undefined;
   }
 }

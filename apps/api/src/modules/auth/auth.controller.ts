@@ -4,7 +4,6 @@
  * Endpoints:
  *   POST /auth/register/revendedor — público
  *   POST /auth/register/lojista — público
- *   POST /auth/register/funcionario — lojista autenticado
  *   POST /auth/login — público
  *   POST /auth/logout — autenticado (revoga session atual)
  *   POST /auth/logout-all — autenticado (revoga todas as sessions do user)
@@ -13,15 +12,12 @@
  *
  * Controller fino — toda regra está no AuthService (Regras 6, 7).
  */
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
-import { UserRole } from "@prisma/client";
 import { Request } from "express";
 
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Public } from "../../common/decorators/public.decorator";
-import { Roles } from "../../common/decorators/roles.decorator";
-import { RoleGuard } from "../../common/guards/role.guard";
 import { AuthContext, AuthService, SafeUser, UnidadeDaConta } from "./auth.service";
 import { CheckCpfDto } from "./dto/check-cpf.dto";
 import { CheckEmailDto } from "./dto/check-email.dto";
@@ -31,7 +27,6 @@ import {
   CriarSenhaNovaDto,
   PedirCodigoDaSenhaDto,
 } from "./dto/senha.dto";
-import { RegisterFuncionarioDto } from "./dto/register-funcionario.dto";
 import { RegisterLojistaDto } from "./dto/register-lojista.dto";
 import { RegisterRevendedorDto } from "./dto/register-revendedor.dto";
 import { RefreshDto } from "./dto/refresh.dto";
@@ -67,16 +62,6 @@ export class AuthController {
     @Req() req: Request,
   ): Promise<ReturnType<AuthService["registerLojista"]>> {
     return this.auth.registerLojista(dto, this.buildContext(req));
-  }
-
-  @Post("register/funcionario")
-  @Roles(UserRole.lojista)
-  @UseGuards(RoleGuard)
-  async registerFuncionario(
-    @Body() dto: RegisterFuncionarioDto,
-    @CurrentUser() actor: AuthenticatedRequestUser,
-  ): Promise<ReturnType<AuthService["registerFuncionario"]>> {
-    return this.auth.registerFuncionario(dto, actor);
   }
 
   @Public()

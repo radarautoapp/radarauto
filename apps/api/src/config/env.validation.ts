@@ -5,7 +5,16 @@
  * Usa class-validator pra garantir tipos e presença.
  */
 import { plainToInstance } from "class-transformer";
-import { IsEnum, IsNumber, IsOptional, IsString, MinLength, validateSync } from "class-validator";
+import {
+  IsEnum,
+  IsIn,
+  IsNumber,
+  IsOptional,
+  IsString,
+  MinLength,
+  ValidateIf,
+  validateSync,
+} from "class-validator";
 
 enum Environment {
   Development = "development",
@@ -13,6 +22,8 @@ enum Environment {
   Production = "production",
   Test = "test",
 }
+
+const emProducao = (env: { NODE_ENV?: string }): boolean => env.NODE_ENV === Environment.Production;
 
 class EnvironmentVariables {
   @IsEnum(Environment)
@@ -34,8 +45,23 @@ class EnvironmentVariables {
   JWT_EXPIRES_IN: string = "7d";
 
   @IsString()
-  @IsOptional()
-  CORS_ORIGINS: string = "http://localhost:3000";
+  @MinLength(1, { message: "CORS_ORIGINS: os endereços do site, separados por vírgula" })
+  CORS_ORIGINS!: string;
+
+  // Em produção, sem estas a API "funcionava" errado e calada: link pra localhost, foto no disco que some, código do
+  // cadastro que não sai (15/12/2026). No computador ficam livres: sem elas valem os provedores de teste.
+  @ValidateIf(emProducao)
+  @IsString()
+  @MinLength(1)
+  WEB_BASE_URL?: string;
+
+  @ValidateIf(emProducao)
+  @IsIn(["supabase"], { message: "STORAGE_PROVIDER deve ser supabase em produção" })
+  STORAGE_PROVIDER?: string;
+
+  @ValidateIf(emProducao)
+  @IsIn(["resend"], { message: "EMAIL_PROVIDER deve ser resend em produção" })
+  EMAIL_PROVIDER?: string;
 }
 
 export function configSchema(config: Record<string, unknown>): EnvironmentVariables {

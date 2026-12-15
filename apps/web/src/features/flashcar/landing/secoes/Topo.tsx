@@ -18,7 +18,8 @@ import { Faixa } from "./Faixa";
 
 export function Topo(): JSX.Element {
   return (
-    <div className="an" data-an="hero">
+    // já nasce "on": a entrada toca na primeira pintura, sem esperar o JavaScript (a página vem pronta do servidor)
+    <div className="an on" data-an="hero">
       <section className="fc-hero-sectio1">
         <Image
           className="lv-hide lv-foto fc-hero-lv2"

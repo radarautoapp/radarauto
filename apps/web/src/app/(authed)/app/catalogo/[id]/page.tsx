@@ -24,11 +24,17 @@ import type { CatalogItem, SimilarVehicle, VehicleDetail } from "@radar/types";
 
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { IconeDuo, type NomeIcone } from "@/features/flashcar/painel/IconeDuo";
-import { Vazio } from "@/features/flashcar/painel/Vazio";
-import { toFriendlyError } from "@/lib/error-messages";
+import { ErroDaLista, Vazio } from "@/features/flashcar/painel/Vazio";
+import { naoExisteMais, toFriendlyError } from "@/lib/error-messages";
 import { leadsApi } from "@/lib/leads-api";
-import { linkDoWhatsAppWeb, mensagemDoCarro, vaiComLink } from "@/lib/compartilhar-carro";
+import {
+  linkDoWhatsAppWeb,
+  mensagemDoCarro,
+  precoDaMensagem,
+  vaiComLink,
+} from "@/lib/compartilhar-carro";
 import { noCelular, useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
+import { linkDaConversa } from "@/lib/whatsapp";
 import { usePageTime } from "@/lib/usePageTime";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -65,14 +71,17 @@ function Tile({
   rotulo,
   valor,
   cor,
+  largo,
 }: {
   icone: NomeIcone | null;
   rotulo: string;
   valor: string;
   cor?: string;
+  /** No celular ocupa a linha toda (cidade comprida, "Revisado na concessionária até"). */
+  largo?: boolean;
 }) {
   return (
-    <span className="cv-tile">
+    <span className={`cv-tile${largo ? " largo" : ""}`}>
       {icone ? (
         <IconeDuo nome={icone} tamanho={24} />
       ) : (
@@ -105,7 +114,8 @@ export default function VehicleDetailPage() {
 
   const [v, setV] = useState<VehicleDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // "sumiu" = a API disse que o carro não está disponível; senão, o que falhou (com Tentar de novo)
+  const [error, setError] = useState<{ sumiu: boolean; mensagem: string } | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);
   // os freteiros da loja ("Entrega disponível", 10/12/2026)
   const [entregaAberta, setEntregaAberta] = useState(false);
@@ -119,7 +129,7 @@ export default function VehicleDetailPage() {
       setV(res.vehicle);
       setPhotoIndex(0);
     } catch (err) {
-      setError(toFriendlyError(err));
+      setError({ sumiu: naoExisteMais(err), mensagem: toFriendlyError(err) });
     } finally {
       setLoading(false);
     }
@@ -167,11 +177,18 @@ export default function VehicleDetailPage() {
     // a mesma mensagem do WhatsApp do card de Meus veículos: a ficha toda e, com o carro no ar, o link
     // (14/12/2026: aprovado vai com o link; o negociador nunca manda link)
     const comLink = vaiComLink(v.status, papel);
-    const msg = mensagemDoCarro(v, v.storeName, { comLink });
+    // o "Por" segue a regra do card: carro aguardando ainda não tem preço de venda (o que vem é o do cliente, que
+    // não pode ir pra quem compra), então a mensagem leva só a FIPE (15/12/2026)
+    const praMandar = { ...v, price: precoDaMensagem(v, papel) };
+    const msg = mensagemDoCarro(praMandar, v.storeName, { comLink });
     // Computador: o WhatsApp Web com a mensagem pronta (14/12/2026) — o compartilhar do sistema entregava
     // pro WhatsApp do computador, que quebrava os emojis e as linhas. No ar, a foto vem na prévia do link.
     if (!noCelular()) {
-      window.open(linkDoWhatsAppWeb(v, v.storeName, { comLink }), "_blank", "noopener,noreferrer");
+      window.open(
+        linkDoWhatsAppWeb(praMandar, v.storeName, { comLink }),
+        "_blank",
+        "noopener,noreferrer",
+      );
       return;
     }
     // Celular: menu de compartilhamento nativo, com a capa junto.
@@ -179,8 +196,10 @@ export default function VehicleDetailPage() {
       try {
         await navigator.share(foto ? { files: [foto], text: msg } : { text: msg });
         return;
-      } catch {
-        // usuario cancelou ou share falhou -> cai pro copiar
+      } catch (err) {
+        // fechou o menu sem escolher: não mexe na área de transferência da pessoa
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        // não abriu: copia a mensagem
       }
     }
     try {
@@ -205,14 +224,24 @@ export default function VehicleDetailPage() {
     );
   }
 
+  // internet ruim não é "o carro não existe mais" (15/12/2026)
+  if (error && !error.sumiu) {
+    return (
+      <div className="cv">
+        <ErroDaLista mensagem={error.mensagem} onTentar={() => void load()} />
+      </div>
+    );
+  }
   if (error || !v) {
+    const daLoja = papel === "lojista" || papel === "gestor";
     return (
       <div className="cv">
         <Vazio
           icone="car"
-          titulo="Esse carro não está mais disponível"
+          // a loja só abre os próprios carros: um link de outra loja não quer dizer que o carro saiu do ar
+          titulo={daLoja ? "Esse carro não é da sua loja" : "Esse carro não está mais disponível"}
           acao={
-            papel === "lojista" || papel === "gestor"
+            daLoja
               ? { rotulo: "Voltar aos seus veículos", icone: "voltar", href: "/app/meus-veiculos" }
               : { rotulo: "Voltar ao Radar", icone: "voltar", href: "/app/catalogo" }
           }
@@ -221,10 +250,11 @@ export default function VehicleDetailPage() {
     );
   }
 
+  // Pela mesma função das outras telas (lib/whatsapp): põe o 55 no número, que a loja cadastra só com o DDD. Aqui
+  // o link era montado à mão, sem o 55, e o botão abria a conversa com um número de outro país (15/12/2026).
   const linkWhatsApp =
     v.premium && v.seller?.whatsapp
-      ? // api.whatsapp.com direto: o wa.me redireciona pra lá e no caminho os emojis viram losango com interrogação (09/12/2026)
-        `https://api.whatsapp.com/send?phone=${v.seller.whatsapp.replace(/\D/g, "")}&text=${encodeURIComponent(mensagemDoCarro(v, v.storeName, { interesse: true }))}`
+      ? linkDaConversa(v.seller.whatsapp, mensagemDoCarro(v, v.storeName, { interesse: true }))
       : null;
   const contato = {
     v,
@@ -235,14 +265,21 @@ export default function VehicleDetailPage() {
     onUpgrade: goPlans,
   };
   const economia = v.fipe > v.price ? v.fipe - v.price : 0;
-  const fichaToda: { icone: NomeIcone | null; rotulo: string; valor: string; cor?: string }[] = [
-    { icone: "calendar", rotulo: "Ano", valor: `${v.year}/${v.yearModel}` },
+  const fichaToda: {
+    icone: NomeIcone | null;
+    rotulo: string;
+    valor: string;
+    cor?: string;
+    largo?: boolean;
+  }[] = [
+    // um ano só (15/12/2026): o cadastro pergunta só o ano-modelo, e "2023/2023" repetia e estourava no celular
+    { icone: "calendar", rotulo: "Ano", valor: String(v.year) },
     { icone: "gauge", rotulo: "Km", valor: `${num(v.km)} km` },
     { icone: "fuel", rotulo: "Combustível", valor: v.fuel || "—" },
     { icone: "cambio", rotulo: "Câmbio", valor: v.transm || "—" },
     { icone: null, rotulo: "Cor", valor: v.color || "—", cor: v.colorHex ?? undefined },
     { icone: "car", rotulo: "Categoria", valor: v.category },
-    { icone: "pin", rotulo: "Local", valor: `${v.city} (${v.state})` },
+    { icone: "pin", rotulo: "Local", valor: `${v.city} (${v.state})`, largo: true },
     { icone: "tag", rotulo: "Final da placa", valor: v.plate || "—" },
     // ficha (12/12/2026): só aparecem quando a loja marcou / preencheu
     ...(v.singleOwner ? [{ icone: "user" as const, rotulo: "Único dono", valor: "Sim" }] : []),
@@ -252,12 +289,16 @@ export default function VehicleDetailPage() {
             icone: "shield" as const,
             rotulo: "Revisado na concessionária até",
             valor: `${num(v.dealerServiceKm)} km`,
+            largo: true,
           },
         ]
       : []),
   ];
   // carro sem categoria (o cadastro não pergunta mais desde 10/12/2026): o campo some, em vez de "—"
   const ficha = fichaToda.filter((f) => f.rotulo !== "Categoria" || !!f.valor);
+  // celular (duas colunas): se sobrar um quadro sozinho, ele ocupa a linha toda em vez de deixar um buraco
+  const metades = ficha.filter((f) => !f.largo);
+  if (metades.length % 2 === 1) metades[metades.length - 1]!.largo = true;
 
   return (
     <div className="cv">
@@ -300,7 +341,7 @@ export default function VehicleDetailPage() {
               />
             </svg>
           </button>
-          {!v.souDono && (
+          {comprador && (
             <button
               type="button"
               className={`cv-redondo cv-fav${v.favoritado ? " on" : ""}`}

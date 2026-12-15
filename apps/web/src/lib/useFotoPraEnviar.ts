@@ -10,7 +10,9 @@
  *   fora disso devolve null e o botão segue o link direto do WhatsApp (só o texto). A foto é preparada
  *   antes do toque, porque o iPhone só abre o compartilhar se ele for chamado no próprio toque.
  *   Vira JPEG porque o WhatsApp trata .webp como figurinha.
- * Performance: uma busca da capa por card (ou pela página do carro), só no celular; no computador, nada.
+ * Performance: uma busca da capa por card (ou pela página do carro), só no celular; no computador, nada. Na lista, só
+ *   dos cards que estão à vista (`ativo`): abrindo Meus veículos, o celular baixava e convertia a capa de todos os
+ *   carros da loja de uma vez (15/12/2026).
  */
 "use client";
 
@@ -63,11 +65,11 @@ async function capaEmJpeg(url: string, nome: string): Promise<File | null> {
 }
 
 /** A capa pronta pra compartilhar, ou null (sem foto, computador ou aparelho que não compartilha). */
-export function useFotoPraEnviar(url: string | null, nome: string): File | null {
+export function useFotoPraEnviar(url: string | null, nome: string, ativo = true): File | null {
   const [foto, setFoto] = useState<File | null>(null);
   useEffect(() => {
     setFoto(null);
-    if (!url || !celularQueCompartilhaArquivo()) return;
+    if (!ativo || !url || !celularQueCompartilhaArquivo()) return;
     let vivo = true;
     capaEmJpeg(url, nome)
       .then((arquivo) => {
@@ -78,6 +80,28 @@ export function useFotoPraEnviar(url: string | null, nome: string): File | null 
     return () => {
       vivo = false;
     };
-  }, [url, nome]);
+  }, [url, nome, ativo]);
   return foto;
+}
+
+/** O elemento já apareceu na tela (ou está quase)? Depois que apareceu, continua true. */
+export function useJaApareceu<T extends Element>(): [(el: T | null) => void, boolean] {
+  const [el, setEl] = useState<T | null>(null);
+  const [apareceu, setApareceu] = useState(false);
+  useEffect(() => {
+    if (!el || apareceu) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setApareceu(true);
+      return;
+    }
+    const olho = new IntersectionObserver(
+      (vistos) => {
+        if (vistos.some((v) => v.isIntersecting)) setApareceu(true);
+      },
+      { rootMargin: "300px 0px" },
+    );
+    olho.observe(el);
+    return () => olho.disconnect();
+  }, [el, apareceu]);
+  return [setEl, apareceu];
 }

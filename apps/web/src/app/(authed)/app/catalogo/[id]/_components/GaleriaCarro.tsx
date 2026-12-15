@@ -105,7 +105,13 @@ export function GaleriaCarro({ v, i, setI, onUpgrade, children }: GaleriaCarroPr
                     </span>
                   ) : src ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={src} alt={`${v.brand} ${v.model}, foto ${idx + 1}`} />
+                    // a da vez e as do lado carregam já; as outras (até 30), quando a pessoa chega perto
+                    <img
+                      src={src}
+                      alt={`${v.brand} ${v.model}, foto ${idx + 1}`}
+                      loading={Math.abs(idx - i) <= 1 ? "eager" : "lazy"}
+                      decoding="async"
+                    />
                   ) : (
                     <IconeDuo nome="car" tamanho={56} tom="cinza" />
                   )}

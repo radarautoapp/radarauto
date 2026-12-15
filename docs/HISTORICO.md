@@ -467,3 +467,31 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   salvar. No motor do Safari: JPEG, HEIC, HEIC deitada e um arquivo que não é foto (mostra o aviso).
 - Achado no caminho: em Chrome antigo, se a pessoa negou o acesso às fotos, a galeria abre vazia. Resolve liberando nas
   permissões do Chrome ou atualizando o Chrome.
+
+## 15/12/2026 — o sistema dentro de flashcar.store/vendas (preparado)
+
+- "Precisamos trocar o domínio, vamos usar https://flashcar.store/vendas". Sugeri vendas.flashcar.store (mais simples);
+  ele quis a pasta na barra, e que o flashcar.store atual não mude em nada.
+- Preparado: o site inteiro em `/vendas`, o endereço antigo levando pra dentro, a logo do e-mail do código pelo
+  `WEB_BASE_URL` e a pasta que encaminha na Hostinger. Testado com um simulador da hospedagem (landing, login, troca de
+  telas, link do carro); o PHP ainda não rodou na Hostinger. Falta o acesso a ela.
+
+## 15/12/2026 — revisão geral antes da troca de endereço
+
+- "Antes disso, faça uma auditoria, vamos vasculhar pontas soltas, bugs, possíveis falhas, questões de segurança". Quatro
+  revisões em separado (entrada e contas; carros e dados; telas; endereço e sessão), cada achado conferido na prática
+  antes de mexer. O relatório ficou fora do repositório.
+- No meio, print da página do carro no celular: "ali no ano altera pra mim… fazer aparecer 23/23", e depois "eles não
+  querem o ano como 23/23, tem que aparecer apenas 1, 2023 ali mesmo". Ficou um ano só, em todas as telas e na mensagem.
+  "Tem várias coisas quebrando": todas as telas medidas em 306 px e as principais em 360 e 390 (a do carro também em
+  320 e 382), nada mais vaza.
+- O que muda pra quem usa: o WhatsApp da loja abre a conversa mesmo com o número guardado sem o 55; a busca acha "hyundai
+  creta" e "citroen"; cair a internet não desloga; quem tem duas lojas não publica na loja errada com duas abas; o
+  cadastro do carro guarda o rascunho por loja, volta um passo no "voltar" do celular e avisa antes de perder as fotos;
+  Publicar duas vezes seguidas cria um carro só; carro que saiu do ar avisa no link.
+- Os e-mails de código e de convite da equipe ainda saíam com o nome antigo: agora os três têm a cara da Flashcar. O nome
+  antigo saiu também de Sobre, Contato, Termos e Privacidade.
+- A página inicial passou a vir pronta do servidor (antes o Google não lia nada dela).
+- A checagem automática do GitHub, que falhava em todo envio, voltou a funcionar.
+- O roteiro da troca de endereço mudou de ordem (a liberação na API vem antes de publicar) e o administrador ficou fora do
+  flashcar.store.

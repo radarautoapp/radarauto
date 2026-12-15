@@ -60,8 +60,20 @@ function servico(loja: { city: string; state: string } = { city: "Blumenau", sta
       update: jest.fn(async ({ data }) => ({ ...existente, ...data })),
     },
     listing: { update: jest.fn() },
-    $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+    $transaction: jest.fn(),
   };
+  // dentro da transação: criar usa o `tx`; editar usa o mesmo carro de fora
+  prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
+    fn({
+      $executeRaw: jest.fn(),
+      vehicle: {
+        ...tx.vehicle,
+        findUnique: jest.fn().mockResolvedValue(existente),
+        update: prisma.vehicle.update,
+      },
+      listing: tx.listing,
+    }),
+  );
   const storage = { upload: jest.fn().mockResolvedValue({ url: "https://foto/nova.webp" }) };
   const service = new VehiclesService(prisma as never, storage as never);
   // sem sharp no teste: a foto "processada" é o próprio buffer
@@ -128,9 +140,11 @@ describe("VehiclesService — edição (10/12/2026)", () => {
     await service.update(lojista, "v-1", { ...edicao, city: "Curitiba", state: "PR" } as never, []);
     expect(prisma.vehicle.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ city: "Blumenau", state: "SC", category: "Sedan" }),
+        data: expect.objectContaining({ city: "Blumenau", state: "SC" }),
       }),
     );
+    // a ficha não muda na edição (15/12/2026): a categoria nem vai na gravação
+    expect(dadosDa(prisma.vehicle.update, 0)).not.toHaveProperty("category");
   });
 
   it("sem o campo, os gastos ficam; vazio apaga; texto novo troca", async () => {

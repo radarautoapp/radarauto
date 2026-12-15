@@ -52,8 +52,8 @@ export function EditStoreEmailModal({
       await storesApi.updateMine({ email: trimmed });
       onUpdated();
       setSuccess({
-        title: "Email comercial atualizado!",
-        description: trimmed ? trimmed : "Email removido.",
+        title: "E-mail comercial atualizado!",
+        description: trimmed ? trimmed : "E-mail removido.",
       });
       setTimeout(() => {
         setSuccess(null);
@@ -68,7 +68,7 @@ export function EditStoreEmailModal({
   return (
     <EditFieldModal
       open={open}
-      title="Editar email comercial"
+      title="Editar e-mail comercial"
       onClose={onClose}
       successState={success}
     >

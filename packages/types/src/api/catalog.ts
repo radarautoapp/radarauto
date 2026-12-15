@@ -109,6 +109,8 @@ export interface CatalogResponse {
   };
   /** Oportunidades (15%+ abaixo da FIPE), top por desconto. Independe da página. */
   opportunities: CatalogItem[];
+  /** Quantos carros estão bem abaixo da FIPE ao todo (`opportunities` traz só os primeiros). */
+  opportunitiesTotal: number;
 }
 
 /** A loja como o comprador vê (página "Carros da loja", 10/12/2026). */

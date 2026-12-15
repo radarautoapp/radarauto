@@ -447,7 +447,8 @@
 }
 .fc-painel .cv-stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* um quadro só (a Avaliação): o "Na Flashcar desde" saiu em 12/12/2026 e deixava um buraco do lado */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .fc-painel .cv-stat {
@@ -532,6 +533,9 @@
   align-items: center;
   gap: 12px;
 }
+.fc-painel .cv-tile > svg {
+  flex-shrink: 0;
+}
 .fc-painel .cv-tile-txt {
   min-width: 0;
   display: flex;
@@ -547,10 +551,14 @@
   font-size: 15px;
   font-weight: 800;
   line-height: 1.25;
+  /* última defesa: palavra maior que o quadro quebra em vez de sair dele */
+  overflow-wrap: break-word;
 }
 .fc-painel .cv-cor {
   width: 22px;
   height: 22px;
+  /* 22 + 2 = os 24 px dos ícones: os textos dos quadros começam alinhados */
+  margin: 1px;
   flex-shrink: 0;
   border-radius: 999px;
   box-shadow:
@@ -572,15 +580,21 @@
   gap: 8px;
 }
 .fc-painel .cv-opcional {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
+  /* cresce quando o nome quebra em duas linhas ("Sensor de estacionamento traseiro" em tela estreita) */
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 6px 14px;
+  border-radius: 18px;
   background: var(--fc-areia);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 14px;
   font-weight: 700;
+  line-height: 1.3;
+}
+.fc-painel .cv-opcional > svg {
+  flex-shrink: 0;
 }
 .fc-painel .cv-numeros {
   box-sizing: border-box;
@@ -657,6 +671,8 @@
   gap: 12px;
 }
 .fc-painel .cv-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
   height: 28px;
   padding: 0 12px;
   border-radius: 999px;
@@ -771,6 +787,15 @@
   }
   .fc-painel .cv-ficha {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* os quadros de meia linha sobem pra fechar o buraco que o de linha inteira deixaria */
+    grid-auto-flow: row dense;
+  }
+  .fc-painel .cv-tile {
+    padding: 12px;
+    gap: 10px;
+  }
+  .fc-painel .cv-tile.largo {
+    grid-column: 1 / -1;
   }
   .fc-painel .cv-meio {
     grid-template-columns: minmax(0, 1fr);
@@ -822,8 +847,10 @@
   .fc-painel .cv-barra-fixa-preco span {
     font-size: 12px;
     font-weight: 700;
+    line-height: 1.25;
     color: var(--fc-verde-texto);
-    white-space: nowrap;
+    /* sem espaço do lado do botão, quebra em duas linhas (antes passava por baixo dele) */
+    text-wrap: balance;
   }
   .fc-painel .cv-barra-fixa .cv-cta {
     height: 48px;
@@ -953,8 +980,14 @@
   .fc-painel .cv-loja-txt {
     gap: 2px;
   }
+  /* o nome da loja inteiro: até duas linhas antes de cortar ("FLASH CAR S…" escondia qual loja é) */
   .fc-painel .cv-loja-txt strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     font-size: 15px;
+    line-height: 1.2;
+    white-space: normal;
   }
   .fc-painel .cv-loja-txt span {
     font-size: 12px;
@@ -1013,5 +1046,62 @@
   }
   .fc-painel .cv-loja-tranca {
     grid-column: 1 / -1;
+  }
+}
+
+/* ── Celular comum: "Caminhonete" e "Automático" inteiros ao lado do ícone ── */
+@media (max-width: 430px) {
+  .fc-painel .cv-tile {
+    gap: 8px;
+  }
+  .fc-painel .cv-tile > svg {
+    width: 22px;
+    height: 22px;
+  }
+  .fc-painel .cv-cor {
+    margin: 0;
+  }
+  .fc-painel .cv-tile-txt strong {
+    font-size: 14px;
+  }
+}
+
+/* ── Tela estreita (15/12/2026: "tá quebrando… tem várias coisas quebrando", num celular com o zoom de tela
+   aumentado, 306 px): no quadro da ficha o ícone vai pra cima do texto, porque do lado não sobrava espaço pra
+   "Automático" nem "Combustível"; os de linha inteira continuam com o ícone do lado. ── */
+@media (max-width: 380px) {
+  .fc-painel .cv-bloco,
+  .fc-painel .cv-numeros {
+    padding: 16px 14px;
+  }
+  .fc-painel .cv-ficha {
+    gap: 8px;
+  }
+  .fc-painel .cv-tile:not(.largo) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .fc-painel .cv-fechar {
+    padding: 10px 12px;
+  }
+  .fc-painel .cv-loja-topo {
+    gap: 8px;
+  }
+  .fc-painel .cv-loja-logo {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+  .fc-painel .cv-carros {
+    font-size: 12.5px;
+  }
+  .fc-painel .cv-barra-fixa .cv-cta {
+    padding: 0 16px;
+    gap: 8px;
+  }
+  /* a barra de baixo pode ter uma linha a mais (o "abaixo da FIPE" em duas) */
+  .fc-painel .cv {
+    padding-bottom: 84px;
   }
 }

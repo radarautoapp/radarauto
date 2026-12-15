@@ -18,6 +18,7 @@ import { useState } from "react";
 
 import { tokenStorage } from "@/lib/api";
 import { authApi } from "@/lib/auth-api";
+import { comBase } from "@/lib/base";
 import { comVolta } from "@/lib/destino-seguro";
 import { toFriendlyError } from "@/lib/error-messages";
 import { useAuthStore } from "@/stores/auth.store";
@@ -82,7 +83,9 @@ export function FormLogin({
         // Admin nao entra por aqui: usa /admin/login (porta dedicada).
         tokenStorage.clear();
         clearSession();
-        setError("Administradores devem entrar por /admin/login.");
+        setError(
+          `Conta de administrador entra por ${window.location.host}${comBase("/admin/login")}`,
+        );
         return;
       }
       setSession(res.user, res.sessionId);

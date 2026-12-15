@@ -53,7 +53,9 @@ export function EditPhoneModal({ open, currentPhone, onClose }: EditPhoneModalPr
       setSuccess(null);
       setBusy(false);
     }
-  }, [open, currentPhone]);
+    // só ao abrir: salvando, o número da conta muda e o "Telefone atualizado!" sumia na hora
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const originalDigits = atual.replace(/\D/g, "");
   const newDigits = phone.replace(/\D/g, "");
@@ -110,11 +112,7 @@ export function EditPhoneModal({ open, currentPhone, onClose }: EditPhoneModalPr
     <EditFieldModal
       open={open}
       title={step === "input" ? "Editar telefone" : "Confirme o código"}
-      description={
-        step === "input"
-          ? "Vamos enviar um código pra confirmar o novo número."
-          : `Enviamos um SMS pra ${maskPhone(newDigits)}.`
-      }
+      description={step === "input" ? undefined : `Enviamos um SMS pra ${maskPhone(newDigits)}.`}
       onClose={onClose}
       successState={success}
     >
@@ -150,7 +148,7 @@ export function EditPhoneModal({ open, currentPhone, onClose }: EditPhoneModalPr
               disabled={!isValid || !changed || busy}
               loading={busy}
             >
-              {busy ? "Enviando..." : "Continuar"}
+              {busy ? "Salvando..." : "Salvar"}
             </Button>
           </div>
         </>

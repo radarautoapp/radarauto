@@ -3,8 +3,9 @@
  *
  * Propósito: a página de erro da Flashcar — fundo vermelho, título grande e o radar do Radar com
  *   quatro carros e uma marca no meio ("404" quando a página não existe, "Ops!" quando algo quebra).
- * Contexto: usada em app/not-found.tsx (endereço que não existe) e app/error.tsx (erro ao montar
- *   uma tela). Desenho aprovado: "Página de erro · A · Fora do radar" no canvas.
+ * Contexto: usada em app/not-found.tsx (endereço que não existe), app/error.tsx (erro ao montar uma tela) e na
+ *   moldura do painel quando não dá pra falar com a API ao abrir ((authed)/layout.tsx, 15/12/2026). Desenho
+ *   aprovado: "Página de erro · A · Fora do radar" no canvas.
  * Regras importantes: só apresentação; os botões vêm de quem usa (links ou "Tentar de novo").
  *   Sem subtítulo: o título fica sozinho.
  * A11y: o radar é enfeite (aria-hidden); a logo leva pra página inicial; "reduzir movimento"

@@ -50,7 +50,7 @@ import {
   precoDaMensagem,
   vaiComLink,
 } from "@/lib/compartilhar-carro";
-import { noCelular, useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
+import { noCelular, useFotoPraEnviar, useJaApareceu } from "@/lib/useFotoPraEnviar";
 import { useAuthStore } from "@/stores/auth.store";
 
 const brl = (cents: number): string =>
@@ -68,7 +68,12 @@ function situacao(v: VehicleListItem, podeAprovar: boolean): Situacao {
     case "ACTIVE": {
       const sai = faltaPraSair(v.expiresAt);
       if (sai?.perto)
-        return { texto: `Sai em ${sai.texto}`, classe: "urgente", icone: "clock", tom: "vermelho" };
+        return {
+          texto: sai.texto === "agora" ? "Saindo do ar" : `Sai em ${sai.texto}`,
+          classe: "urgente",
+          icone: "clock",
+          tom: "vermelho",
+        };
       return {
         texto: sai ? `No ar · ${sai.texto}` : "No ar",
         classe: "ar",
@@ -118,8 +123,9 @@ function Ancora({
   children: ReactNode;
 }): JSX.Element {
   return href ? (
-    // a foto repete o link do nome: fica fora do Tab e do leitor de tela
-    <Link href={href} className={className} tabIndex={-1} aria-hidden="true">
+    // a foto repete o link do nome: fica fora do Tab e do leitor de tela. Sem prefetch: cada card na tela pedia a
+    // página do carro, e esses pedidos passam pela hospedagem do flashcar.store (15/12/2026)
+    <Link href={href} className={className} prefetch={false} tabIndex={-1} aria-hidden="true">
       {children}
     </Link>
   ) : (
@@ -144,7 +150,8 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
   // vender/reverter e excluir ficam à mostra quando cabem; senão vão pro "⋯" (com 1 só, nunca há "⋯")
   const pe = useRef<HTMLDivElement>(null);
   const venda = podePausar || vendido;
-  const fixas = (ativo && v.price !== null ? 1 : 0) + 1 + (podePausar ? 1 : 0);
+  // WhatsApp (no ar ou aguardando), Editar e Pausar ficam sempre à mostra
+  const fixas = (ativo || v.status === "PENDING" ? 1 : 0) + 1 + (podePausar ? 1 : 0);
   const extras = (venda ? 1 : 0) + 1;
   const cabeTudo = useCabeNoRodape(pe, fixas + extras, `${v.views}-${v.favorites}`);
   const comMais = extras > 1 && !cabeTudo;
@@ -154,7 +161,7 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
       <Ancora href={linkAnuncio} className="pv-foto">
         {v.coverPhoto ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={v.coverPhoto} alt={`${nome} ${v.year}`} />
+          <img src={v.coverPhoto} alt={`${nome} ${v.year}`} loading="lazy" decoding="async" />
         ) : (
           <IconeDuo nome="car" tamanho={44} tom="cinza" />
         )}
@@ -173,7 +180,12 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
       <div className="pv-ficha">
         <h3>
           {linkAnuncio ? (
-            <Link href={linkAnuncio} className="mv-nome-link" title="Ver como o comprador vê">
+            <Link
+              href={linkAnuncio}
+              className="mv-nome-link"
+              prefetch={false}
+              title="Ver como o comprador vê"
+            >
               {nome}
             </Link>
           ) : (
@@ -198,10 +210,38 @@ export function CardVendedor(props: CardVendedorProps): JSX.Element {
               <span className="mv-quem">
                 por <strong>{v.createdByName}</strong>
               </span>
-              <button type="button" className="mv-aprovar" onClick={onApprove} disabled={approving}>
-                <IconeDuo nome="check" tamanho={18} tom="fav" />
-                {approving ? "Aprovando…" : "Aprovar"}
-              </button>
+              {/* editar e excluir também (15/12/2026): pra tirar um cadastro repetido era preciso pôr no ar antes */}
+              <span className="mv-acoes">
+                <button
+                  type="button"
+                  className="mv-redondo"
+                  aria-label={`Editar ${nome}`}
+                  title="Editar"
+                  onClick={onEdit}
+                  disabled={busy || approving}
+                >
+                  <IconeDuo nome="edit" tamanho={20} />
+                </button>
+                <button
+                  type="button"
+                  className="mv-redondo"
+                  aria-label={`Excluir ${nome}`}
+                  title="Excluir"
+                  onClick={props.onDelete}
+                  disabled={busy || approving}
+                >
+                  <IconeDuo nome="trash" tamanho={20} />
+                </button>
+                <button
+                  type="button"
+                  className="mv-aprovar"
+                  onClick={onApprove}
+                  disabled={busy || approving}
+                >
+                  <IconeDuo nome="check" tamanho={18} tom="fav" />
+                  {approving ? "Aprovando…" : "Aprovar"}
+                </button>
+              </span>
             </>
           ) : (
             <>
@@ -345,7 +385,8 @@ function BotaoWhatsApp({
   const comLink = vaiComLink(carro.status, papel);
   const texto = mensagemDoCarro(dados, loja, { comLink });
   const link = linkDoWhatsApp(dados, loja, { comLink });
-  const foto = useFotoPraEnviar(carro.coverPhoto, nome);
+  const [botao, aVista] = useJaApareceu<HTMLAnchorElement>();
+  const foto = useFotoPraEnviar(carro.coverPhoto, nome, aVista);
 
   function enviar(e: React.MouseEvent<HTMLAnchorElement>): void {
     if (noCelular()) {
@@ -365,6 +406,7 @@ function BotaoWhatsApp({
 
   return (
     <a
+      ref={botao}
       className="mv-redondo mv-whats"
       href={link}
       onClick={enviar}

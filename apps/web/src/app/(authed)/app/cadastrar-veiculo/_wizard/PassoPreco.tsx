@@ -11,7 +11,9 @@
  *   antes de apresentar o preço ao cliente (que pode estar olhando a tela).
  * Contexto: VehicleWizard (último passo no cadastro e na edição).
  * Regras importantes: as faixas e a conta do % são as do Radar (FAIXAS_FIPE, diffFipe, precoAteFaixa
- *   em @/lib/faixas-fipe). Sem FIPE (modelo fora da tabela) não há velocímetro nem dica: só o preço.
+ *   em @/lib/faixas-fipe). Sem FIPE (modelo fora da tabela) não há velocímetro nem dica: só o preço. Se a
+ *   busca da FIPE falhou, diz isso e oferece "Tentar de novo" (15/12/2026; antes dizia que o modelo não tinha
+ *   FIPE e o carro ficava sem ela pra sempre).
  *   O recomendado vem do backend (POST /pricing/recommend); "Usar" só copia o valor pra caixa. Sem
  *   anúncios parecidos ainda, ele é uma faixa pela FIPE (25% a 30% abaixo, 10/12/2026) e o "Usar"
  *   copia o de 25%.
@@ -21,6 +23,7 @@
 
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { diffFipe, FAIXAS_FIPE, precoAteFaixa } from "@/lib/faixas-fipe";
+import { reaisDigitados } from "@/lib/reais";
 
 import { brl, reaisToCents } from "./helpers";
 import { Velocimetro } from "./Velocimetro";
@@ -35,6 +38,9 @@ export interface Recomendado {
   /** A faixa pela FIPE (só quando ainda há poucos parecidos): 25% a 30% abaixo, desde 10/12/2026. */
   faixa?: { minCents: number; maxCents: number; minPercent: number; maxPercent: number };
 }
+
+/** A FIPE do carro: veio, está vindo, não deu pra buscar (tem "Tentar de novo") ou o modelo não tem. */
+export type SituacaoFipe = "ok" | "carregando" | "falhou" | "sem";
 
 export interface PassoPrecoProps {
   /** Dono da loja (lojista/admin): digita os dois preços. Funcionário: só o do cliente. */
@@ -52,7 +58,16 @@ export interface PassoPrecoProps {
    *  prévia do card enquanto ele está fechado. */
   verFipe: boolean;
   onVerFipe: (aberto: boolean) => void;
+  situacaoFipe: SituacaoFipe;
+  onTentarFipe: () => void;
 }
+
+const TEXTO_DA_FIPE: Record<SituacaoFipe, string> = {
+  ok: "referência oficial",
+  carregando: "buscando na tabela…",
+  falhou: "não deu pra buscar agora",
+  sem: "esse modelo não tem FIPE",
+};
 
 // A próxima faixa que o preço ainda não alcançou (na ordem em que aparecem baixando o preço).
 const PROXIMAS = [
@@ -85,10 +100,7 @@ function CaixaDePreco({
         autoFocus={autoFocus}
         aria-label={`${rotulo}, em reais`}
         value={valor === "" || valor == null ? "" : valor.toLocaleString("pt-BR")}
-        onChange={(e) => {
-          const d = e.target.value.replace(/\D/g, "");
-          onValor(d ? parseInt(d, 10) : "");
-        }}
+        onChange={(e) => onValor(reaisDigitados(e.target.value))}
       />
     </label>
   );
@@ -114,6 +126,8 @@ export function PassoPreco({
   recCarregando,
   verFipe,
   onVerFipe,
+  situacaoFipe,
+  onTentarFipe,
 }: PassoPrecoProps): JSX.Element {
   const precoCents = typeof precoReais === "number" ? reaisToCents(precoReais) : 0;
   const temFipe = fipeCents > 0;
@@ -123,13 +137,26 @@ export function PassoPreco({
   const clienteCents = typeof clientePrecoReais === "number" ? reaisToCents(clientePrecoReais) : 0;
   const margem = precoCents > 0 && clienteCents > 0 ? precoCents - clienteCents : null;
 
+  const tentarFipe = situacaoFipe === "falhou" && (
+    <button type="button" className="cad-ref-usar cad-ref-tentar" onClick={onTentarFipe}>
+      Tentar de novo
+    </button>
+  );
+  const valorDaFipe = (
+    <>
+      <strong className="cad-ref-valor">{temFipe ? `R$ ${brl(fipeCents)}` : "—"}</strong>
+      <span className="cad-ref-pe" role={situacaoFipe === "falhou" ? "alert" : undefined}>
+        {TEXTO_DA_FIPE[situacaoFipe]}
+      </span>
+    </>
+  );
   const refFipe = (
     <div className="cad-ref cad-ref-fipe">
-      <span className="cad-ref-rot">Tabela FIPE</span>
-      <strong className="cad-ref-valor">{temFipe ? `R$ ${brl(fipeCents)}` : "—"}</strong>
-      <span className="cad-ref-pe">
-        {temFipe ? "referência oficial" : "esse modelo não tem FIPE"}
+      <span className="cad-ref-cab">
+        <span className="cad-ref-rot">Tabela FIPE</span>
+        {tentarFipe}
       </span>
+      {valorDaFipe}
     </div>
   );
 
@@ -170,13 +197,22 @@ export function PassoPreco({
             <strong className={`cad-ref-valor${recomendado?.faixa ? " cad-ref-valor-faixa" : ""}`}>
               {textoDoRecomendado(recomendado, recCarregando)}
             </strong>
+            {/* sem a FIPE não há sugerido: se a busca falhou, o aviso aparece mesmo com a FIPE recolhida */}
+            {situacaoFipe === "falhou" && !verFipe && (
+              <span className="cad-ref-cab">
+                <span className="cad-ref-pe" role="alert">
+                  {TEXTO_DA_FIPE.falhou}
+                </span>
+                {tentarFipe}
+              </span>
+            )}
             {verFipe && (
               <div id="cad-fipe-negociador" className="cad-fipe-aberta">
-                <span className="cad-ref-rot">Tabela FIPE</span>
-                <strong className="cad-ref-valor">{temFipe ? `R$ ${brl(fipeCents)}` : "—"}</strong>
-                <span className="cad-ref-pe">
-                  {temFipe ? "referência oficial" : "esse modelo não tem FIPE"}
+                <span className="cad-ref-cab">
+                  <span className="cad-ref-rot">Tabela FIPE</span>
+                  {tentarFipe}
                 </span>
+                {valorDaFipe}
               </div>
             )}
           </div>

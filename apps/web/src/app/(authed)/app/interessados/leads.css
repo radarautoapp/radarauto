@@ -494,6 +494,23 @@
   }
 }
 
+/* tela estreita (celular com zoom de tela): as três abas com folga dos lados */
+@media (max-width: 350px) {
+  .fc-painel .vs-abas {
+    gap: 2px;
+  }
+  .fc-painel .vs-aba {
+    gap: 4px;
+    font-size: 12.5px;
+  }
+  .fc-painel .vs-aba .vs-conta {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+}
+
 /* o número do interessado abre a conversa no WhatsApp (10/12/2026) */
 .fc-painel .vs-ligar.vs-whats {
   background: var(--fc-verde-texto);

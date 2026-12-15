@@ -83,9 +83,9 @@ export const OPTIONALS_ALL = [
   "Rack de teto",
 ];
 
-/** Anos: do atual até 22 anos atrás. Fallback do step de Ano quando a lista da FIPE não carrega. */
+/** Anos: do que vem até 1985 (o primeiro da tabela FIPE). Fallback do step de Ano quando a lista da FIPE não carrega. */
 export const WZ_YEARS: number[] = Array.from(
-  { length: 23 },
+  { length: new Date().getFullYear() + 2 - 1985 },
   (_, i) => new Date().getFullYear() + 1 - i,
 );
 

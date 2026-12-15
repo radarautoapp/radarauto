@@ -21,13 +21,13 @@
  *   e no WhatsApp do computador (conferido em 09/12/2026).
  */
 
+import { comBase } from "./base";
+
 export interface CarroPraCompartilhar {
   id: string;
   brand: string;
   model: string;
   year: number;
-  /** Ano do modelo: quando é outro, o título leva "2022/2023". */
-  yearModel?: number;
   km: number;
   /** O "Por" em centavos (ver precoDaMensagem); null = sem preço na mensagem, vai só a FIPE. */
   price: number | null;
@@ -93,13 +93,13 @@ export function mensagemDoCarro(
   opcoes: OpcoesDaMensagem = {},
 ): string {
   const L = "━".repeat(12);
-  const ano = c.yearModel && c.yearModel !== c.year ? `${c.year}/${c.yearModel}` : `${c.year}`;
   const linhas = [
     `🚗 *${loja || "Flashcar"}*`,
     // a cidade logo embaixo do nome da loja (14/12/2026)
     `📍 ${c.city}/${c.state}`,
     L,
-    `*${c.brand} ${c.model} ${ano}*`,
+    // um ano só, "2023" (15/12/2026: "eles não querem o ano como 23/23")
+    `*${c.brand} ${c.model} ${c.year}*`,
     L,
     `🛣️ ${c.km.toLocaleString("pt-BR")} km`,
   ];
@@ -145,7 +145,7 @@ export function mensagemDoCarro(
   if (opcoes.comLink !== false) {
     // no navegador é o endereço do site; fora dele (servidor) fica só o caminho
     const origem = typeof window === "undefined" ? "" : window.location.origin;
-    linhas.push(opcoes.interesse ? "" : L, `🔗 ${origem}/v/${c.id}`);
+    linhas.push(opcoes.interesse ? "" : L, `🔗 ${origem}${comBase(`/v/${c.id}`)}`);
   }
   return linhas.join("\n");
 }

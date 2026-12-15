@@ -1012,6 +1012,8 @@
 .fc-painel .rd-busca input {
   flex: 1;
   min-width: 0;
+  /* o texto de dica termina em "…" quando não cabe */
+  text-overflow: ellipsis;
   border: 0;
   outline: 0;
   background: transparent;
@@ -1020,6 +1022,12 @@
 }
 .fc-painel .rd-busca input::placeholder {
   color: #6b6b6b;
+}
+@media (max-width: 900px) {
+  /* abaixo de 16px o iPhone dá zoom na página ao tocar no campo */
+  .fc-painel .rd-busca input {
+    font-size: 16px;
+  }
 }
 .fc-painel .rd-topo {
   display: grid;
@@ -1399,12 +1407,17 @@
   z-index: 70;
   transform: translateX(-50%);
   padding: 14px 20px;
-  border-radius: 999px;
+  border-radius: 24px;
   background: var(--fc-tinta);
   color: var(--fc-branco);
   font-size: 15px;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.35;
+  /* aviso comprido quebra a linha em vez de sair da tela */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  text-align: center;
   box-shadow: 0 14px 30px rgba(18, 18, 18, 0.25);
 }
 
@@ -2279,6 +2292,22 @@
     position: absolute;
     top: -4px;
     right: -4px;
+  }
+}
+
+/* tela estreita (celular com zoom de tela): "N bem abaixo da FIPE" quebra em duas linhas em vez de cortar o fim */
+@media (max-width: 350px) {
+  .fc-painel .rd-radar-comprador .rd-opp {
+    height: auto;
+    min-height: 24px;
+    box-sizing: border-box;
+    padding: 4px 8px;
+    border-radius: 12px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .fc-painel .rd-radar-comprador .rd-opp > svg {
+    flex-shrink: 0;
   }
 }
 

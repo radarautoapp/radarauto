@@ -33,7 +33,9 @@ export class UsersController {
     @Body() dto: UpdateProfileDto,
   ): Promise<{ user: SafeUser }> {
     const updated = await this.users.updateProfile(user.id, dto);
-    return { user: updated };
+    // a pessoa continua na unidade aberta neste aparelho (o banco guarda a "de casa"): sem isto, quem está em mais de
+    // uma unidade trocava o nome e o menu virava o da outra
+    return { user: { ...updated, storeId: user.storeId, role: user.role } };
   }
 
   @Patch("me/password")

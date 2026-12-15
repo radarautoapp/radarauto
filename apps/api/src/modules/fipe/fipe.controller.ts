@@ -24,11 +24,15 @@ import type {
   ListFipeYearsResponse,
 } from "@radar/types";
 
+import { Roles } from "../../common/decorators/roles.decorator";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { RoleGuard } from "../../common/guards/role.guard";
 import { FipeService } from "./fipe.service";
 
+// Só quem cadastra carro: as consultas saem pra fontes com limite, e o comprador não usa estas rotas.
 @Controller("fipe")
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RoleGuard)
+@Roles("lojista", "gestor", "funcionario", "admin")
 @Throttle({ default: { limit: 60, ttl: 60_000 } })
 export class FipeController {
   constructor(private readonly fipe: FipeService) {}

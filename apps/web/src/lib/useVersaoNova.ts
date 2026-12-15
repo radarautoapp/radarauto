@@ -11,14 +11,16 @@
  */
 import { useEffect } from "react";
 
+import { comBase, semBase } from "./base";
+
 const MINHA_VERSAO = process.env.NEXT_PUBLIC_VERSAO ?? "local";
 const CHAVE = "radar:versao-recarregada";
 /** No mínimo 1 min entre uma pergunta e outra. */
 const INTERVALO_MS = 60_000;
 
 /** Tem algo que se perderia recarregando agora? */
-function temAlgoPreenchido(): boolean {
-  if (window.location.pathname.startsWith("/app/cadastrar-veiculo")) return true;
+export function temAlgoPreenchido(): boolean {
+  if (semBase(window.location.pathname).startsWith("/app/cadastrar-veiculo")) return true;
   if (document.querySelector('[role="dialog"]')) return true;
   const campos = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
     'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="tel"], input[type="email"], input[type="number"], input[type="password"]',
@@ -36,7 +38,7 @@ export function useVersaoNova(): void {
       if (Date.now() - ultima < INTERVALO_MS) return;
       ultima = Date.now();
       try {
-        const r = await fetch("/versao", { cache: "no-store" });
+        const r = await fetch(comBase("/versao"), { cache: "no-store" });
         if (!r.ok) return;
         const { versao } = (await r.json()) as { versao?: string };
         if (!versao || versao === "local" || versao === MINHA_VERSAO) return;

@@ -51,6 +51,14 @@ export class StoresController {
     return { store };
   }
 
+  /** Nome, logo e situação da loja pra moldura do painel: a equipe toda lê, inclusive o negociador. */
+  @Get("me/resumo")
+  async resumoDaMinha(
+    @CurrentUser() user: SafeUser,
+  ): Promise<{ store: Awaited<ReturnType<StoresService["resumoDaMinha"]>> }> {
+    return { store: await this.stores.resumoDaMinha(user) };
+  }
+
   @Patch("me")
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async updateMine(

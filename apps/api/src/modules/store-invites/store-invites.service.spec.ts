@@ -7,7 +7,8 @@
  */
 import { createHash } from "crypto";
 
-import { emailConviteLoja, escaparHtml } from "./email-convite-loja";
+import { escaparHtml } from "../../common/escapar-html";
+import { emailConviteLoja } from "./email-convite-loja";
 import { StoreInvitesService } from "./store-invites.service";
 
 type Mock = jest.Mock;
@@ -76,7 +77,6 @@ describe("StoreInvitesService.convidar", () => {
 
     const enviado = email.send.mock.calls[0][0];
     expect(enviado.to).toBe("dono@loja.com");
-    expect(enviado.from).toBe("Flashcar <nao-responda@radarauto.app>");
     const token = enviado.text.match(/\/convite-loja\/([A-Za-z0-9_-]+)/)?.[1];
     expect(token).toBeDefined();
     expect(dados.tokenHash).toBe(sha256(token!));

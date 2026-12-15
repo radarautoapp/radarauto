@@ -1,0 +1,10 @@
+# Flashcar: tudo que chega em flashcar.store/vendas vai pro index.php, que busca a pagina no sistema.
+# Esta pasta nao mexe no resto do site (WordPress).
+Options -Indexes
+DirectoryIndex index.php
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /vendas/
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [L]
+</IfModule>

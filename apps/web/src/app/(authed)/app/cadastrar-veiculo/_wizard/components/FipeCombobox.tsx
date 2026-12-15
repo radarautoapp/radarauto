@@ -9,6 +9,7 @@
 "use client";
 
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
+import { combina } from "@/lib/busca";
 import { useEffect, useState } from "react";
 
 export interface FipeOption {
@@ -50,7 +51,7 @@ export function FipeCombobox({
 
   const filtered = onSearch
     ? options // busca externa: backend ja filtrou, mostra tudo
-    : options.filter((o) => o.name.toLowerCase().includes(q.trim().toLowerCase()));
+    : options.filter((o) => combina(q, o.name));
 
   const pick = (o: FipeOption): void => {
     onSelect(o);

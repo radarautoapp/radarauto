@@ -237,7 +237,10 @@ describe("CatalogService — só loja liberada pra vender aparece (revogar tira 
 
   it("a prévia do link compartilhado não abre carro de loja revogada", async () => {
     prisma.vehicle.findFirst.mockResolvedValue(null);
-    await service.preview("v-1");
+    // 404 (vinha 200 vazio até 15/12/2026)
+    await expect(service.preview("v-1")).rejects.toMatchObject({
+      response: { code: "VEHICLE_NOT_FOUND" },
+    });
     expect(prisma.vehicle.findFirst.mock.calls[0][0].where).toEqual(
       expect.objectContaining({ id: "v-1", ...lojaLiberada }),
     );
@@ -518,5 +521,92 @@ describe("CatalogService — Favoritos do comprador (14/12/2026)", () => {
     const res = await service.detail(premiumUser, "v-1");
 
     expect(res.vehicle.favoritado).toBe(true);
+  });
+});
+
+describe("CatalogService — busca e filtros do Radar (15/12/2026)", () => {
+  const criado = new Date("2026-12-10T12:00:00Z");
+  const carros = [
+    vehicleRow({ id: "civic", brand: "Honda", model: "CIVIC EXL 2.0", createdAt: criado }),
+    vehicleRow({
+      id: "c3",
+      brand: "Citroën",
+      model: "C3 Live 1.0",
+      version: "",
+      category: "Hatch",
+      fuel: "Gasolina",
+      color: "Branco",
+      createdAt: criado,
+    }),
+    vehicleRow({
+      id: "tcross",
+      brand: "VW - VolksWagen",
+      model: "T-Cross Highline",
+      version: "",
+      category: "SUV",
+      createdAt: criado,
+    }),
+  ];
+  const buscar = async (query: Record<string, unknown>) => {
+    const prisma = createCatalogPrismaMock();
+    prisma.vehicle.findMany.mockResolvedValue(carros);
+    return new CatalogService(prisma as never).list(premiumUser, query as never);
+  };
+  const ids = (r: { items: { id: string }[] }): string[] => r.items.map((i) => i.id).sort();
+
+  it.each([
+    ["honda civic", ["civic"]],
+    ["civic honda", ["civic"]],
+    ["citroen", ["c3"]],
+    ["CITROËN c3", ["c3"]],
+    ["t cross", ["tcross"]],
+    ["t-cross", ["tcross"]],
+    ["civic 2021", ["civic"]],
+    ["  ", ["c3", "civic", "tcross"]],
+    ["honda c3", []],
+  ])("a busca '%s' acha %j", async (q, esperados) => {
+    expect(ids(await buscar({ q }))).toEqual(esperados);
+  });
+
+  it("escolhida uma marca, as outras continuam na lista do filtro", async () => {
+    const r = await buscar({ brand: "Honda" });
+    expect(ids(r)).toEqual(["civic"]);
+    expect(r.facets.brands.map((b) => b.brand)).toEqual(["Citroën", "Honda", "VW - VolksWagen"]);
+    // as outras listas respeitam a marca escolhida
+    expect(r.facets.categories).toEqual(["Sedan"]);
+  });
+
+  it("'N bem abaixo da FIPE' conta todos, não só os 15 da faixa", async () => {
+    const prisma = createCatalogPrismaMock();
+    prisma.vehicle.findMany.mockResolvedValue(
+      Array.from({ length: 40 }, (_, i) =>
+        vehicleRow({ id: `v-${i}`, price: 8_000_000, fipe: 12_000_000, createdAt: criado }),
+      ),
+    );
+    const r = await new CatalogService(prisma as never).list(premiumUser, {} as never);
+    expect(r.opportunities).toHaveLength(15);
+    expect(r.opportunitiesTotal).toBe(40);
+  });
+
+  it("empate de preço: a página 2 nunca repete carro da página 1", async () => {
+    const prisma = createCatalogPrismaMock();
+    const iguais = Array.from({ length: 10 }, (_, i) =>
+      vehicleRow({ id: `v-${i}`, createdAt: criado }),
+    );
+    const service = new CatalogService(prisma as never);
+    // o banco devolve em outra ordem a cada pedido
+    prisma.vehicle.findMany.mockResolvedValueOnce(iguais).mockResolvedValueOnce([]);
+    const p1 = await service.list(premiumUser, {
+      sort: "price_asc",
+      pageSize: 5,
+      page: 1,
+    } as never);
+    prisma.vehicle.findMany.mockResolvedValueOnce([...iguais].reverse()).mockResolvedValueOnce([]);
+    const p2 = await service.list(premiumUser, {
+      sort: "price_asc",
+      pageSize: 5,
+      page: 2,
+    } as never);
+    expect(new Set([...ids(p1), ...ids(p2)]).size).toBe(10);
   });
 });

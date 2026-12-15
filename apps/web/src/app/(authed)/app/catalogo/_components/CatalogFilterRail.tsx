@@ -16,6 +16,8 @@ import type { CatalogFilters, CatalogResponse } from "@radar/types";
 
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 
+import { reaisDigitados } from "@/lib/reais";
+
 /** Estado de filtros em string para os inputs (preço/ano/km como texto). */
 export interface FilterFormState {
   brand: string;
@@ -57,9 +59,10 @@ export function toApiFilters(f: FilterFormState): CatalogFilters {
     const n = Number(s.replace(/\D/g, ""));
     return Number.isFinite(n) && n > 0 ? n : undefined;
   };
+  // "250.000,00" é 250 mil: os centavos saem antes (lib/reais)
   const reais = (s: string) => {
-    const n = num(s);
-    return n === undefined ? undefined : n * 100;
+    const n = reaisDigitados(s);
+    return n === "" || n === 0 ? undefined : n * 100;
   };
   return {
     brand: f.brand || undefined,
@@ -267,7 +270,7 @@ export function CatalogFilterRail({ f, set, reset, facets, drawer, onClose }: Fi
             <div>
               <div className="crail-toggle-title">
                 <IconeDuo nome="caminhao" tamanho={22} />
-                Aceita delivery
+                Com entrega
               </div>
               <div className="crail-toggle-sub">Entrega o veículo</div>
             </div>
@@ -277,7 +280,7 @@ export function CatalogFilterRail({ f, set, reset, facets, drawer, onClose }: Fi
               role="switch"
               aria-checked={f.delivery}
               onClick={() => set("delivery", !f.delivery)}
-              aria-label="Filtrar por delivery"
+              aria-label="Só lojas com entrega"
             >
               <span />
             </button>

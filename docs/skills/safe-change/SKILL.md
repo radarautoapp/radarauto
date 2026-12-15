@@ -63,27 +63,32 @@ Se algum item for "sim", **listar explicitamente** o impacto antes de mudar.
 Atenção especial pra esses casos clássicos:
 
 ### "Vou só renomear esse campo"
+
 - Frontend pode consumir
 - Outro service pode depender
 - Analytics pode estar usando o nome antigo
 - DTO de migração? Versionamento?
 
 ### "Vou só mudar o tipo desse prop"
+
 - Componente pode ser usado em N lugares
 - Tipo pode ser exportado e usado externamente
 - Validação pode quebrar silenciosamente
 
 ### "Vou só ajustar esse CSS"
+
 - Pode ser usado em outros componentes (classe global)
 - Pode quebrar mobile/tablet em telas que você não testou
 - Pode mudar contraste e violar acessibilidade
 
 ### "Vou só refatorar essa função"
+
 - Side effects?
 - Outro código depende da ordem das chamadas?
 - Era chamada em testes?
 
 ### "Vou só remover esse código não usado"
+
 - Tem certeza que ninguém usa? Buscou em strings dinâmicas?
 - Está em arquivo de tipos que IDE não rastreia?
 - Era usado por feature flag desligada?
@@ -91,12 +96,14 @@ Atenção especial pra esses casos clássicos:
 ## 4. Mudanças em código compartilhado
 
 Se o arquivo está em:
+
 - `packages/ui/` (design system)
 - `packages/types/` (tipos compartilhados)
 - `apps/api/src/shared/`
 - Qualquer hook, util, ou store usado em > 3 lugares
 
 **Tratar como mudança de API pública**:
+
 - Adicionar > Remover > Modificar (nesta ordem de preferência)
 - Modificações breaking exigem versionamento ou deprecation path
 - Documentar mudança no PR
@@ -134,6 +141,7 @@ Esta skill é especificamente pra **mudar o que já existe**.
 **Tempo gasto em análise de impacto < tempo perdido com bug em produção.**
 
 Se a análise revelou que o impacto é grande e arriscado:
+
 - Considera fazer em PR menor
 - Considera adicionar testes antes de mudar
 - Considera feature flag pra rollout gradual

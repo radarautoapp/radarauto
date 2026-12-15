@@ -19,6 +19,7 @@ import type { VehicleListItem } from "@radar/types";
 
 import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
 import { diffFipe } from "@/lib/faixas-fipe";
+import { reaisDigitados } from "@/lib/reais";
 
 const brl = (cents: number): string =>
   (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
@@ -27,6 +28,8 @@ export interface JanelaPublicarProps {
   /** O carro aguardando; null = janela fechada. */
   carro: VehicleListItem | null;
   publicando: boolean;
+  /** A API recusou ou não respondeu: a janela fica aberta, com o preço. */
+  erro?: string | null;
   onPublicar: (precoDeVendaCentavos: number) => void;
   onFechar: () => void;
 }
@@ -34,6 +37,7 @@ export interface JanelaPublicarProps {
 export function JanelaPublicar({
   carro,
   publicando,
+  erro,
   onPublicar,
   onFechar,
 }: JanelaPublicarProps): JSX.Element | null {
@@ -82,10 +86,7 @@ export function JanelaPublicar({
               placeholder="0"
               aria-label="Preço de venda, em reais"
               value={reais === "" ? "" : reais.toLocaleString("pt-BR")}
-              onChange={(e) => {
-                const d = e.target.value.replace(/\D/g, "");
-                setReais(d ? parseInt(d, 10) : "");
-              }}
+              onChange={(e) => setReais(reaisDigitados(e.target.value))}
             />
           </span>
         </label>
@@ -97,6 +98,11 @@ export function JanelaPublicar({
           )}
           {fipe !== null && <span>{fipe <= 0 ? `${fipe}% FIPE` : `${fipe}% acima da FIPE`}</span>}
         </p>
+        {erro && (
+          <p className="pn-confirmar-erro" role="alert">
+            {erro}
+          </p>
+        )}
         <button type="submit" className="mv-publicar-botao" disabled={venda <= 0 || publicando}>
           {publicando ? "Publicando…" : "Publicar anúncio"}
         </button>

@@ -56,6 +56,8 @@ export default function CatalogPage() {
   // Filtros guardados (10/12/2026): o comprador sai do Radar e, quando volta, os filtros, a busca e a
   // ordem continuam como ele deixou. Ficam no aparelho (localStorage), um por conta.
   const userId = useAuthStore((s) => s.user?.id);
+  // só o comprador tem Favoritos (pro admin, que confere a vitrine, o coração enchia e não salvava)
+  const comprador = useAuthStore((s) => s.user?.role === "revendedor");
   const chaveFiltros = userId ? `flashcar:radar:${userId}` : null;
   const [restaurado, setRestaurado] = useState(false);
   useEffect(() => {
@@ -95,14 +97,21 @@ export default function CatalogPage() {
     [],
   );
 
+  // "Limpar" zera tudo: os filtros, a busca e a ordem. Deixando a busca, a lista continuava vazia e o botão parecia
+  // não fazer nada (15/12/2026).
   const resetFilters = useCallback(() => {
     setFilters(EMPTY_FILTERS);
+    setQuery("");
+    setSort("relevance");
     setPage(1);
   }, []);
 
   const apiFilters = useMemo(() => toApiFilters(filters), [filters]);
 
+  // só vale a resposta do último pedido: digitando rápido, a de "on" chegava depois da de "onix" e ficava na tela
+  const pedido = useRef(0);
   const load = useCallback(async () => {
+    const meu = ++pedido.current;
     setLoading(true);
     setError(null);
     try {
@@ -113,11 +122,11 @@ export default function CatalogPage() {
         page,
         pageSize: PAGE_SIZE,
       });
-      setData(res);
+      if (meu === pedido.current) setData(res);
     } catch (err) {
-      setError(toFriendlyError(err));
+      if (meu === pedido.current) setError(toFriendlyError(err));
     } finally {
-      setLoading(false);
+      if (meu === pedido.current) setLoading(false);
     }
   }, [apiFilters, query, sort, page]);
 
@@ -186,7 +195,7 @@ export default function CatalogPage() {
     if (filters.yearMin) add("yearMin", `${filters.yearMin}+`, () => setFilter("yearMin", ""));
     if (filters.yearMax) add("yearMax", `até ${filters.yearMax}`, () => setFilter("yearMax", ""));
     if (filters.kmMax) add("kmMax", `≤ ${filters.kmMax} km`, () => setFilter("kmMax", ""));
-    if (filters.delivery) add("delivery", "Delivery", () => setFilter("delivery", false));
+    if (filters.delivery) add("delivery", "Entrega", () => setFilter("delivery", false));
     if (filters.opportunitiesOnly)
       add("opp", "Oportunidades", () => setFilter("opportunitiesOnly", false));
     filters.optionals.forEach((opt) =>
@@ -232,6 +241,7 @@ export default function CatalogPage() {
         total={total}
         carregando={loading && !data}
         oportunidades={opportunities}
+        totalBemAbaixo={data?.opportunitiesTotal ?? opportunities.length}
         chips={activeChips}
         onLimpar={resetFilters}
         onAjustar={() => setDrawer(true)}
@@ -281,11 +291,15 @@ export default function CatalogPage() {
       ) : error ? (
         <ErroDaLista mensagem={error} onTentar={() => void load()} />
       ) : total === 0 ? (
-        <Vazio
-          icone="search"
-          titulo="Nenhum carro com esses filtros"
-          acao={{ rotulo: "Limpar filtros", icone: "filtro", onClick: resetFilters }}
-        />
+        activeChips.length > 0 || query.trim() ? (
+          <Vazio
+            icone="search"
+            titulo="Nenhum carro com esses filtros"
+            acao={{ rotulo: "Limpar filtros", icone: "filtro", onClick: resetFilters }}
+          />
+        ) : (
+          <Vazio icone="radar" titulo="Nenhum carro no ar agora" />
+        )
       ) : (
         <>
           <div className={grade}>
@@ -294,7 +308,7 @@ export default function CatalogPage() {
                 key={v.id || `locked-${idx}`}
                 v={v}
                 list={view === "list"}
-                onFavoritar={alternarFavorito}
+                onFavoritar={comprador ? alternarFavorito : undefined}
               />
             ))}
           </div>

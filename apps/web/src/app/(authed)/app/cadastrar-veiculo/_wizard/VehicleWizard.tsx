@@ -31,7 +31,9 @@ import { useWizard } from "@radar/ui";
 
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
+import { JanelaConfirmar } from "@/features/flashcar/painel/JanelaConfirmar";
 import { abrirFoto, formatosPraEscolher, FotoNaoAbre } from "@/lib/abrir-foto";
+import { ApiClientError } from "@/lib/api";
 import { apelidoModelo } from "@/lib/apelido-modelo";
 import { brandsApi } from "@/lib/brands-api";
 import { fipeApi } from "@/lib/fipe-api";
@@ -59,8 +61,9 @@ import {
   TRANSMISSIONS,
   WZ_YEARS,
 } from "./helpers";
-import { PassoPreco, type Recomendado } from "./PassoPreco";
+import { PassoPreco, type Recomendado, type SituacaoFipe } from "./PassoPreco";
 import { PreviaAnuncio } from "./PreviaAnuncio";
+import { useVoltarDoCelular } from "./useVoltarDoCelular";
 
 /** Até 30 fotos por carro (era 8 até 12/12/2026; elas sobem em lotes no fim). */
 const MAX_FOTOS = 30;
@@ -111,7 +114,9 @@ export interface VehicleWizardProps {
   storeState?: string;
   /** A loja tem freteiro (Loja → Frete): a prévia mostra "Entrega" — automático desde 10/12/2026. */
   temFrete?: boolean;
-  onCancel: () => void;
+  /** Abre Meus veículos: usado ao publicar, salvar ou desistir, quando não dá pra só voltar no histórico. */
+  onSair: () => void;
+  /** Grava o carro. Quem sai da tela depois é o próprio cadastro (useVoltarDoCelular). */
   onComplete: (form: VehicleFormState, photos: (File | string)[]) => Promise<void>;
   /** Fotos subindo no fim (12/12/2026): o botão mostra "Enviando fotos 3 de 12…". */
   envioFotos?: { feitas: number; total: number } | null;
@@ -121,23 +126,50 @@ export function VehicleWizard({
   storeCity,
   storeState,
   temFrete = false,
-  onCancel,
+  onSair,
   onComplete,
   envioFotos,
   initialForm,
   initialPhotoUrls,
   mode = "create",
 }: VehicleWizardProps): JSX.Element {
-  const [form, setForm] = useState<VehicleFormState>(() => {
-    if (initialForm) return initialForm;
-    const draft = loadDraft();
-    if (draft) return draft;
-    return {
-      ...BLANK_VEHICLE_FORM,
-      city: storeCity ?? "",
-      state: storeState ?? "",
-    };
+  // o rascunho é da pessoa, na loja aberta (form-state)
+  const [donoDoRascunho] = useState(() => {
+    const u = useAuthStore.getState().user;
+    return `${u?.id ?? ""}:${u?.storeId ?? ""}`;
   });
+  const [rascunho] = useState(() => (initialForm ? null : loadDraft(donoDoRascunho)));
+  const [form, setForm] = useState<VehicleFormState>(
+    () =>
+      initialForm ??
+      rascunho ?? { ...BLANK_VEHICLE_FORM, city: storeCity ?? "", state: storeState ?? "" },
+  );
+  /**
+   * Continuando um rascunho, trocar a marca, o ano ou o modelo quer dizer OUTRO carro: o que era só do anterior (km,
+   * cor, único dono, gastos, opcionais, preços…) sai. Sem isto o Corolla de hoje entrava no ar com os gastos e o
+   * "Único dono" do Gol de ontem (15/12/2026). Num cadastro começado agora, corrigir o modelo não apaga nada.
+   */
+  const veioDoRascunho = useRef(!!rascunho);
+  const trocarCarro = (novo: Partial<VehicleFormState>): void => {
+    const outro = veioDoRascunho.current;
+    veioDoRascunho.current = false;
+    setForm((p) =>
+      outro
+        ? {
+            ...BLANK_VEHICLE_FORM,
+            brandCode: p.brandCode,
+            brandName: p.brandName,
+            brandLogoUrl: p.brandLogoUrl,
+            fipeYearFilter: p.fipeYearFilter,
+            year: p.year,
+            yearModel: p.yearModel,
+            city: p.city,
+            state: p.state,
+            ...novo,
+          }
+        : { ...p, ...novo },
+    );
+  };
 
   // Dois preços (10/12/2026): o dono da loja (lojista/admin) digita o do cliente e o de venda; o
   // funcionário só o do cliente (o de venda ele nem vê).
@@ -157,14 +189,17 @@ export function VehicleWizard({
   }, [storeCity, storeState, mode]);
 
   // Autosave a cada mudança (só no cadastro novo; edição não usa draft).
+  const terminou = useRef(false);
   useEffect(() => {
-    if (mode === "edit") return;
-    saveDraft(form);
-  }, [form, mode]);
+    if (mode === "edit" || terminou.current) return;
+    saveDraft(donoDoRascunho, form);
+  }, [form, mode, donoDoRascunho]);
 
   // ---- Dados externos ----
   const [brands, setBrands] = useState<Brand[]>([]);
   const [brandsLoading, setBrandsLoading] = useState(true);
+  const [marcasFalharam, setMarcasFalharam] = useState(false);
+  const [tentativaMarcas, setTentativaMarcas] = useState(0);
   const [brandSearch, setBrandSearch] = useState("");
 
   const [brandYears, setBrandYears] = useState<FipeBrandYear[]>([]);
@@ -181,7 +216,13 @@ export function VehicleWizard({
   const [years, setYears] = useState<FipeOption[]>([]);
   const [yearsLoading, setYearsLoading] = useState(false);
 
+  // O preço da FIPE: buscando, não deu pra buscar (dá pra tentar de novo) ou o modelo não tem. Até 15/12/2026 a falha
+  // virava "esse modelo não tem FIPE" e o carro ficava sem FIPE pra sempre, no fim do Radar.
   const [fipeLoading, setFipeLoading] = useState(false);
+  const [fipeFalhou, setFipeFalhou] = useState(false);
+  const [versoesFalharam, setVersoesFalharam] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
+  const pedidoFipe = useRef(0);
 
   // Fotos: ficam como File[] no estado (NAO no autosave/localStorage).
   // Em edição, item pode ser URL existente (string) ou File novo.
@@ -194,28 +235,10 @@ export function VehicleWizard({
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [recLoading, setRecLoading] = useState(false);
-  const [recommended, setRecommended] = useState<Recomendado | null>(null);
+  // o sugerido vale só pro carro de que ele foi calculado (`de`): trocar o modelo mostrava o preço do anterior
+  const [recommended, setRecommended] = useState<{ de: string; rec: Recomendado } | null>(null);
   // negociador (12/12/2026): a FIPE começa recolhida; fechada, some também da prévia do card
   const [verFipe, setVerFipe] = useState(false);
-
-  // Carrega marcas (1x)
-  useEffect(() => {
-    let active = true;
-    brandsApi
-      .list()
-      .then((res) => {
-        if (active) setBrands(res.brands);
-      })
-      .catch(() => {
-        /* silencioso; grid fica vazio */
-      })
-      .finally(() => {
-        if (active) setBrandsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   // Carrega os anos disponíveis da marca (novo step de Ano).
   // Se a rota falhar (FIPE oficial fora do ar), cai pra lista estática.
@@ -287,13 +310,16 @@ export function VehicleWizard({
     }
     let active = true;
     setYearsLoading(true);
+    setVersoesFalharam(false);
     fipeApi
       .years(form.brandCode, form.modelCode)
       .then((res) => {
         if (active) setYears(res.years.map((y) => ({ code: y.code, name: y.name })));
       })
       .catch(() => {
-        if (active) setYears([]);
+        if (!active) return;
+        setYears([]);
+        setVersoesFalharam(true);
       })
       .finally(() => {
         if (active) setYearsLoading(false);
@@ -301,7 +327,7 @@ export function VehicleWizard({
     return () => {
       active = false;
     };
-  }, [form.brandCode, form.modelCode]);
+  }, [form.brandCode, form.modelCode, tentativa]);
 
   // ---- Fotos ----
   const escolherFoto = (): void => {
@@ -412,8 +438,7 @@ export function VehicleWizard({
   // Aplica o ano-modelo digitado. Na FIPE o "ano" É o ano-modelo, então o
   // filtro usa o valor direto; a fabricação (year) espelha por simplicidade.
   const applyYear = (fipeYear: number): void => {
-    setForm((p) => ({
-      ...p,
+    trocarCarro({
       fipeYearFilter: fipeYear,
       year: fipeYear, // fabricação espelha o ano-modelo (sem passo próprio)
       yearModel: fipeYear,
@@ -423,25 +448,21 @@ export function VehicleWizard({
       yearCode: "",
       yearName: "",
       fipeCents: 0,
-    }));
+    });
   };
 
   const resetYear = (): void => {
-    setForm((p) =>
-      p.fipeYearFilter || p.year
-        ? {
-            ...p,
-            fipeYearFilter: 0,
-            year: 0,
-            yearModel: 0,
-            modelCode: "",
-            modelName: "",
-            yearCode: "",
-            yearName: "",
-            fipeCents: 0,
-          }
-        : p,
-    );
+    if (!form.fipeYearFilter && !form.year) return;
+    trocarCarro({
+      fipeYearFilter: 0,
+      year: 0,
+      yearModel: 0,
+      modelCode: "",
+      modelName: "",
+      yearCode: "",
+      yearName: "",
+      fipeCents: 0,
+    });
   };
 
   const onYearInput = (raw: string): void => {
@@ -449,6 +470,7 @@ export function VehicleWizard({
     setYearInput(digits);
     if (digits.length === 4) {
       const y = parseInt(digits, 10);
+      if (y === form.year) return; // o mesmo ano: nada a trocar
       if (availableYearSet.has(y)) {
         applyYear(y);
         return;
@@ -479,17 +501,45 @@ export function VehicleWizard({
     // infere câmbio/combustível pelo nome
     set("transm", inferTransm(form.modelName + " " + opt.name));
     set("fuel", inferFuel(form.modelName + " " + opt.name));
-    // busca preço FIPE
+    await buscarPrecoDaFipe(opt.code);
+  };
+
+  /** Busca o preço da FIPE; resposta de um pedido que já ficou pra trás (trocou o modelo no meio) é ignorada. */
+  const buscarPrecoDaFipe = async (yearCode: string): Promise<void> => {
+    const meu = ++pedidoFipe.current;
     setFipeLoading(true);
+    setFipeFalhou(false);
     try {
-      const res = await fipeApi.price(form.brandCode, form.modelCode, opt.code);
-      set("fipeCents", res.price.priceCents);
-    } catch {
-      // se falhar, mantém sem fipe (usuário digita preço manual)
+      const res = await fipeApi.price(form.brandCode, form.modelCode, yearCode);
+      if (meu === pedidoFipe.current) set("fipeCents", res.price.priceCents);
+    } catch (err) {
+      if (meu !== pedidoFipe.current) return;
       set("fipeCents", 0);
+      // a tabela respondeu que não tem: não é falha
+      setFipeFalhou(!(err instanceof ApiClientError && err.code === "FIPE_PRICE_NOT_FOUND"));
     } finally {
-      setFipeLoading(false);
+      if (meu === pedidoFipe.current) setFipeLoading(false);
     }
+  };
+
+  /** Trocou o modelo (ou a marca, ou o ano): o preço que estava vindo não vale mais. */
+  const esquecerPedidoDaFipe = (): void => {
+    pedidoFipe.current += 1;
+    setFipeLoading(false);
+    setFipeFalhou(false);
+  };
+
+  const situacaoFipe: SituacaoFipe =
+    form.fipeCents > 0
+      ? "ok"
+      : fipeLoading || yearsLoading
+        ? "carregando"
+        : fipeFalhou || versoesFalharam
+          ? "falhou"
+          : "sem";
+  const tentarFipeDeNovo = (): void => {
+    if (versoesFalharam || !form.yearCode) setTentativa((n) => n + 1);
+    else void buscarPrecoDaFipe(form.yearCode);
   };
 
   /** Sufixo FIPE por combustível (pra casar a variante certa). */
@@ -522,8 +572,11 @@ export function VehicleWizard({
 
   // Resolve a motorização sozinho assim que as variantes chegam (sem UI).
   useEffect(() => {
-    if (yearsLoading || form.yearCode || years.length === 0) return;
-    void onPickFipeYear(pickBestVariant(years));
+    if (yearsLoading || years.length === 0) return;
+    if (!form.yearCode) void onPickFipeYear(pickBestVariant(years));
+    // rascunho guardado sem o preço (a consulta tinha falhado): busca agora
+    else if (form.fipeCents === 0 && !fipeLoading && !fipeFalhou)
+      void buscarPrecoDaFipe(form.yearCode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [years, yearsLoading, form.yearCode]);
 
@@ -538,12 +591,7 @@ export function VehicleWizard({
     if (!target || target.code === form.yearCode) return;
     set("yearCode", target.code);
     set("yearName", target.name);
-    setFipeLoading(true);
-    fipeApi
-      .price(form.brandCode, form.modelCode, target.code)
-      .then((res) => set("fipeCents", res.price.priceCents))
-      .catch(() => set("fipeCents", 0))
-      .finally(() => setFipeLoading(false));
+    void buscarPrecoDaFipe(target.code);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.fuel]);
 
@@ -558,36 +606,93 @@ export function VehicleWizard({
     validateStep,
     onComplete: async () => {
       await onComplete(form, photoFiles);
-      clearDraft();
+      terminou.current = true;
+      // só o cadastro tem rascunho: salvar a edição de um carro apagava o cadastro começado de outro
+      if (mode !== "edit") clearDraft(donoDoRascunho);
+      deixarCadastro();
     },
   });
 
+  // ---- Sair ----
+  // O que foi digitado fica no rascunho; as fotos não (só na memória). Quem tem foto escolhida confirma antes de sair,
+  // e o "voltar" do celular vai pro passo anterior em vez de fechar o cadastro (15/12/2026: o gesto jogava fora as
+  // fotos já recortadas).
+  const temFotoNova = photoFiles.some((f) => typeof f !== "string");
+  const [perguntarSaida, setPerguntarSaida] = useState(false);
+  const sairDeVez = (): void => {
+    terminou.current = true; // a pessoa já decidiu: o navegador não pergunta de novo
+    deixarCadastro();
+  };
+  const sair = (): void => {
+    if (temFotoNova && !wizard.busy) setPerguntarSaida(true);
+    else sairDeVez();
+  };
+  const deixarCadastro = useVoltarDoCelular(() => {
+    if (wizard.busy) return;
+    if (cropperSrc) fecharEnquadramento();
+    else if (!wizard.isFirstStep) wizard.goBack();
+    else sair();
+  }, onSair);
+
   useEffect(() => {
-    if (wizard.currentStep === "price" && form.fipeCents > 0 && !recommended) {
-      setRecLoading(true);
-      pricingApi
-        .recommend({
-          fipeCents: form.fipeCents,
-          brand: form.brandName,
-          model: form.modelName,
-          category: form.category,
-          year: form.year,
-          optionals: form.optionals,
-        })
-        .then((res) =>
-          setRecommended({
+    if (!temFotoNova) return;
+    const segurar = (e: BeforeUnloadEvent): void => {
+      if (!terminou.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", segurar);
+    return () => window.removeEventListener("beforeunload", segurar);
+  }, [temFotoNova]);
+
+  // as prévias das fotos novas ocupam memória até serem soltas
+  const previasRef = useRef(photoPreviews);
+  previasRef.current = photoPreviews;
+  useEffect(
+    () => () => {
+      for (const url of previasRef.current) if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+    },
+    [],
+  );
+
+  const carroDoPreco = [form.brandName, form.modelName, form.year, form.fipeCents].join("|");
+  useEffect(() => {
+    if (wizard.currentStep !== "price" || form.fipeCents <= 0) return;
+    if (recommended?.de === carroDoPreco) return;
+    let valendo = true;
+    setRecLoading(true);
+    pricingApi
+      .recommend({
+        fipeCents: form.fipeCents,
+        brand: form.brandName,
+        model: form.modelName,
+        category: form.category,
+        year: form.year,
+        optionals: form.optionals,
+      })
+      .then((res) => {
+        if (!valendo) return;
+        setRecommended({
+          de: carroDoPreco,
+          rec: {
             priceCents: res.priceCents,
             diffPercent: res.diffPercent,
             source: res.source,
             sampleSize: res.sampleSize,
             faixa: res.faixa,
-          }),
-        )
-        .catch(() => setRecommended(null))
-        .finally(() => setRecLoading(false));
-    }
+          },
+        });
+      })
+      .catch(() => {
+        if (valendo) setRecommended(null);
+      })
+      .finally(() => {
+        if (valendo) setRecLoading(false);
+      });
+    return () => {
+      valendo = false;
+      setRecLoading(false);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wizard.currentStep, form.fipeCents]);
+  }, [wizard.currentStep, carroDoPreco]);
 
   const stepIndex = wizard.stepIndex;
   const isLast = wizard.isLastStep;
@@ -631,21 +736,32 @@ export function VehicleWizard({
   // Busca no backend com debounce: sem texto = grid com logo;
   // com texto = busca todas (alcança marcas raras sem logo).
   useEffect(() => {
+    if (mode === "edit") return;
     const q = brandSearch.trim();
+    let valendo = true;
     const handle = setTimeout(
       () => {
         brandsApi
           .list(q || undefined)
-          .then((res) => setBrands(res.brands))
+          .then((res) => {
+            if (!valendo) return;
+            setBrands(res.brands);
+            setMarcasFalharam(false);
+          })
           .catch(() => {
-            /* mantém lista atual */
+            if (valendo) setMarcasFalharam(true);
+          })
+          .finally(() => {
+            if (valendo) setBrandsLoading(false);
           });
       },
       q ? 300 : 0,
     );
-    return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brandSearch]);
+    return () => {
+      valendo = false;
+      clearTimeout(handle);
+    };
+  }, [brandSearch, mode, tentativaMarcas]);
 
   const filteredBrands = brands;
 
@@ -659,7 +775,7 @@ export function VehicleWizard({
   return (
     <div className="cad">
       <div className="cad-topo">
-        <button type="button" className="cad-voltar" onClick={onCancel}>
+        <button type="button" className="cad-voltar" onClick={sair} disabled={wizard.busy}>
           <SetaEsquerda />
           Meus veículos
         </button>
@@ -719,6 +835,23 @@ export function VehicleWizard({
                   <div className="muted" style={{ textAlign: "center", padding: 30 }}>
                     Carregando marcas...
                   </div>
+                ) : marcasFalharam ? (
+                  <div className="cad-vazio" role="alert">
+                    Não deu pra carregar as marcas agora.
+                    <button
+                      type="button"
+                      className="pn-de-novo"
+                      onClick={() => {
+                        setBrandsLoading(true);
+                        setTentativaMarcas((n) => n + 1);
+                      }}
+                    >
+                      <IconeDuo nome="recarregar" tamanho={20} tom="cinza" />
+                      Tentar de novo
+                    </button>
+                  </div>
+                ) : filteredBrands.length === 0 ? (
+                  <p className="cad-vazio">Nenhuma marca com esse nome.</p>
                 ) : (
                   <div className="vwz-choicegrid">
                     {filteredBrands.map((b) => (
@@ -726,8 +859,9 @@ export function VehicleWizard({
                         key={b.id}
                         className={`vwz-choice vwz-brand${form.brandCode === b.fipeCode ? " on" : ""}`}
                         onClick={() => {
-                          setForm((p) => ({
-                            ...p,
+                          if (b.fipeCode === form.brandCode) return; // já é ela
+                          esquecerPedidoDaFipe();
+                          trocarCarro({
                             brandCode: b.fipeCode,
                             brandName: b.name,
                             brandLogoUrl: b.logoUrl,
@@ -740,7 +874,7 @@ export function VehicleWizard({
                             yearCode: "",
                             yearName: "",
                             fipeCents: 0,
-                          }));
+                          });
                           setYearInput("");
                         }}
                       >
@@ -809,16 +943,17 @@ export function VehicleWizard({
                   options={models}
                   value={form.modelCode}
                   loading={modelsLoading}
-                  onSelect={(o) =>
-                    setForm((p) => ({
-                      ...p,
+                  onSelect={(o) => {
+                    if (o && o.code === form.modelCode) return; // já é ele
+                    esquecerPedidoDaFipe();
+                    trocarCarro({
                       modelCode: o?.code ?? "",
                       modelName: o?.name ?? "",
                       yearCode: "",
                       yearName: "",
                       fipeCents: 0,
-                    }))
-                  }
+                    });
+                  }}
                   placeholder="Busque e selecione o modelo"
                   emptyText="Nenhum modelo encontrado"
                 />
@@ -941,8 +1076,10 @@ export function VehicleWizard({
                 precoReais={form.priceReais}
                 onPreco={(v) => set("priceReais", v)}
                 fipeCents={form.fipeCents}
-                recomendado={recommended}
+                recomendado={recommended?.de === carroDoPreco ? recommended.rec : null}
                 recCarregando={recLoading}
+                situacaoFipe={situacaoFipe}
+                onTentarFipe={tentarFipeDeNovo}
               />
             )}
 
@@ -987,8 +1124,7 @@ export function VehicleWizard({
             {wizard.currentStep === "optionals" && (
               <>
                 <div className="card card-p">
-                  <span className="micro">Opcionais</span>
-                  <div className="vwz-optsel" style={{ marginTop: 14 }}>
+                  <div className="vwz-optsel">
                     {/* os da lista + os que o carro já tinha e saíram da lista (ex.: "Faróis de xenônio",
                         14/12/2026), marcados, pra dar pra tirar na edição */}
                     {[
@@ -1141,11 +1277,12 @@ export function VehicleWizard({
         <button
           type="button"
           className="cad-btn-voltar"
-          onClick={() => (wizard.isFirstStep ? onCancel() : wizard.goBack())}
+          onClick={() => (wizard.isFirstStep ? sair() : wizard.goBack())}
           disabled={wizard.busy}
+          aria-label={wizard.isFirstStep ? "Cancelar" : "Voltar"}
         >
           <SetaEsquerda />
-          {wizard.isFirstStep ? "Cancelar" : "Voltar"}
+          <span className="cad-btn-voltar-txt">{wizard.isFirstStep ? "Cancelar" : "Voltar"}</span>
         </button>
         {mode !== "edit" && stepIndex > 0 && (
           <span className="cad-salvo">
@@ -1164,6 +1301,20 @@ export function VehicleWizard({
           {!wizard.busy && <SetaDireita />}
         </button>
       </div>
+
+      <JanelaConfirmar
+        aberta={perguntarSaida}
+        titulo={mode === "edit" ? "Sair sem salvar?" : "Sair do cadastro?"}
+        texto={
+          mode === "edit"
+            ? "As fotos novas e o que você mudou se perdem."
+            : "O que você digitou fica guardado, mas as fotos não: vai precisar escolher de novo."
+        }
+        rotuloConfirmar="Sair"
+        rotuloCancelar="Continuar aqui"
+        onConfirmar={sairDeVez}
+        onCancelar={() => setPerguntarSaida(false)}
+      />
 
       {cropperSrc && (
         <PhotoCropperModal

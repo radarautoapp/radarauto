@@ -28,13 +28,13 @@ export class ConfirmPhoneDto {
 }
 
 export class SendEmailDto {
-  @IsEmail({}, { message: "Email inválido" })
+  @IsEmail({}, { message: "E-mail inválido" })
   @MaxLength(255)
   email!: string;
 }
 
 export class ConfirmEmailDto {
-  @IsEmail({}, { message: "Email inválido" })
+  @IsEmail({}, { message: "E-mail inválido" })
   @MaxLength(255)
   email!: string;
 

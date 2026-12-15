@@ -2,19 +2,27 @@
  * useSession
  *
  * Hook que sincroniza estado de auth no boot do app.
- * Lê token de sessionStorage e valida via GET /auth/me.
+ * Lê o token guardado e valida via GET /auth/me.
  * Atualiza store ou limpa se inválido.
  *
  * Server state via TanStack Query — refetcha em foco da janela (Regra 24).
+ *
+ * `falhou`: não deu pra conferir (sem internet, API fora). Não é "não entrou": o login guardado fica e o painel
+ * mostra "Sem conexão" com Tentar de novo (antes mandava pro login — 15/12/2026).
  */
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { ApiClientError, tokenStorage } from "@/lib/api";
+import { ApiClientError, tokenStorage, UNIDADE_TROCADA_EVENT } from "@/lib/api";
+import { esquecerSaida } from "@/lib/saida";
 import { authApi } from "@/lib/auth-api";
 import { useAuthStore } from "@/stores/auth.store";
+
+const demorou = (erro: unknown): boolean =>
+  erro instanceof ApiClientError && erro.code === "TIMEOUT";
+const recusada = (erro: unknown): boolean => erro instanceof ApiClientError && erro.status === 401;
 
 export function useSession() {
   const { user: storedUser, setSession, clearSession, markHydrated, isHydrated } = useAuthStore();
@@ -23,7 +31,9 @@ export function useSession() {
     queryKey: ["auth", "me"],
     queryFn: () => authApi.me(),
     enabled: typeof window !== "undefined" && !!tokenStorage.get(),
-    retry: false,
+    // tropeço de rede: tenta mais duas vezes; sessão recusada ou API sem responder, não adianta insistir
+    retry: (vezes, erro) => vezes < 2 && !recusada(erro) && !demorou(erro),
+    retryDelay: (vezes) => 600 * (vezes + 1),
     refetchOnWindowFocus: true,
     staleTime: 60_000,
   });
@@ -34,12 +44,17 @@ export function useSession() {
 
   useEffect(() => {
     if (query.data) {
+      // A sessão mudou de unidade em outra aba: esta continua na de antes (e o x-unidade também). Trocar por baixo
+      // mandava o carro começado na loja A pra loja B assim que a pessoa voltasse pra esta aba (15/12/2026).
+      const daTela = useAuthStore.getState().user;
+      const nova = query.data.user;
+      if (daTela && daTela.id === nova.id && (daTela.storeId ?? null) !== (nova.storeId ?? null)) {
+        window.dispatchEvent(new CustomEvent(UNIDADE_TROCADA_EVENT));
+        return;
+      }
       setSession(query.data.user, query.data.session.id);
-    } else if (
-      query.isError &&
-      query.error instanceof ApiClientError &&
-      query.error.status === 401
-    ) {
+      esquecerSaida();
+    } else if (query.isError && recusada(query.error)) {
       tokenStorage.clear();
       clearSession();
     }
@@ -57,5 +72,7 @@ export function useSession() {
     user: effectiveUser,
     isAuthenticated: !!effectiveUser,
     isLoading: query.isLoading && !!tokenStorage.get(),
+    falhou: query.isError && !effectiveUser && !recusada(query.error),
+    tentarDeNovo: () => void query.refetch(),
   };
 }

@@ -6,7 +6,6 @@
  *     token de email errado, token de telefone errado
  *   - registerLojista: feliz, sem nome e CPF (14/12/2026), CPF ainda conferido se vier, cnpj duplicado,
  *     cnpj inativo
- *   - registerFuncionario: ok, não-lojista bloqueado
  *   - login: credenciais válidas, senha errada, email inexistente,
  *     conta desativada (sem vazar existência de email)
  *   - logout / logoutAll
@@ -15,7 +14,7 @@
  *
  * Mocks: PrismaService, JwtService, CnpjService, VerificationService, argon2
  */
-import { ConflictException, ForbiddenException, UnauthorizedException } from "@nestjs/common";
+import { ConflictException, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import * as argon2 from "argon2";
 
@@ -58,7 +57,7 @@ describe("AuthService", () => {
   let prisma: PrismaMock;
   let jwt: { signAsync: jest.Mock; verifyAsync: jest.Mock };
   let cnpjService: { lookup: jest.Mock };
-  let verificationService: { consumeToken: jest.Mock };
+  let verificationService: { conferirToken: jest.Mock; gastarToken: jest.Mock };
   let storeInvites: { conferir: jest.Mock; usar: jest.Mock };
 
   beforeEach(() => {
@@ -69,7 +68,10 @@ describe("AuthService", () => {
       verifyAsync: jest.fn(async () => ({})),
     };
     cnpjService = { lookup: jest.fn() };
-    verificationService = { consumeToken: jest.fn() };
+    verificationService = {
+      conferirToken: jest.fn().mockResolvedValue("jti-1"),
+      gastarToken: jest.fn(),
+    };
     storeInvites = {
       conferir: jest.fn(async () => ({ id: "convite-1", email: "dono@flashcarloja.com.br" })),
       usar: jest.fn(async () => undefined),
@@ -98,19 +100,19 @@ describe("AuthService", () => {
     };
 
     it("cria o usuário e retorna sessão + token", async () => {
-      verificationService.consumeToken.mockResolvedValue(undefined);
+      verificationService.conferirToken.mockResolvedValue("jti-1");
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.create.mockResolvedValue(makeUser({ email: dto.email }));
       prisma.session.create.mockResolvedValue({ id: "session-1", expiresAt: new Date() });
 
       const result = await service.registerRevendedor(dto, FAKE_CTX);
 
-      expect(verificationService.consumeToken).toHaveBeenCalledWith(
+      expect(verificationService.conferirToken).toHaveBeenCalledWith(
         dto.emailVerificationToken,
         "email",
         dto.email,
       );
-      expect(verificationService.consumeToken).toHaveBeenCalledWith(
+      expect(verificationService.conferirToken).toHaveBeenCalledWith(
         dto.phoneVerificationToken,
         "phone",
         dto.phone,
@@ -128,16 +130,28 @@ describe("AuthService", () => {
       expect(result.sessionId).toBe("session-1");
     });
 
-    it("rejeita se email já existe (após consumir tokens)", async () => {
-      verificationService.consumeToken.mockResolvedValue(undefined);
+    it("rejeita se email já existe", async () => {
+      verificationService.conferirToken.mockResolvedValue("jti-1");
       prisma.user.findUnique.mockResolvedValueOnce({ id: "existing" });
 
       await expect(service.registerRevendedor(dto, FAKE_CTX)).rejects.toThrow(ConflictException);
       expect(prisma.user.create).not.toHaveBeenCalled();
     });
 
+    it("se a conta não nasceu, o comprovante do e-mail continua valendo (15/12/2026)", async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      prisma.user.create.mockRejectedValueOnce(new Error("banco fora"));
+      await expect(service.registerRevendedor(dto, FAKE_CTX)).rejects.toThrow("banco fora");
+      expect(verificationService.gastarToken).not.toHaveBeenCalled();
+
+      prisma.user.create.mockResolvedValue(makeUser({ email: dto.email }));
+      prisma.session.create.mockResolvedValue({ id: "session-1", expiresAt: new Date() });
+      await service.registerRevendedor(dto, FAKE_CTX);
+      expect(verificationService.gastarToken).toHaveBeenCalledTimes(2); // e-mail e telefone
+    });
+
     it("rejeita se cpf é inválido", async () => {
-      verificationService.consumeToken.mockResolvedValue(undefined);
+      verificationService.conferirToken.mockResolvedValue("jti-1");
       prisma.user.findUnique.mockResolvedValue(null);
 
       await expect(
@@ -148,7 +162,7 @@ describe("AuthService", () => {
     });
 
     it("rejeita se cpf já existe", async () => {
-      verificationService.consumeToken.mockResolvedValue(undefined);
+      verificationService.conferirToken.mockResolvedValue("jti-1");
       prisma.user.findUnique
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({ id: "existing-cpf-user" });
@@ -158,8 +172,8 @@ describe("AuthService", () => {
       });
     });
 
-    it("propaga erro do consumeToken (token inválido)", async () => {
-      verificationService.consumeToken.mockRejectedValueOnce(
+    it("propaga erro do comprovante inválido", async () => {
+      verificationService.conferirToken.mockRejectedValueOnce(
         new ConflictException({ code: "INVALID_VERIFICATION_TOKEN", message: "x" }),
       );
 
@@ -195,7 +209,7 @@ describe("AuthService", () => {
     });
 
     it("cria loja + usuário em transação", async () => {
-      verificationService.consumeToken.mockResolvedValue(undefined);
+      verificationService.conferirToken.mockResolvedValue("jti-1");
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.store.findUnique.mockResolvedValue(null);
       cnpjService.lookup.mockResolvedValue({
@@ -245,7 +259,7 @@ describe("AuthService", () => {
     });
 
     it("sem nome e CPF (14/12/2026): a conta leva o nome da loja e fica sem CPF", async () => {
-      verificationService.consumeToken.mockResolvedValue(undefined);
+      verificationService.conferirToken.mockResolvedValue("jti-1");
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.store.findUnique.mockResolvedValue(null);
       cnpjService.lookup.mockResolvedValue({
@@ -286,7 +300,7 @@ describe("AuthService", () => {
     });
 
     it("se o CPF vier (aba aberta antes da mudança), continua conferido", async () => {
-      verificationService.consumeToken.mockResolvedValue(undefined);
+      verificationService.conferirToken.mockResolvedValue("jti-1");
       prisma.user.findUnique.mockResolvedValue(null);
 
       await expect(
@@ -299,7 +313,7 @@ describe("AuthService", () => {
     });
 
     it("rejeita se cnpj inválido", async () => {
-      verificationService.consumeToken.mockResolvedValue(undefined);
+      verificationService.conferirToken.mockResolvedValue("jti-1");
       prisma.user.findUnique.mockResolvedValue(null);
 
       await expect(
@@ -308,7 +322,7 @@ describe("AuthService", () => {
     });
 
     it("rejeita se cnpj já existe", async () => {
-      verificationService.consumeToken.mockResolvedValue(undefined);
+      verificationService.conferirToken.mockResolvedValue("jti-1");
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.store.findUnique.mockResolvedValueOnce({ id: "existing-store" });
 
@@ -318,7 +332,7 @@ describe("AuthService", () => {
     });
 
     it("rejeita se cnpj inativo na Receita", async () => {
-      verificationService.consumeToken.mockResolvedValue(undefined);
+      verificationService.conferirToken.mockResolvedValue("jti-1");
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.store.findUnique.mockResolvedValue(null);
       cnpjService.lookup.mockResolvedValue({
@@ -336,38 +350,6 @@ describe("AuthService", () => {
       await expect(service.registerLojista(dto, FAKE_CTX)).rejects.toMatchObject({
         response: { code: "CNPJ_INACTIVE" },
       });
-    });
-  });
-
-  /* --------------------------- registerFuncionario --------------------------- */
-
-  describe("registerFuncionario", () => {
-    const actor = makeUser({ role: "lojista", storeId: "store-1" });
-    const dto = {
-      name: "Maria",
-      email: "maria@radar.com",
-      password: "senha12345",
-    };
-
-    it("permite lojista criar funcionário", async () => {
-      prisma.user.findUnique.mockResolvedValue(null);
-      prisma.user.create.mockResolvedValue(
-        makeUser({ role: "funcionario", storeId: "store-1", email: dto.email }),
-      );
-
-      const result = await service.registerFuncionario(dto, actor as never);
-
-      expect(result.role).toBe("funcionario");
-      expect(prisma.user.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ role: "funcionario", storeId: "store-1" }),
-      });
-    });
-
-    it("rejeita se ator não é lojista", async () => {
-      const revendedor = makeUser({ role: "revendedor", storeId: null });
-      await expect(service.registerFuncionario(dto, revendedor as never)).rejects.toThrow(
-        ForbiddenException,
-      );
     });
   });
 
@@ -561,6 +543,24 @@ describe("AuthService", () => {
       const res = await service.refreshAccessToken("session-1", "refresh-pai");
 
       expect(prisma.session.update.mock.calls[0][0].data.expiresAt).toEqual(res.expiresAt);
+      // sem refresh token: devolvendo o antigo, a aba atrasada gravava ele por cima do novo (15/12/2026)
+      expect(res.refreshToken).toBeUndefined();
+    });
+
+    it("duas abas trocando o refresh juntas: só a primeira troca; a outra leva só o acesso novo", async () => {
+      prisma.session.findUnique.mockResolvedValue(sessaoDeQuemEntrouHa(70));
+      prisma.session.updateMany.mockResolvedValueOnce({ count: 1 });
+      const primeira = await service.refreshAccessToken("session-1", "refresh-atual");
+      expect(primeira.refreshToken).toBeDefined();
+      expect(prisma.session.updateMany.mock.calls[0][0].where).toEqual({
+        id: "session-1",
+        refreshTokenHash: "hash-do-refresh",
+      });
+
+      prisma.session.updateMany.mockResolvedValueOnce({ count: 0 });
+      const segunda = await service.refreshAccessToken("session-1", "refresh-atual");
+      expect(segunda.token).toBeDefined();
+      expect(segunda.refreshToken).toBeUndefined();
     });
 
     it("se não der pra gravar a nova validade, a renovação falha (não finge que renovou)", async () => {

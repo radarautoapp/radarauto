@@ -15,18 +15,18 @@ O lojista e o funcionario compartilham a mesma `Store` (FlashCar Store - CNPJ 11
 ## Rodar
 
 ```bash
-pnpm --filter @radar/api seed
+ALLOW_SEED=1 pnpm --filter @radar/api seed
 ```
 
 Ou junto com reset do banco:
 
 ```bash
-pnpm --filter @radar/api prisma migrate reset
+ALLOW_SEED=1 pnpm --filter @radar/api prisma migrate reset
 ```
 
 ## Seguranca
 
-- Bloqueado em `NODE_ENV=production` (throw)
+- Bloqueado em `NODE_ENV=production` e sem `ALLOW_SEED=1` (throw nos dois)
 - Senhas hasheadas com argon2id (mesmo algoritmo do AuthService)
 - CPFs e CNPJs sao validos pelo dígito verificador mas FICTICIOS (nao correspondem a pessoas/empresas reais)
 

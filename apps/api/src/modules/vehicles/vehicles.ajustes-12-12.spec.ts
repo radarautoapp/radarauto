@@ -67,8 +67,20 @@ function servico(status = "ACTIVE") {
       update: jest.fn(async ({ data }) => ({ ...existente, ...data })),
     },
     listing: { update: jest.fn().mockResolvedValue({ status: "ACTIVE" }) },
-    $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+    $transaction: jest.fn(),
   };
+  // dentro da transação: criar usa o `tx`; editar usa o mesmo carro de fora
+  prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
+    fn({
+      $executeRaw: jest.fn(),
+      vehicle: {
+        ...tx.vehicle,
+        findUnique: jest.fn().mockResolvedValue(existente),
+        update: prisma.vehicle.update,
+      },
+      listing: tx.listing,
+    }),
+  );
   let n = 0;
   const storage = {
     upload: jest.fn(async ({ key }: { key: string }) => ({ url: `${BASE}/vehicles/${key}`, key })),

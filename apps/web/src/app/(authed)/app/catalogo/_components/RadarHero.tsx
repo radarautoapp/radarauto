@@ -44,13 +44,15 @@ interface RadarHeroProps {
   total: number;
   carregando: boolean;
   oportunidades: CatalogItem[];
+  /** Quantos estão bem abaixo da FIPE ao todo (`oportunidades` traz só os primeiros). */
+  totalBemAbaixo: number;
   chips: FiltroAtivo[];
   onLimpar: () => void;
   onAjustar: () => void;
 }
 
 export function RadarHero(props: RadarHeroProps): JSX.Element {
-  const { total, carregando, oportunidades, chips, onLimpar, onAjustar } = props;
+  const { total, carregando, oportunidades, totalBemAbaixo, chips, onLimpar, onAjustar } = props;
   const comFoto = oportunidades.filter((o) => !!o.coverPhoto).slice(0, POSICOES.length);
   return (
     <div className="rd-topo rd-topo-cheio">
@@ -78,6 +80,7 @@ export function RadarHero(props: RadarHeroProps): JSX.Element {
             <Link
               key={o.id}
               href={`/app/catalogo/${o.id}`}
+              prefetch={false}
               className="rd-blip"
               style={{ left: `${POSICOES[i]?.[0]}%`, top: `${POSICOES[i]?.[1]}%` }}
               aria-label={`${o.brand} ${o.model}, ${o.diff}% da FIPE`}
@@ -93,10 +96,10 @@ export function RadarHero(props: RadarHeroProps): JSX.Element {
         </span>
 
         <div className="rd-num">
-          {oportunidades.length > 0 && (
+          {totalBemAbaixo > 0 && (
             <span className="rd-opp">
               <IconeDuo nome="bolt" tamanho={16} tom="vermelho" />
-              {oportunidades.length} bem abaixo da FIPE
+              {totalBemAbaixo} bem abaixo da FIPE
             </span>
           )}
           <span className="rd-num-linha">

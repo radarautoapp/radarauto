@@ -4,7 +4,15 @@
  * Campos editáveis da loja. Tudo opcional (partial update).
  * phone/whatsapp exigem token de verificação correspondente.
  */
-import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from "class-validator";
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from "class-validator";
 
 export class UpdateStoreDto {
   @IsOptional()
@@ -37,8 +45,10 @@ export class UpdateStoreDto {
   @MinLength(20, { message: "Token de verificação de WhatsApp inválido" })
   whatsappVerificationToken?: string;
 
+  /** Vazio tira o e-mail da loja (a janela diz "deixe em branco pra remover"). */
   @IsOptional()
-  @IsEmail({}, { message: "Email inválido" })
+  @ValidateIf((dto: UpdateStoreDto) => dto.email !== "")
+  @IsEmail({}, { message: "E-mail inválido" })
   @MaxLength(255)
   email?: string;
 

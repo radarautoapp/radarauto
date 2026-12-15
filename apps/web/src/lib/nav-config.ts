@@ -146,7 +146,8 @@ export const ROLE_META: Record<
   // na tela o funcionário se chama Negociador (11/12/2026)
   funcionario: { label: "Negociador", icon: UserIcon },
   gestor: { label: "Gestor", icon: UserIcon },
-  revendedor: { label: "Revendedor", icon: UserIcon },
+  // na tela é Comprador, como no admin
+  revendedor: { label: "Comprador", icon: UserIcon },
   admin: { label: "Admin", icon: Crown },
 };
 
@@ -207,7 +208,8 @@ const dentro = (pathname: string, rotas: string[]): boolean =>
   rotas.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 
 /**
- * Se o papel não pode ficar na tela, devolve pra onde ir (o início dele); senão null. Loja nas telas
+ * Se o papel não pode ficar na tela, devolve pra onde ir (o início dele); senão null. Comprador nas telas de loja ou
+ * do admin (um endereço guardado, ou quem entrou depois de outra conta no mesmo computador) volta pro Radar. Loja nas telas
  * de compra (Radar, inclusive o link compartilhado de um carro) e loja inativa nas telas de venda
  * voltam pro início. Quem decide de verdade é a API — isto só evita a tela de erro.
  * Com loja e sellingStatus ainda carregando (undefined), só a regra de compra vale.
@@ -217,6 +219,10 @@ export function destinoSeNaoPode(
   role: UserRole,
   sellingStatus?: StoreSellingStatus | null,
 ): string | null {
+  if (role === "revendedor") {
+    const deFora = [...ROTAS_DE_VENDA, "/app/loja-inativa", "/app/admin"];
+    return dentro(pathname, deFora) ? inicioDoPapel(role) : null;
+  }
   if (!ehLoja(role)) return null;
   const inicio = inicioDoPapel(role, sellingStatus);
   // O dono da loja (e o gestor, 11/12/2026) abre o próprio anúncio "como o comprador vê"

@@ -23,9 +23,10 @@ import type { CatalogItem, CatalogSort, LojaPublica } from "@radar/types";
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { IconeWhatsApp } from "@/features/flashcar/painel/IconeWhatsApp";
-import { Vazio } from "@/features/flashcar/painel/Vazio";
-import { toFriendlyError } from "@/lib/error-messages";
+import { ErroDaLista, Vazio } from "@/features/flashcar/painel/Vazio";
+import { naoExisteMais, toFriendlyError } from "@/lib/error-messages";
 import { linkDaConversa } from "@/lib/whatsapp";
+import { useAuthStore } from "@/stores/auth.store";
 
 import { CatalogCard } from "../../_components/CatalogCard";
 import { JanelaEntrega } from "../../_components/JanelaEntrega";
@@ -48,8 +49,10 @@ export default function CarrosDaLojaPage(): JSX.Element {
   const params = useParams<{ id: string }>();
   const id = params?.id;
 
+  const comprador = useAuthStore((s) => s.user?.role === "revendedor");
   const [loja, setLoja] = useState<LojaPublica | null>(null);
-  const [erroLoja, setErroLoja] = useState<string | null>(null);
+  // "sumiu" = a API disse que a loja não está disponível; senão, a mensagem do que falhou (com Tentar de novo)
+  const [erroLoja, setErroLoja] = useState<{ sumiu: boolean; mensagem: string } | null>(null);
   const [carros, setCarros] = useState<CatalogItem[]>([]);
   const [total, setTotal] = useState(0);
   const [pagina, setPagina] = useState(1);
@@ -62,30 +65,38 @@ export default function CarrosDaLojaPage(): JSX.Element {
   const [aviso, setAviso] = useState<string | null>(null);
   const avisoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  const carregarLoja = useCallback((): void => {
     if (!id) return;
+    setErroLoja(null);
     catalogApi
       .loja(id)
       .then((r) => setLoja(r.loja))
-      .catch((e: unknown) => setErroLoja(toFriendlyError(e)));
+      .catch((e: unknown) =>
+        setErroLoja({ sumiu: naoExisteMais(e), mensagem: toFriendlyError(e) }),
+      );
   }, [id]);
+  useEffect(() => carregarLoja(), [carregarLoja]);
 
-  // a 1ª página troca a lista; "Ver mais carros" soma a próxima
+  // a 1ª página troca a lista; "Ver mais carros" soma a próxima. Só vale a resposta do último pedido: trocando a
+  // ordem com o "Ver mais" a caminho, a lista misturava e repetia carros.
+  const pedido = useRef(0);
   const carregar = useCallback(
     async (p: number, o: CatalogSort): Promise<void> => {
       if (!id) return;
+      const meu = ++pedido.current;
       setCarregando(true);
       setErroCarros(null);
       try {
         const r = await catalogApi.list({ loja: id, sort: o, page: p, pageSize: POR_PAGINA });
+        if (meu !== pedido.current) return;
         setCarros((antes) => (p === 1 ? r.items : [...antes, ...r.items]));
         setTotal(r.total);
         setTotalPaginas(r.totalPages);
         setPagina(p);
       } catch (e) {
-        setErroCarros(toFriendlyError(e));
+        if (meu === pedido.current) setErroCarros(toFriendlyError(e));
       } finally {
-        setCarregando(false);
+        if (meu === pedido.current) setCarregando(false);
       }
     },
     [id],
@@ -128,6 +139,13 @@ export default function CarrosDaLojaPage(): JSX.Element {
     else router.push("/app/catalogo");
   };
 
+  if (erroLoja && !erroLoja.sumiu) {
+    return (
+      <div className="cl">
+        <ErroDaLista mensagem={erroLoja.mensagem} onTentar={carregarLoja} />
+      </div>
+    );
+  }
   if (erroLoja) {
     return (
       <div className="cl">
@@ -227,7 +245,9 @@ export default function CarrosDaLojaPage(): JSX.Element {
                 rel="noopener noreferrer"
               >
                 <IconeWhatsApp />
-                Chamar a loja no WhatsApp
+                <span>
+                  Chamar <span className="cl-wa-loja">a loja </span>no WhatsApp
+                </span>
               </a>
             )}
           </div>
@@ -263,7 +283,7 @@ export default function CarrosDaLojaPage(): JSX.Element {
               key={v.id || `locked-${idx}`}
               v={v}
               list={vista === "list"}
-              onFavoritar={alternarFavorito}
+              onFavoritar={comprador ? alternarFavorito : undefined}
             />
           ))}
         </div>

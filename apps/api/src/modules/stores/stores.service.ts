@@ -18,11 +18,13 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { Prisma, Store } from "@prisma/client";
+import { Prisma, Store, StoreSellingStatus } from "@prisma/client";
 import sharp from "sharp";
 
+import { PIXELS_MAXIMO } from "../../common/imagem/abrir-imagem";
 import { formatoDaFoto } from "../../common/imagem/formato-da-foto";
 import { paginar, PaginaInfo, rodape, textoDaBusca } from "../../common/paginacao";
+import { ehDaLoja } from "../../common/papeis-da-loja";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SafeUser } from "../auth/auth.service";
 import { IStorageService, STORAGE_SERVICE } from "../storage/storage.interface";
@@ -67,6 +69,42 @@ export class StoresService {
         code: "STORE_NOT_FOUND",
         message: "Loja não encontrada.",
       });
+    }
+    return store;
+  }
+
+  /**
+   * O que a moldura do painel e a prévia do cadastro precisam da loja (nome, logo, cidade e se está ativa), pra todo mundo da equipe. O negociador
+   * não lê a loja inteira (getMine), e sem isto não ficava sabendo que ela estava inativa: preenchia o cadastro todo
+   * e só então via um erro (15/12/2026).
+   */
+  async resumoDaMinha(user: SafeUser): Promise<{
+    id: string;
+    name: string;
+    logoUrl: string | null;
+    city: string;
+    state: string;
+    sellingStatus: StoreSellingStatus;
+  }> {
+    if (!user.storeId || !ehDaLoja(user.role)) {
+      throw new ForbiddenException({
+        code: "STORE_ACCESS_DENIED",
+        message: "Você não tem uma loja associada.",
+      });
+    }
+    const store = await this.prisma.store.findUnique({
+      where: { id: user.storeId },
+      select: {
+        id: true,
+        name: true,
+        logoUrl: true,
+        city: true,
+        state: true,
+        sellingStatus: true,
+      },
+    });
+    if (!store) {
+      throw new NotFoundException({ code: "STORE_NOT_FOUND", message: "Loja não encontrada." });
     }
     return store;
   }
@@ -170,7 +208,7 @@ export class StoresService {
     // Processa com sharp: valida dimensões, redimensiona, converte pra WebP
     let processed: Buffer;
     try {
-      const meta = await sharp(file.buffer).metadata();
+      const meta = await sharp(file.buffer, { limitInputPixels: PIXELS_MAXIMO }).metadata();
       if (
         !meta.width ||
         !meta.height ||
@@ -182,7 +220,7 @@ export class StoresService {
           message: `Imagem muito pequena. Mínimo ${LOGO_MIN_DIMENSION}×${LOGO_MIN_DIMENSION} pixels.`,
         });
       }
-      processed = await sharp(file.buffer)
+      processed = await sharp(file.buffer, { limitInputPixels: PIXELS_MAXIMO })
         .resize(LOGO_OUTPUT_DIMENSION, LOGO_OUTPUT_DIMENSION, {
           fit: "cover",
           position: "centre",
@@ -198,18 +236,12 @@ export class StoresService {
       });
     }
 
-    // Apaga logo antigo se houver
     const current = await this.prisma.store.findUniqueOrThrow({
       where: { id: storeId },
     });
-    if (current.logoUrl) {
-      const oldKey = this.storage.extractKey(current.logoUrl);
-      if (oldKey) {
-        await this.storage.delete(oldKey);
-      }
-    }
 
-    // Sobe o novo
+    // Sobe o novo, grava e só então apaga o antigo: apagando antes, um envio que falhasse deixava a loja com a
+    // imagem quebrada no anúncio
     const key = `logos/${storeId}-${Date.now()}.webp`;
     const result = await this.storage.upload({
       key,
@@ -221,6 +253,8 @@ export class StoresService {
       where: { id: storeId },
       data: { logoUrl: result.url },
     });
+    const oldKey = current.logoUrl ? this.storage.extractKey(current.logoUrl) : null;
+    if (oldKey) await this.storage.delete(oldKey);
 
     this.logger.log({
       msg: "store.logo.uploaded",

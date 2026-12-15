@@ -7,12 +7,15 @@
  *   campo). A FIPE não traz carroceria, então a pista é o nome do modelo que vem dela.
  * Contexto: VehiclesService.create. Veio do site (cadastrar-veiculo/_wizard/helpers.ts, inferCategory),
  *   que só pré-marcava a escolha; agora a regra mora aqui.
- * Regras importantes: SUV antes de Sedan (o "Corolla Cross" é SUV, o "Corolla" é Sedan); na dúvida, vazio.
+ * Regras importantes: SUV antes de Sedan (o "Corolla Cross" é SUV, o "Corolla" é Sedan); a picape e o hatch que
+ *   levam nome de outro carro vêm antes de todos (Duster Oroch, City Hatchback, Cruze Sport6); na dúvida, vazio.
  */
 export function categoriaPeloModelo(modelo: string): string {
   const m = modelo.toLowerCase();
+  if (/\boroch\b/.test(m)) return "Caminhonete";
+  if (/\b(hatchback|sport6)\b/.test(m)) return "Hatch";
   if (
-    /\b(suv|crossover|tracker|creta|compass|renegade|kicks|t-cross|tcross|nivus|duster|captur|hr-v|hrv|cr-v|crv|tucson|rav4|sw4|pulse|fastback|territory|corolla cross|2008|3008)\b/.test(
+    /\b(suv|crossover|tracker|creta|compass|renegade|kicks|t-cross|tcross|nivus|duster|captur|hr-v|hrv|cr-v|crv|tucson|rav4|sw4|pulse|fastback|territory|corolla cross|2008|3008|ecosport|tiguan|commander|taos|equinox|trailblazer|pajero|outlander|sportage|seltos|tiggo\w*|bronco|wr-v|zr-v|yaris cross|c4 cactus|c3 aircross|basalt)\b/.test(
       m,
     )
   )

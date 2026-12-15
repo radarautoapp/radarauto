@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { ApiClientError } from "@/lib/api";
 import { toFriendlyError } from "@/lib/error-messages";
 import { IconeDuo, type NomeIcone } from "@/features/flashcar/painel/IconeDuo";
 
@@ -45,7 +46,7 @@ export function OtpStep({
 
   useEffect(() => {
     if (sentTo === target || tokenAlreadySet) return;
-    void sendCode();
+    void sendCode(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -55,7 +56,8 @@ export function OtpStep({
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  const sendCode = async (): Promise<void> => {
+  /** `sozinho` = o envio automático ao abrir o passo (o outro é o botão Reenviar). */
+  const sendCode = async (sozinho = false): Promise<void> => {
     setError(null);
     setSending(true);
     try {
@@ -65,6 +67,13 @@ export function OtpStep({
       setCode(["", "", "", "", "", ""]);
       inputsRef.current[0]?.focus();
     } catch (err) {
+      // voltou um passo e avançou de novo em menos de 1 minuto: o código que acabou de sair continua valendo, então
+      // não é erro (antes abria com "Aguarde alguns segundos…", como se algo tivesse falhado)
+      if (sozinho && err instanceof ApiClientError && err.code === "VERIFICATION_COOLDOWN") {
+        setSentTo(target);
+        setCooldown(Number(err.details?.cooldownSeconds) || 60);
+        return;
+      }
       setError(toFriendlyError(err));
     } finally {
       setSending(false);
@@ -87,8 +96,19 @@ export function OtpStep({
     }
   };
 
+  /** Põe o código inteiro nas casas (colado, ou sugerido pelo celular). */
+  const preencher = (digitos: string): void => {
+    setCode(Array.from({ length: 6 }, (_, i) => digitos[i] ?? ""));
+    inputsRef.current[Math.min(digitos.length, 5)]?.focus();
+    if (digitos.length === 6) void confirmCode(digitos);
+  };
+
   const onDigitChange = (idx: number, val: string): void => {
-    const digit = val.replace(/\D/g, "").slice(0, 1);
+    const digitos = val.replace(/\D/g, "");
+    // o celular sugere o código do e-mail e põe os 6 números numa casa só: antes ficava só o primeiro (15/12/2026)
+    if (digitos.length >= 4) return preencher(digitos.slice(0, 6));
+    // casa que já tinha número: vale o novo
+    const digit = (digitos.length > 1 ? digitos.replace(code[idx] ?? "", "") : digitos).slice(0, 1);
     const next = [...code];
     next[idx] = digit;
     setCode(next);
@@ -107,12 +127,7 @@ export function OtpStep({
     const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
     if (pasted.length === 0) return;
     e.preventDefault();
-    const next = ["", "", "", "", "", ""];
-    for (let i = 0; i < pasted.length; i++) next[i] = pasted[i] ?? "";
-    setCode(next);
-    const lastIdx = Math.min(pasted.length, 5);
-    inputsRef.current[lastIdx]?.focus();
-    if (pasted.length === 6) void confirmCode(pasted);
+    preencher(pasted);
   };
 
   return (
@@ -122,7 +137,7 @@ export function OtpStep({
         {title}
       </h1>
       <p className="wiz-sub" style={{ marginBottom: 14 }}>
-        Mandamos um código de 6 números para <strong>{maskedTarget}</strong>.
+        Enviamos um código de 6 números para <strong>{maskedTarget}</strong>.
       </p>
 
       <div className="otp-grid" onPaste={onPaste}>
@@ -137,9 +152,10 @@ export function OtpStep({
             onChange={(e) => onDigitChange(i, e.target.value)}
             onKeyDown={(e) => onDigitKeyDown(i, e)}
             disabled={sending || confirming || tokenAlreadySet}
+            onFocus={(e) => e.target.select()}
             inputMode="numeric"
-            maxLength={1}
-            autoComplete="one-time-code"
+            // só a primeira recebe a sugestão do celular (sem maxLength, que cortaria o código em 1 número)
+            autoComplete={i === 0 ? "one-time-code" : "off"}
             aria-label={`Dígito ${i + 1}`}
           />
         ))}
@@ -155,7 +171,7 @@ export function OtpStep({
       {tokenAlreadySet && (
         <div className="fc-ok-linha">
           <IconeDuo nome="check" tamanho={18} tom="verde" />
-          {channel === "email" ? "Email verificado!" : "Telefone verificado!"}
+          {channel === "email" ? "E-mail verificado!" : "Telefone verificado!"}
         </div>
       )}
 

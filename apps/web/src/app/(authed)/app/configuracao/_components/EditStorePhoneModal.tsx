@@ -31,20 +31,15 @@ function maskPhone(raw: string): string {
 type Step = "input" | "otp";
 type Kind = "phone" | "whatsapp";
 
-const LABELS: Record<
-  Kind,
-  { fieldLabel: string; modalTitle: string; modalDesc: string; success: string }
-> = {
+const LABELS: Record<Kind, { fieldLabel: string; modalTitle: string; success: string }> = {
   phone: {
     fieldLabel: "Telefone comercial",
     modalTitle: "Editar telefone da loja",
-    modalDesc: "Vamos enviar um código pra confirmar o novo número.",
     success: "Telefone da loja atualizado!",
   },
   whatsapp: {
     fieldLabel: "WhatsApp comercial",
     modalTitle: "Editar WhatsApp da loja",
-    modalDesc: "Vamos enviar um código pra confirmar o novo número.",
     success: "WhatsApp da loja atualizado!",
   },
 };
@@ -139,9 +134,7 @@ export function EditStorePhoneModal({
     <EditFieldModal
       open={open}
       title={step === "input" ? labels.modalTitle : "Confirme o código"}
-      description={
-        step === "input" ? labels.modalDesc : `Enviamos um SMS pra ${maskPhone(newDigits)}.`
-      }
+      description={step === "input" ? undefined : `Enviamos um SMS pra ${maskPhone(newDigits)}.`}
       onClose={onClose}
       successState={success}
     >
@@ -181,7 +174,7 @@ export function EditStorePhoneModal({
               disabled={!isValid || !changed || busy}
               loading={busy}
             >
-              {busy ? "Enviando..." : "Continuar"}
+              {busy ? "Salvando..." : "Salvar"}
             </Button>
           </div>
         </>

@@ -28,7 +28,8 @@ import { AuthFlashcar } from "@/features/flashcar/components/AuthFlashcar";
 import { ComContaDoConvite } from "@/features/flashcar/convite/ComContaDoConvite";
 import { ConviteOk } from "@/features/flashcar/convite/ConviteOk";
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
-import { toFriendlyError } from "@/lib/error-messages";
+import { comBase } from "@/lib/base";
+import { naoExisteMais, toFriendlyError } from "@/lib/error-messages";
 import { employeesApi } from "@/lib/employees-api";
 
 function Olho({ fechado }: { fechado: boolean }): JSX.Element {
@@ -59,7 +60,9 @@ export default function ConvitePage(): JSX.Element {
 
   const [info, setInfo] = useState<InviteInfoResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // "acabou" = a API disse que o convite não vale; senão, não deu pra abrir agora (tem Tentar de novo)
+  const [loadError, setLoadError] = useState<{ acabou: boolean; mensagem: string } | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -73,12 +76,15 @@ export default function ConvitePage(): JSX.Element {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
     (async () => {
       try {
         const res = await employeesApi.getInvite(token);
         if (!cancelled) setInfo(res);
       } catch (err) {
-        if (!cancelled) setLoadError(toFriendlyError(err));
+        if (!cancelled)
+          setLoadError({ acabou: naoExisteMais(err), mensagem: toFriendlyError(err) });
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -86,7 +92,7 @@ export default function ConvitePage(): JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, tentativa]);
 
   const nameOk = name.trim().length >= 2;
   const passwordOk = password.length >= 8;
@@ -117,7 +123,7 @@ export default function ConvitePage(): JSX.Element {
     try {
       await employeesApi.aceitarComConta(token);
       setAceito(true);
-      setTimeout(() => window.location.assign("/app"), 1200);
+      setTimeout(() => window.location.assign(comBase("/app")), 1200);
     } catch (err) {
       setSaveError(toFriendlyError(err));
       setSaving(false);
@@ -130,11 +136,26 @@ export default function ConvitePage(): JSX.Element {
         <div className="fc-form" aria-busy="true">
           <span className="fc-convite-esqueleto" aria-hidden="true" />
         </div>
+      ) : loadError && !loadError.acabou ? (
+        <div className="fc-form fc-convite-estado">
+          <h1 className="fc-titulo">Não deu pra abrir o convite</h1>
+          <div className="auth-error" role="alert">
+            <span>{loadError.mensagem}</span>
+          </div>
+          <button
+            type="button"
+            className="fc-botao lv-brilho"
+            onClick={() => setTentativa((n) => n + 1)}
+          >
+            Tentar de novo
+            <span className="lv-brilho-f" aria-hidden="true" />
+          </button>
+        </div>
       ) : loadError || !info ? (
         <div className="fc-form fc-convite-estado">
           <h1 className="fc-titulo">Esse convite não vale mais</h1>
           <div className="auth-error" role="alert">
-            <span>{loadError ?? "Convite inválido ou expirado."}</span>
+            <span>{loadError?.mensagem ?? "Convite inválido ou expirado."}</span>
           </div>
           <Link href="/login" className="fc-botao lv-brilho">
             Ir pro login

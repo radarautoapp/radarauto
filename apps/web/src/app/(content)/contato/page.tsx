@@ -1,6 +1,6 @@
 /**
  * Página Contato
- * Propósito: canais de contato do RadarAuto (e-mail / suporte).
+ * Propósito: canais de contato da Flashcar (e-mail / suporte).
  * Contexto: rota /contato, route group (content).
  * Nota: sem formulário funcional — um form de verdade exige endpoint no
  *   backend (módulo email). Aqui usamos canais diretos (mailto).
@@ -8,15 +8,15 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Contato — RadarAuto",
-  description: "Fale com o RadarAuto: dúvidas, parcerias e suporte.",
+  title: "Contato — Flashcar",
+  description: "Fale com a Flashcar: dúvidas, parcerias e suporte.",
 };
 
 export default function ContatoPage() {
   return (
     <>
       <span className="content-eyebrow">Contato</span>
-      <h1>Fale com o RadarAuto</h1>
+      <h1>Fale com a Flashcar</h1>
       <p className="content-updated">Respondemos em horário comercial, de segunda a sexta.</p>
 
       <p>

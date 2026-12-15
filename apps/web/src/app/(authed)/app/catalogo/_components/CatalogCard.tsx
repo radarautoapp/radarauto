@@ -90,7 +90,12 @@ export function CatalogCard({ v, list, onFavoritar }: CatalogCardProps) {
       <div className="pv-foto">
         {v.coverPhoto ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={v.coverPhoto} alt={`${v.brand} ${v.model} ${v.year}`} />
+          <img
+            src={v.coverPhoto}
+            alt={`${v.brand} ${v.model} ${v.year}`}
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           <IconeDuo nome="car" tamanho={44} tom="cinza" />
         )}

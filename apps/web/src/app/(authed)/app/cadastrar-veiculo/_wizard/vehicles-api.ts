@@ -14,10 +14,8 @@ import type {
   SetVehicleStatusResponse,
 } from "@radar/types";
 
-import { apiFetch, tokenStorage } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { comprimirFoto } from "@/lib/comprimir-foto";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
 export interface CreateVehiclePayload {
   brand: string;
@@ -99,49 +97,44 @@ const BYTES_POR_ENVIO = 3.5 * 1024 * 1024;
 async function enviarLote(fotos: File[]): Promise<string[]> {
   const fd = new FormData();
   for (const foto of fotos) fd.append("photos", foto, foto.name);
-  const token = tokenStorage.get();
-  const res = await fetch(`${API_URL}/api/v1/vehicles/photos`, {
-    method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body: fd,
-  });
-  if (!res.ok) {
-    let body: unknown;
-    try {
-      body = await res.json();
-    } catch {
-      body = { code: "UNKNOWN", message: "Falha ao enviar as fotos." };
-    }
-    throw body;
-  }
-  return ((await res.json()) as { urls: string[] }).urls;
+  const r = await apiFetch<{ urls: string[] }>("/vehicles/photos", { method: "POST", body: fd });
+  return r.urls;
 }
+
+/** As que já subiram (por foto): se a internet cair no meio, "Publicar" de novo continua de onde parou. */
+const jaSubiu = new WeakMap<File, string>();
 
 /** Sobe as fotos novas em lotes (cada uma menor antes) e devolve as URLs na mesma ordem. */
 export async function subirFotos(fotos: File[], onProgresso?: ProgressoFotos): Promise<string[]> {
   if (fotos.length === 0) return [];
-  const urls: string[] = [];
-  let lote: File[] = [];
+  let lote: { original: File; foto: File }[] = [];
   let bytes = 0;
-  onProgresso?.(0, fotos.length);
+  const avisar = (): void =>
+    onProgresso?.(fotos.filter((f) => jaSubiu.has(f)).length, fotos.length);
+  avisar();
   const enviar = async (): Promise<void> => {
     if (lote.length === 0) return;
-    urls.push(...(await enviarLote(lote)));
-    onProgresso?.(urls.length, fotos.length);
+    const urls = await enviarLote(lote.map((x) => x.foto));
+    lote.forEach((x, i) => {
+      const url = urls[i];
+      if (url) jaSubiu.set(x.original, url);
+    });
+    avisar();
     lote = [];
     bytes = 0;
   };
   // uma foto por vez (no celular, abrir muitas fotos grandes juntas estoura a memória)
   for (const original of fotos) {
+    if (jaSubiu.has(original)) continue;
     const foto = await comprimirFoto(original, original.name);
     const cheio =
       lote.length >= FOTOS_POR_ENVIO || (lote.length > 0 && bytes + foto.size > BYTES_POR_ENVIO);
     if (cheio) await enviar();
-    lote.push(foto);
+    lote.push({ original, foto });
     bytes += foto.size;
   }
   await enviar();
-  return urls;
+  return fotos.map((f) => jaSubiu.get(f)).filter((u): u is string => !!u);
 }
 
 export const vehiclesApi = {
@@ -193,24 +186,10 @@ export const vehiclesApi = {
     const fd = new FormData();
     fd.append("data", JSON.stringify({ ...payload, photoOrder: ordem }));
 
-    const token = tokenStorage.get();
-    const res = await fetch(`${API_URL}/api/v1/vehicles/${id}`, {
+    return apiFetch<{ id: string; photos: string[] }>(`/vehicles/${id}`, {
       method: "PATCH",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: fd,
     });
-
-    if (!res.ok) {
-      let body: unknown;
-      try {
-        body = await res.json();
-      } catch {
-        body = { code: "UNKNOWN", message: "Falha ao atualizar veículo." };
-      }
-      throw body;
-    }
-
-    return (await res.json()) as { id: string; photos: string[] };
   },
 
   async create(
@@ -223,23 +202,6 @@ export const vehiclesApi = {
     const fd = new FormData();
     fd.append("data", JSON.stringify({ ...payload, photoUrls }));
 
-    const token = tokenStorage.get();
-    const res = await fetch(`${API_URL}/api/v1/vehicles`, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: fd,
-    });
-
-    if (!res.ok) {
-      let body: unknown;
-      try {
-        body = await res.json();
-      } catch {
-        body = { code: "UNKNOWN", message: "Falha ao cadastrar veículo." };
-      }
-      throw body;
-    }
-
-    return (await res.json()) as CreateVehicleResult;
+    return apiFetch<CreateVehicleResult>("/vehicles", { method: "POST", body: fd });
   },
 };

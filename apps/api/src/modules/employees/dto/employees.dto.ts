@@ -5,7 +5,7 @@ export const PAPEIS_DA_EQUIPE = ["funcionario", "gestor"] as const;
 export type PapelDaEquipe = (typeof PAPEIS_DA_EQUIPE)[number];
 
 export class InviteEmployeeDto {
-  @IsEmail({}, { message: "Email inválido" })
+  @IsEmail({}, { message: "E-mail inválido" })
   @MaxLength(255)
   email!: string;
 

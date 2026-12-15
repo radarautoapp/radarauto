@@ -91,12 +91,13 @@ export class BrasilApiProvider implements CnpjProvider {
     return {
       cnpj: p.cnpj,
       legalName: p.razao_social,
-      tradeName: p.nome_fantasia,
+      // a Receita manda "" em muitos CNPJs sem nome fantasia, telefone ou e-mail: vira null, como na ReceitaWS
+      tradeName: p.nome_fantasia?.trim() || null,
       status: statusMap[p.descricao_situacao_cadastral?.toUpperCase()] ?? "DESCONHECIDA",
       statusReason: p.descricao_motivo_situacao_cadastral,
       openedAt: p.data_inicio_atividade,
-      phone: p.ddd_telefone_1,
-      email: p.email,
+      phone: p.ddd_telefone_1?.trim() || null,
+      email: p.email?.trim() || null,
       city: p.municipio,
       state: p.uf,
       zip: p.cep,

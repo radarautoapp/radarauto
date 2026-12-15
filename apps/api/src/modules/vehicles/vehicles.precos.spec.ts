@@ -47,13 +47,24 @@ function servico(extra: Record<string, unknown> = {}) {
   const prisma = {
     vehicle: {
       findFirst: jest.fn(),
+      findUnique: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn().mockResolvedValue({}),
     },
-    store: { findUnique: jest.fn().mockResolvedValue({ sellingStatus: "APPROVED" }) },
-    listing: { update: jest.fn().mockResolvedValue({ status: "ACTIVE" }) },
+    store: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ sellingStatus: "APPROVED", city: "Blumenau", state: "SC" }),
+    },
+    listing: {
+      update: jest.fn().mockResolvedValue({ status: "ACTIVE" }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(),
     ...extra,
   };
+  prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) => fn(prisma));
   const service = new VehiclesService(prisma as never, {} as never);
   return { prisma, service, interno: service as unknown as Interno };
 }
@@ -128,9 +139,106 @@ describe("VehiclesService — os dois preços", () => {
       where: { id: "v-1" },
       data: { price: 1_200_000, clientPrice: 1_000_000 },
     });
-    expect(prisma.listing.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ status: "ACTIVE" }) }),
+    // só aprova se ainda estiver aguardando (dois donos ao mesmo tempo)
+    expect(prisma.listing.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "l-1", status: "PENDING" },
+        data: expect.objectContaining({ status: "ACTIVE" }),
+      }),
     );
+  });
+
+  it("outro dono aprovou primeiro: NOT_PENDING, e o preço dele fica", async () => {
+    const { prisma, service } = servico();
+    prisma.vehicle.findFirst.mockResolvedValue({
+      ...carro,
+      listing: { id: "l-1", status: "PENDING", views: 0, favorites: 0, publishedAt: null },
+    });
+    prisma.listing.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.approve(lojista, "v-1", { price: 1 })).rejects.toMatchObject({
+      response: { code: "NOT_PENDING" },
+    });
+    expect(prisma.vehicle.update).not.toHaveBeenCalled();
+  });
+
+  it("o negociador salva enquanto o dono publica: vale o preço relido depois da trava", async () => {
+    const aguardando = {
+      ...carro,
+      optionals: [],
+      listing: {
+        id: "l-1",
+        status: "PENDING",
+        createdById: "u-2",
+        views: 0,
+        favorites: 0,
+        publishedAt: null,
+      },
+    };
+    const { prisma, service } = servico();
+    prisma.vehicle.findFirst.mockResolvedValue(aguardando);
+    prisma.store.findUnique.mockResolvedValue({
+      sellingStatus: "APPROVED",
+      city: "Blumenau",
+      state: "SC",
+    });
+    // quando a trava libera, o dono já pôs no ar por R$ 12.000
+    prisma.vehicle.findUnique.mockResolvedValue({
+      price: 1_200_000,
+      clientPrice: 1_000_000,
+      listing: { status: "ACTIVE" },
+    });
+    prisma.vehicle.update.mockResolvedValue({ ...aguardando, price: 1_200_000 });
+
+    await service.update(
+      funcionario,
+      "v-1",
+      { ...carro, clientPrice: 900_000, photoOrder: ["p1"] } as never,
+      [],
+    );
+
+    expect(prisma.vehicle.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ price: 1_200_000, clientPrice: 900_000 }),
+      }),
+    );
+  });
+
+  it("a edição não troca a ficha nem a FIPE, mesmo que o pedido mande outras", async () => {
+    const { prisma, service } = servico();
+    const noAr = {
+      ...carro,
+      optionals: [],
+      listing: {
+        id: "l-1",
+        status: "ACTIVE",
+        createdById: "u-2",
+        views: 0,
+        favorites: 0,
+        publishedAt: null,
+      },
+    };
+    prisma.vehicle.findFirst.mockResolvedValue(noAr);
+    prisma.vehicle.findUnique.mockResolvedValue(noAr);
+    prisma.vehicle.update.mockResolvedValue(noAr);
+
+    await service.update(
+      funcionario,
+      "v-1",
+      {
+        ...carro,
+        brand: "Ferrari",
+        km: 1,
+        fipe: 900_000_000,
+        clientPrice: 900_000,
+        photoOrder: ["p1"],
+      } as never,
+      [],
+    );
+
+    const { data } = prisma.vehicle.update.mock.calls[0]![0] as { data: Record<string, unknown> };
+    for (const campo of ["brand", "model", "version", "year", "yearModel", "km", "fipe", "plate"])
+      expect(data).not.toHaveProperty(campo);
   });
 
   it("a lista e a edição não mandam o preço de venda pro funcionário", async () => {

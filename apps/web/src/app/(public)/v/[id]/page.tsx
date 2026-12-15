@@ -33,8 +33,11 @@ type Preview = {
   coverPhoto: string | null;
 };
 
+/** "sumiu" = a API disse que o carro não está mais no ar; null = não deu pra saber (o link abre sem a prévia). */
+type Resposta = Preview | "sumiu" | null;
+
 /** Uma busca por pedido (o cache junta a do generateMetadata com a da página). */
-const fetchPreview = cache(async (id: string): Promise<Preview | null> => {
+const fetchPreview = cache(async (id: string): Promise<Resposta> => {
   const api = process.env.NEXT_PUBLIC_API_URL;
   if (!api) {
     // Sem a variável o link ainda abre (login e anúncio), só sem a prévia do carro: avisa no log.
@@ -45,6 +48,7 @@ const fetchPreview = cache(async (id: string): Promise<Preview | null> => {
     const res = await fetch(`${api}/api/v1/catalog/${encodeURIComponent(id)}/preview`, {
       cache: "no-store",
     });
+    if (res.status === 404) return "sumiu";
     if (!res.ok) return null;
     return (await res.json()) as Preview;
   } catch {
@@ -78,7 +82,7 @@ export async function generateMetadata({
   const { id } = await params;
   const p = await fetchPreview(id);
 
-  if (!p) {
+  if (!p || p === "sumiu") {
     return {
       title: "Flashcar — Garimpe. Compre abaixo da FIPE.",
       description:
@@ -119,5 +123,11 @@ export default async function PublicVehiclePreviewPage({
 }) {
   const { id } = await params;
   const p = await fetchPreview(id);
-  return <LinkDoCarro id={id} carro={p ? carroDoLink(p) : null} />;
+  return (
+    <LinkDoCarro
+      id={id}
+      carro={p && p !== "sumiu" ? carroDoLink(p) : null}
+      saiuDoAr={p === "sumiu"}
+    />
+  );
 }

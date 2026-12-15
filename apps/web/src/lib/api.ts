@@ -11,13 +11,22 @@
  * Tratamento de erros:
  *  - Resposta !ok → ApiClientError(code, message, status)
  *  - Network failure (TypeError no fetch) → ApiClientError("NETWORK_ERROR", ..., 0)
- *  - 401 fora do login → emite 'radar:auth-expired' (handler global no layout faz logout)
+ *  - Sem resposta em TEMPO_MAXIMO → ApiClientError("TIMEOUT", ..., 0)
+ *  - 401 fora do login → emite 'radar:auth-expired' (handler global no layout faz logout). Só quando a API RECUSOU a
+ *    renovação: sem internet ou com a API fora, o login guardado fica e a pessoa vê "sem conexão" (15/12/2026;
+ *    antes um tropeço de rede apagava a sessão de 90 dias e mandava pro login).
+ *  - 409 UNIT_CHANGED → emite 'radar:unidade-trocada' (a pessoa trocou de loja em outra aba)
+ *
+ * Arquivo (multipart): passe um FormData no `body` — mesmo token, renovação, unidade e erros.
  *
  * Pra mensagens amigáveis no consumidor, use `toFriendlyError` de ./error-messages.
  */
 import type { ApiError } from "@radar/types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+import { useAuthStore } from "@/stores/auth.store";
+
+/** O endereço da API. Sem valor padrão: sem a variável o site nem monta (next.config.mjs). */
+export const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const TOKEN_KEY = "radar:token";
 const REFRESH_KEY = "radar:refresh";
 const SESSION_KEY = "radar:session";
@@ -30,6 +39,13 @@ const AUTH_EXPIRED_CODES = new Set(["UNAUTHORIZED", "SESSION_INVALID", "REFRESH_
 
 /** Evento global emitido quando a sessão expira. Handler fica no layout autenticado. */
 export const AUTH_EXPIRED_EVENT = "radar:auth-expired";
+
+/** Evento global: a unidade desta tela não é mais a da sessão (trocada em outra aba). Handler no layout. */
+export const UNIDADE_TROCADA_EVENT = "radar:unidade-trocada";
+
+/** Quanto espera a API antes de desistir (ms); envio de arquivo espera mais, pela internet do celular. */
+const TEMPO_MAXIMO = 20_000;
+const TEMPO_MAXIMO_ARQUIVO = 90_000;
 
 export class ApiClientError extends Error {
   constructor(
@@ -50,9 +66,24 @@ interface RequestOptions extends Omit<RequestInit, "body" | "headers"> {
 }
 
 export const tokenStorage = {
+  /** A chave do login no armazenamento (quem ouve as outras abas precisa saber qual é). */
+  CHAVE_DO_LOGIN: TOKEN_KEY,
   get: (): string | null => {
     if (typeof window === "undefined") return null;
     return window.localStorage.getItem(TOKEN_KEY);
+  },
+  /** De quem é o login guardado, lido do próprio token (sem perguntar pra API). */
+  getUserId: (): string | null => {
+    const miolo = tokenStorage.get()?.split(".")[1];
+    if (!miolo) return null;
+    try {
+      const dados = JSON.parse(atob(miolo.replace(/-/g, "+").replace(/_/g, "/"))) as {
+        sub?: string;
+      };
+      return dados.sub ?? null;
+    } catch {
+      return null;
+    }
   },
   set: (token: string): void => {
     if (typeof window === "undefined") return;
@@ -92,45 +123,76 @@ export const tokenStorage = {
  * baterem 401 ao mesmo tempo, todas aguardam a MESMA promise de refresh,
  * evitando uma tempestade de chamadas a /auth/refresh.
  */
-let refreshInFlight: Promise<boolean> | null = null;
+let refreshInFlight: Promise<Renovacao> | null = null;
 
-async function callRefreshOnce(): Promise<boolean> {
+/** Faz o pedido com prazo: sem resposta, desiste com TIMEOUT (antes a tela ficava carregando pra sempre). */
+async function comPrazo(
+  ms: number,
+  signal: AbortSignal | null | undefined,
+  pedir: (prazo: AbortSignal) => Promise<Response>,
+): Promise<Response> {
+  const desistir = new AbortController();
+  const relogio = setTimeout(() => desistir.abort(), ms);
+  const cancelar = (): void => desistir.abort();
+  if (signal?.aborted) cancelar();
+  else signal?.addEventListener("abort", cancelar, { once: true });
+  try {
+    return await pedir(desistir.signal);
+  } catch (err) {
+    // quem desistiu foi o relógio, e não quem pediu
+    if (desistir.signal.aborted && !signal?.aborted)
+      throw new ApiClientError("TIMEOUT", "A conexão demorou demais.", 0);
+    throw err;
+  } finally {
+    clearTimeout(relogio);
+    signal?.removeEventListener("abort", cancelar);
+  }
+}
+
+/** "recusou" = a API disse que a sessão acabou; "falhou" = sem internet ou API fora (a sessão pode estar boa). */
+type Renovacao = "ok" | "recusou" | "falhou";
+
+async function callRefreshOnce(): Promise<Renovacao> {
   const refreshToken = tokenStorage.getRefresh();
   const sessionId = tokenStorage.getSessionId();
-  if (!refreshToken || !sessionId) return false;
+  if (!refreshToken || !sessionId) return "recusou";
 
   try {
-    const res = await fetch(`${API_URL}/api/v1/auth/refresh`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId, refreshToken }),
-    });
-    if (!res.ok) return false;
+    const res = await comPrazo(TEMPO_MAXIMO, null, (prazo) =>
+      fetch(`${API_URL}/api/v1/auth/refresh`, {
+        method: "POST",
+        signal: prazo,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, refreshToken }),
+      }),
+    );
+    if (res.status === 401 || res.status === 403) return "recusou";
+    if (!res.ok) return "falhou";
     const data = (await res.json()) as { token?: string; refreshToken?: string };
-    if (!data.token) return false;
+    if (!data.token) return "falhou";
     tokenStorage.set(data.token);
     if (data.refreshToken) tokenStorage.setRefresh(data.refreshToken);
-    return true;
+    return "ok";
   } catch {
-    return false;
+    return "falhou";
   }
 }
 
 /**
- * Tenta renovar o token até `maxAttempts` vezes. Reusa a renovação em
- * andamento se já houver uma (fila). Retorna true se renovou.
+ * Tenta renovar o token até `maxAttempts` vezes (recusa não adianta repetir). Reusa a renovação em
+ * andamento se já houver uma (fila).
  */
-async function tryRefresh(maxAttempts = 3): Promise<boolean> {
+async function tryRefresh(maxAttempts = 3): Promise<Renovacao> {
   if (refreshInFlight) return refreshInFlight;
 
   refreshInFlight = (async () => {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      const ok = await callRefreshOnce();
-      if (ok) return true;
+      const r = await callRefreshOnce();
+      if (r !== "falhou") return r;
       // pequeno intervalo entre tentativas (200ms, 400ms, ...)
-      if (attempt < maxAttempts) await new Promise((r) => setTimeout(r, attempt * 200));
+      if (attempt < maxAttempts) await new Promise((res) => setTimeout(res, attempt * 200));
     }
-    return false;
+    return "falhou";
   })();
 
   try {
@@ -140,24 +202,46 @@ async function tryRefresh(maxAttempts = 3): Promise<boolean> {
   }
 }
 
+/**
+ * O login e a unidade que está na tela. A API recusa (409) se a sessão estiver em outra unidade: a sessão é uma só por
+ * navegador, e quem trocava de loja numa aba e voltava pra outra publicava o carro na loja errada (15/12/2026). As
+ * rotas /auth não levam (são elas que descobrem e trocam a unidade).
+ */
+export function cabecalhosDaSessao(path: string): Record<string, string> {
+  const token = tokenStorage.get();
+  const unidade = path.startsWith("/auth/") ? null : useAuthStore.getState().user?.storeId;
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(unidade ? { "x-unidade": unidade } : {}),
+  };
+}
+
 async function executeRequest(path: string, options: RequestOptions): Promise<Response> {
-  const { body, headers = {}, skipAuth, ...rest } = options;
+  const { body, headers = {}, skipAuth, signal, ...rest } = options;
+  const arquivo = typeof FormData !== "undefined" && body instanceof FormData;
 
   const finalHeaders: Record<string, string> = {
-    "Content-Type": "application/json",
+    // com arquivo, quem põe o tipo (e o separador das partes) é o navegador
+    ...(arquivo ? {} : { "Content-Type": "application/json" }),
     ...headers,
+    ...(skipAuth ? {} : cabecalhosDaSessao(path)),
   };
 
-  if (!skipAuth) {
-    const token = tokenStorage.get();
-    if (token) finalHeaders.Authorization = `Bearer ${token}`;
-  }
+  return comPrazo(arquivo ? TEMPO_MAXIMO_ARQUIVO : TEMPO_MAXIMO, signal, (prazo) =>
+    fetch(`${API_URL}/api/v1${path}`, {
+      ...rest,
+      signal: prazo,
+      headers: finalHeaders,
+      body: body === undefined ? undefined : arquivo ? (body as FormData) : JSON.stringify(body),
+    }),
+  );
+}
 
-  return fetch(`${API_URL}/api/v1${path}`, {
-    ...rest,
-    headers: finalHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+/** Falha sem resposta da API: cancelado e tempo esgotado sobem como são; o resto é "sem conexão". */
+function semResposta(err: unknown): unknown {
+  if (err instanceof ApiClientError) return err;
+  if (err instanceof DOMException && err.name === "AbortError") return err;
+  return new ApiClientError("NETWORK_ERROR", "Sem conexão. Verifique sua internet.", 0);
 }
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -167,8 +251,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   try {
     res = await executeRequest(path, options);
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") throw err;
-    throw new ApiClientError("NETWORK_ERROR", "Sem conexão. Verifique sua internet.", 0);
+    throw semResposta(err);
   }
 
   // Access token expirado: tenta renovar via refresh token e refaz a requisição UMA vez.
@@ -181,13 +264,14 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     tokenStorage.getRefresh() &&
     typeof window !== "undefined"
   ) {
-    const renewed = await tryRefresh();
-    if (renewed) {
+    const renovacao = await tryRefresh();
+    // não deu pra perguntar: o login guardado pode estar bom, então não desloga
+    if (renovacao === "falhou") throw semResposta(null);
+    if (renovacao === "ok") {
       try {
         res = await executeRequest(path, options);
       } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") throw err;
-        throw new ApiClientError("NETWORK_ERROR", "Sem conexão. Verifique sua internet.", 0);
+        throw semResposta(err);
       }
     }
   }
@@ -210,6 +294,9 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       typeof window !== "undefined"
     ) {
       window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
+    }
+    if (payload.code === "UNIT_CHANGED" && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(UNIDADE_TROCADA_EVENT));
     }
 
     throw new ApiClientError(payload.code, payload.message, res.status, payload.details);

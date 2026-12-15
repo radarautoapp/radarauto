@@ -2,34 +2,26 @@
  * Root Page (/)
  *
  * Visitante não-logado → vê a landing da Flashcar (features/flashcar/landing).
- * Logado → redireciona pro /app (catálogo).
+ * Logado → vai pro /app (LevaProPainel).
  *
- * O gate de auth é client-side (token em sessionStorage). Enquanto verifica,
- * mostra a landing (evita flash pra quem não está logado, que é a maioria).
+ * A landing vem pronta do servidor (15/12/2026): antes a página chegava vazia e só aparecia depois do JavaScript,
+ * então o Google e os robôs de prévia não liam nada e no celular demorava mais pra abrir.
  */
-"use client";
-
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-
-import { tokenStorage } from "@/lib/api";
-
 import { FlashcarLanding } from "@/features/flashcar/landing/FlashcarLanding";
+import { comBase } from "@/lib/base";
 
-export default function RootPage() {
-  const router = useRouter();
-  const [checking, setChecking] = useState(true);
+import { LevaProPainel } from "./LevaProPainel";
 
-  useEffect(() => {
-    const token = tokenStorage.get();
-    if (token) {
-      router.replace("/app");
-    } else {
-      setChecking(false);
-    }
-  }, [router]);
+/** Roda antes de a página aparecer: quem já entrou não vê a landing piscar. */
+const SCRIPT_DE_ENTRADA = `try{if(localStorage.getItem("radar:token")){document.documentElement.style.visibility="hidden";location.replace(${JSON.stringify(comBase("/app"))})}}catch(e){}`;
 
-  // Logado: não renderiza a landing (vai redirecionar). Deslogado: mostra a landing.
-  if (checking) return null;
-  return <FlashcarLanding />;
+export default function RootPage(): JSX.Element {
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: SCRIPT_DE_ENTRADA }} />
+      <LevaProPainel>
+        <FlashcarLanding />
+      </LevaProPainel>
+    </>
+  );
 }

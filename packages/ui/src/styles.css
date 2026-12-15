@@ -23,7 +23,8 @@
  * Tailwind continua disponível em paralelo para spacing/layout em telas.
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+/* A Sora e a Plus Jakarta Sans (design antigo) saíram em 15/12/2026: nenhuma tela usa, e toda página pedia as duas ao
+ * Google. As telas usam a Open Sans, servida pelo próprio site (apps/web, features/flashcar/fonte.ts). */
 :root{
   --bg:#F6F8FB; --bg-2:#EEF2F7; --card:#FFFFFF; --border:#E2E8F0;
   --text:#0F172A; --muted:#64748B;
@@ -36,8 +37,8 @@
   --sh-sm:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.03);
   --sh:0 4px 18px rgba(15,23,42,.05),0 1px 4px rgba(15,23,42,.03);
   --sh-lg:0 16px 40px rgba(15,23,42,.09);
-  --font:'Plus Jakarta Sans',-apple-system,system-ui,sans-serif;
-  --display:'Sora',var(--font);
+  --font:-apple-system,system-ui,sans-serif;
+  --display:var(--font);
 }
 *{box-sizing:border-box;}
 .ra-root{font-family:var(--font);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;min-height:100vh;}

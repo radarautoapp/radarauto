@@ -16,8 +16,12 @@ import { veAsVisitas } from "../../common/papeis-da-loja";
 import { paywallLigado, temAcessoCompleto } from "../../common/paywall";
 import { garantirQueCompra } from "../../common/quem-compra";
 import { filtroDosCarrosQueVe } from "../../common/quem-mexe-no-carro";
+import { travar } from "../../common/trava";
 import { PrismaService } from "../../prisma/prisma.service";
 import { computeLeadPoints, computeLeadScore } from "./lead-score";
+
+/** Teto de um envio de tempo de tela (30 min): aba esquecida aberta ou número inventado não viram interesse. */
+const TEMPO_MAXIMO = 30 * 60;
 
 /** Eventos que alimentam o engine. */
 export type LeadEvent =
@@ -53,76 +57,83 @@ export class LeadsService {
     }
 
     // O lead é único por (listing × visitante). visitorId = id do usuário logado.
-    const existing = await this.prisma.lead.findFirst({
-      where: { listingId: listing.id, visitorId: user.id, deletedAt: null },
+    // Um evento por vez (common/trava.ts): o toque no WhatsApp e o tempo de tela chegam juntos quando a pessoa sai da
+    // página. Sem a trava os dois liam o mesmo estado e o segundo gravava por cima: o interessado perdia o "clicou
+    // no WhatsApp", o primeiro contato podia criar dois registros e o contador de favoritos inflava (15/12/2026).
+    await this.prisma.$transaction(async (tx) => {
+      await travar(tx, `interessado:${listing.id}:${user.id}`);
+      const existing = await tx.lead.findFirst({
+        where: { listingId: listing.id, visitorId: user.id, deletedAt: null },
+      });
+
+      const now = new Date();
+
+      // Estado base (existente ou novo).
+      const base = existing ?? {
+        clicks: 0,
+        avgTimeSeconds: 0,
+        favorited: false,
+        whatsappClicked: false,
+        telegramClicked: false,
+        lastSeen: now,
+      };
+
+      // Aplica o evento sobre o estado base.
+      const next = {
+        clicks: base.clicks,
+        avgTimeSeconds: base.avgTimeSeconds,
+        favorited: base.favorited,
+        whatsappClicked: base.whatsappClicked,
+        telegramClicked: base.telegramClicked,
+        lastSeen: now, // qualquer evento atualiza a recência
+      };
+
+      switch (event.type) {
+        case "view":
+          next.clicks = base.clicks + 1;
+          break;
+        case "time":
+          // acumula o tempo total na tela (não é média móvel; somatório), até TEMPO_MAXIMO por envio
+          next.avgTimeSeconds =
+            base.avgTimeSeconds + Math.min(TEMPO_MAXIMO, Math.max(0, Math.round(event.seconds)));
+          break;
+        case "favorite":
+          next.favorited = event.value;
+          break;
+        case "contact":
+          if (event.channel === "whatsapp") next.whatsappClicked = true;
+          else next.telegramClicked = true;
+          break;
+      }
+
+      const score = computeLeadScore({ ...next, now });
+
+      // Favorito (14/12/2026): o contador do anúncio (Listing.favorites, que entra no ranking) só muda
+      // quando o estado muda — salvar duas vezes não conta dobrado.
+      if (event.type === "favorite" && next.favorited !== base.favorited) {
+        await tx.listing.update({
+          where: { id: listing.id },
+          data: { favorites: { increment: next.favorited ? 1 : -1 } },
+        });
+      }
+
+      if (existing) {
+        await tx.lead.update({
+          where: { id: existing.id },
+          data: { ...next, score },
+        });
+      } else {
+        await tx.lead.create({
+          data: {
+            listingId: listing.id,
+            visitorId: user.id,
+            name: user.name,
+            ...next,
+            score,
+          },
+        });
+      }
     });
-
-    const now = new Date();
-
-    // Estado base (existente ou novo).
-    const base = existing ?? {
-      clicks: 0,
-      avgTimeSeconds: 0,
-      favorited: false,
-      whatsappClicked: false,
-      telegramClicked: false,
-      lastSeen: now,
-    };
-
-    // Aplica o evento sobre o estado base.
-    const next = {
-      clicks: base.clicks,
-      avgTimeSeconds: base.avgTimeSeconds,
-      favorited: base.favorited,
-      whatsappClicked: base.whatsappClicked,
-      telegramClicked: base.telegramClicked,
-      lastSeen: now, // qualquer evento atualiza a recência
-    };
-
-    switch (event.type) {
-      case "view":
-        next.clicks = base.clicks + 1;
-        break;
-      case "time":
-        // acumula o tempo total na tela (não é média móvel; somatório)
-        next.avgTimeSeconds = base.avgTimeSeconds + Math.max(0, Math.round(event.seconds));
-        break;
-      case "favorite":
-        next.favorited = event.value;
-        break;
-      case "contact":
-        if (event.channel === "whatsapp") next.whatsappClicked = true;
-        else next.telegramClicked = true;
-        break;
-    }
-
-    const score = computeLeadScore({ ...next, now });
-
-    // Favorito (14/12/2026): o contador do anúncio (Listing.favorites, que entra no ranking) só muda
-    // quando o estado muda — salvar duas vezes não conta dobrado.
-    if (event.type === "favorite" && next.favorited !== base.favorited) {
-      await this.prisma.listing.update({
-        where: { id: listing.id },
-        data: { favorites: { increment: next.favorited ? 1 : -1 } },
-      });
-    }
-
-    if (existing) {
-      await this.prisma.lead.update({
-        where: { id: existing.id },
-        data: { ...next, score },
-      });
-    } else {
-      await this.prisma.lead.create({
-        data: {
-          listingId: listing.id,
-          visitorId: user.id,
-          name: user.name,
-          ...next,
-          score,
-        },
-      });
-    }
   }
 
   /**
@@ -169,7 +180,14 @@ export class LeadsService {
     }
 
     const vehicles = await this.prisma.vehicle.findMany({
-      where: { storeId: user.storeId, deletedAt: null, ...filtroDosCarrosQueVe(user) },
+      where: {
+        storeId: user.storeId,
+        deletedAt: null,
+        // loja inativa (o admin desligou) não recebe nome nem telefone de comprador: o site já esconde a tela, e a
+        // API respondia pra quem chamasse direto (15/12/2026)
+        store: { is: { sellingStatus: "APPROVED" } },
+        ...filtroDosCarrosQueVe(user),
+      },
       select: {
         id: true,
         brand: true,

@@ -59,7 +59,7 @@ const buscarCarros = (params: ListaAdminQuery): Promise<CarrosAdminResponse> =>
   carrosAdminApi.listar(params);
 
 function LinhaCarro({ c }: { c: CarroAdmin }): JSX.Element {
-  const nome = `${c.brand} ${c.model} ${c.year}/${c.yearModel}`;
+  const nome = `${c.brand} ${c.model} ${c.year}`; // um ano só (15/12/2026)
   const naVitrine = c.status === "ACTIVE" && c.loja.ativa;
   const abaixo = c.fipe > 0 ? Math.round(((c.fipe - c.price) / c.fipe) * 100) : 0;
   const situacao = c.status ? SITUACAO[c.status] : { texto: "Sem anúncio", classe: "outro" };
@@ -77,7 +77,7 @@ function LinhaCarro({ c }: { c: CarroAdmin }): JSX.Element {
         <span className="ad-loja-nome">
           <span className="ad-carro-titulo">
             {naVitrine ? (
-              <Link className="ad-carro-nome" href={`/app/catalogo/${c.id}`}>
+              <Link className="ad-carro-nome" href={`/app/catalogo/${c.id}`} prefetch={false}>
                 {nome}
               </Link>
             ) : (

@@ -1,5 +1,5 @@
 {
   "extends": "@radar/tsconfig/react-library.json",
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "global.d.ts"],
   "exclude": ["node_modules", "dist"]
 }

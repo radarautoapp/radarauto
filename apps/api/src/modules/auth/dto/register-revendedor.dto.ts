@@ -32,7 +32,7 @@ export class RegisterRevendedorDto {
 
   @IsString()
   @Length(11, 14, { message: "CPF deve ter 11 dígitos" })
-  @Matches(/^[\d.\-]+$/, { message: "CPF inválido" })
+  @Matches(/^[\d.-]+$/, { message: "CPF inválido" })
   cpf!: string;
 
   @IsString()
@@ -41,7 +41,7 @@ export class RegisterRevendedorDto {
   password!: string;
 
   @IsString()
-  @MinLength(20, { message: "Token de verificação de email inválido" })
+  @MinLength(20, { message: "Token de verificação de e-mail inválido" })
   emailVerificationToken!: string;
 
   @IsOptional()

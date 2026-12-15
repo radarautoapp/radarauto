@@ -1,15 +1,16 @@
 /**
  * Página Termos de Uso
- * Propósito: termos de uso da plataforma RadarAuto.
+ * Propósito: termos de uso da plataforma Flashcar.
  * Contexto: rota /termos, route group (content).
  * ATENÇÃO: RASCUNHO — precisa de revisão jurídica antes de publicar.
  *   Trechos com <span className="content-fill"> devem ser preenchidos.
  */
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Termos de Uso — RadarAuto",
-  description: "Termos e condições de uso da plataforma RadarAuto.",
+  title: "Termos de Uso — Flashcar",
+  description: "Termos e condições de uso da plataforma Flashcar.",
 };
 
 export default function TermosPage() {
@@ -32,16 +33,16 @@ export default function TermosPage() {
 
       <h2>1. Aceitação dos termos</h2>
       <p>
-        Ao acessar ou usar o RadarAuto (&ldquo;plataforma&rdquo;), operado por{" "}
+        Ao acessar ou usar a Flashcar (&ldquo;plataforma&rdquo;), operada por{" "}
         <span className="content-fill">[razão social]</span>, CNPJ{" "}
-        <span className="content-fill">[CNPJ]</span> (&ldquo;RadarAuto&rdquo;, &ldquo;nós&rdquo;),
+        <span className="content-fill">[CNPJ]</span> (&ldquo;Flashcar&rdquo;, &ldquo;nós&rdquo;),
         você concorda com estes Termos de Uso. Se não concordar, não utilize a plataforma.
       </p>
 
-      <h2>2. O que é o RadarAuto</h2>
+      <h2>2. O que é a Flashcar</h2>
       <p>
-        O RadarAuto é uma plataforma que conecta compradores e revendedores a lojas e revendas que
-        anunciam veículos. O RadarAuto <strong>não é parte das negociações</strong> entre usuários e
+        A Flashcar é uma plataforma que conecta compradores e revendedores a lojas e revendas que
+        anunciam veículos. A Flashcar <strong>não é parte das negociações</strong> entre usuários e
         lojas e <strong>não intermedeia pagamentos</strong>: a negociação e o pagamento ocorrem
         diretamente entre o comprador e a loja anunciante.
       </p>
@@ -61,7 +62,7 @@ export default function TermosPage() {
 
       <h2>4. Planos e assinatura</h2>
       <p>
-        O acesso aos planos do RadarAuto se dá por <strong>assinatura</strong>, com{" "}
+        O acesso aos planos da Flashcar se dá por <strong>assinatura</strong>, com{" "}
         <strong>renovação automática</strong> até o cancelamento. Você pode cancelar a renovação a
         qualquer momento nas configurações da conta; o cancelamento encerra a renovação futura, sem
         reembolso do período já pago, salvo quando exigido por lei. Valores e condições dos planos:{" "}
@@ -79,7 +80,7 @@ export default function TermosPage() {
           prévio.
         </li>
         <li>
-          O RadarAuto destaca oportunidades abaixo da tabela FIPE, mas <strong>não garante</strong>{" "}
+          A Flashcar destaca oportunidades abaixo da tabela FIPE, mas <strong>não garante</strong>{" "}
           quantidade mínima de veículos nessa condição nem percentual mínimo de desconto.
         </li>
       </ul>
@@ -93,14 +94,14 @@ export default function TermosPage() {
 
       <h2>7. Propriedade intelectual</h2>
       <p>
-        A marca, o software, o layout e os conteúdos do RadarAuto são protegidos e não podem ser
+        A marca, o software, o layout e os conteúdos da Flashcar são protegidos e não podem ser
         copiados ou reutilizados sem autorização. O conteúdo dos anúncios pertence às lojas
         anunciantes.
       </p>
 
       <h2>8. Limitação de responsabilidade</h2>
       <p>
-        O RadarAuto é disponibilizado &ldquo;no estado em que se encontra&rdquo;. Não nos
+        A Flashcar é disponibilizada &ldquo;no estado em que se encontra&rdquo;. Não nos
         responsabilizamos por negociações, defeitos, vícios ou prejuízos decorrentes de transações
         realizadas diretamente entre usuários e lojas.{" "}
         <span className="content-fill">[ajustar conforme orientação jurídica]</span>
@@ -122,7 +123,7 @@ export default function TermosPage() {
       <h2>11. Contato</h2>
       <p>
         Dúvidas sobre estes Termos? Fale com a gente em{" "}
-        <a href="/contato">nossa página de contato</a>.
+        <Link href="/contato">nossa página de contato</Link>.
       </p>
     </>
   );

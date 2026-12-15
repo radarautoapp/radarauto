@@ -745,6 +745,12 @@
     display: none;
   }
 }
+/* tela estreita (celular com zoom de tela): "Aguardando aprovação" desce, senão cobria a etiqueta "-30% FIPE" */
+@media (max-width: 350px) {
+  .fc-painel .mv-situacao.espera {
+    top: 52px;
+  }
+}
 
 /* com ou sem a linha do preço do cliente, os rodapés dos cards ficam na mesma altura (10/12/2026) */
 .fc-painel .mv-card .pv-ficha {

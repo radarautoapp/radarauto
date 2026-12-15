@@ -129,6 +129,7 @@ describe("LeadScoring", () => {
 ```
 
 **Casos de teste obrigatórios:**
+
 - Happy path
 - Edge cases (zero, negativo, máximo)
 - Boundary conditions (limite exato dos thresholds)
@@ -146,7 +147,7 @@ const isHotLead = lead.clicks >= 6 || lead.whatsappClicked;
 type LeadDto = {
   id: string;
   name: string;
-  score: "COLD" | "WARM" | "HOT";  // calculado no backend
+  score: "COLD" | "WARM" | "HOT"; // calculado no backend
 };
 ```
 
@@ -190,8 +191,8 @@ export class ListingLifecycle {
       ACTIVE: ["EXPIRED", "SOLD", "BLOCKED", "INACTIVE"],
       INACTIVE: ["ACTIVE", "BLOCKED"],
       EXPIRED: ["ACTIVE", "BLOCKED"],
-      SOLD: ["ACTIVE"],  // pode reativar se voltou atrás
-      BLOCKED: [],       // terminal
+      SOLD: ["ACTIVE"], // pode reativar se voltou atrás
+      BLOCKED: [], // terminal
     };
 
     if (!rules[from].includes(to)) return false;
