@@ -52,7 +52,9 @@ const fetchPreview = cache(async (id: string): Promise<Preview | null> => {
   }
 });
 
-const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+// com os centavos (",00"), igual à mensagem do WhatsApp (15/12/2026): é o título da prévia do link
+const brl = (cents: number) =>
+  (cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = (n: number) => n.toLocaleString("pt-BR");
 
 /** Só os dados públicos da prévia, no formato do card do Radar. */

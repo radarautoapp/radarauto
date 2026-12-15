@@ -13,8 +13,9 @@
  *   (useFotoPraEnviar); no computador, um clique abre o WhatsApp Web (linkDoWhatsAppWeb) e a foto vem na
  *   prévia do link (só com o carro no ar; aguardando, no computador vai só o texto). O "Tenho interesse" pra loja mantém o link: vai pro
  *   número da loja, onde não dá pra anexar foto, e é o link que mostra o carro com a foto.
- *   Preço: só o de venda, e só pra quem vê esse preço (o negociador não vê; carro aguardando ainda
- *   não tem) — nunca o do cliente; sem ele, vai a FIPE de referência.
+ *   Preço (precoDaMensagem): dono e gestor levam o de venda (carro aguardando ainda não tem: vai só a
+ *   FIPE de referência); o negociador não vê o de venda, então o "Por" dele é o preço do cliente, que ele
+ *   cadastrou (15/12/2026). Os preços vão com os centavos, "R$ 36.500,00" (15/12/2026).
  *   O endereço é api.whatsapp.com/send, nunca wa.me: o wa.me redireciona e troca todo emoji por
  *   losango com "?"; o api.whatsapp.com mantém os emojis no aplicativo do celular, no WhatsApp Web
  *   e no WhatsApp do computador (conferido em 09/12/2026).
@@ -28,7 +29,7 @@ export interface CarroPraCompartilhar {
   /** Ano do modelo: quando é outro, o título leva "2022/2023". */
   yearModel?: number;
   km: number;
-  /** Preço de venda em centavos; null = sem preço na mensagem (negociador ou carro aguardando). */
+  /** O "Por" em centavos (ver precoDaMensagem); null = sem preço na mensagem, vai só a FIPE. */
   price: number | null;
   /** centavos */
   fipe: number;
@@ -47,8 +48,25 @@ export interface CarroPraCompartilhar {
   obs?: string | null;
 }
 
+/** 5180800 → "51.808,00" (com os centavos sempre, pedido do Matheus em 15/12/2026). */
 const brl = (centavos: number): string =>
-  (centavos / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+  (centavos / 100).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+/**
+ * O "Por" da mensagem do card. O negociador não vê o preço de venda: vai o preço do cliente, que ele
+ * cadastrou e já vê no card ("na transferência do negociador não aparece o preço Por, que é o preço do
+ * cliente", 15/12/2026). Dono e gestor: o de venda, só com o carro no ar (aguardando ainda não tem).
+ */
+export function precoDaMensagem(
+  c: { status: string; price: number | null; clientPrice?: number | null },
+  papel: string | null | undefined,
+): number | null {
+  if (papel === "funcionario") return c.clientPrice ?? null;
+  return c.status === "ACTIVE" ? c.price : null;
+}
 
 export interface OpcoesDaMensagem {
   /**
@@ -110,7 +128,7 @@ export function mensagemDoCarro(
       linhas.push(L, `✅ *R$ ${brl(preco)}*`);
     }
   } else if (c.fipe > 0) {
-    // sem preço de venda (negociador ou carro aguardando): vai só a FIPE de referência
+    // sem preço (carro aguardando, pro dono e o gestor): vai só a FIPE de referência
     linhas.push(L, `💰 FIPE: R$ ${brl(c.fipe)}`);
   }
   // Avaliação e Observações, na ordem da página do carro (14/12/2026)

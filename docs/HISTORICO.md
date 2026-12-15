@@ -441,3 +441,16 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   vermelho virou uma listra fina com a logo pequena, com cara de colada. Refeita como a loja de verdade: placa
   vermelha alta EM CIMA da faixa cinza (que ficou como a marquise), logo grande com volume, mesma maciez da foto.
   Mesma coisa na foto do celular. Conferida em 1280×720, 1440×900, 1920×1080 e no celular.
+
+## 15/12/2026 — preço do cliente na mensagem do negociador, centavos e o site que se atualiza sozinho
+
+- "Na transferência do negociador não aparece o preço Por, que é o preço do cliente": a mensagem só sabia usar o preço
+  de venda, que o negociador não vê. Agora o "Por" dele é o preço do cliente (o que ele cadastrou), com o desconto
+  sobre a FIPE. Dono e gestor continuam com o preço de venda. Se o negociador enviar pra um comprador, vai o preço do
+  cliente (avisado ao Matheus).
+- "Precisa também no preço incluir o ,00 em todos ali no compartilhamento": FIPE e Por com os centavos, na mensagem e no
+  título da prévia do link.
+- Print do WhatsApp com a cidade embaixo do carro (ordem antiga): o código no ar já estava certo; o celular tinha o site
+  aberto desde antes da publicação. O painel agora pergunta a versão quando a pessoa volta pra ele e se atualiza.
+- Conferido na prévia: negociador (carro no ar e aguardando, sem link), dono (com link), título do link e a atualização
+  (recarrega com versão nova; não recarrega com janela aberta nem duas vezes pra mesma versão).

@@ -47,6 +47,7 @@ import {
   linkDoWhatsApp,
   linkDoWhatsAppWeb,
   mensagemDoCarro,
+  precoDaMensagem,
   vaiComLink,
 } from "@/lib/compartilhar-carro";
 import { noCelular, useFotoPraEnviar } from "@/lib/useFotoPraEnviar";
@@ -337,10 +338,9 @@ function BotaoWhatsApp({
   loja?: string | null;
   nome: string;
 }): JSX.Element {
-  const noAr = carro.status === "ACTIVE";
   const papel = useAuthStore((s) => s.user?.role);
-  // aguardando: ainda não há preço de venda (o "price" do aguardando não é o de venda)
-  const dados = { ...carro, price: noAr ? carro.price : null };
+  // o "Por": dono e gestor = o de venda, só no ar; negociador = o preço do cliente (15/12/2026)
+  const dados = { ...carro, price: precoDaMensagem(carro, papel) };
   // no ar vai com o link; aguardando, ou quem manda é o negociador, vai sem (14/12/2026)
   const comLink = vaiComLink(carro.status, papel);
   const texto = mensagemDoCarro(dados, loja, { comLink });

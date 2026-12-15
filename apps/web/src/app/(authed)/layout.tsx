@@ -31,6 +31,7 @@ import {
 } from "@/lib/nav-config";
 import { useAuthGuard } from "@/lib/use-auth-guard";
 import { useAuthExpired } from "@/lib/use-auth-expired";
+import { useVersaoNova } from "@/lib/useVersaoNova";
 import { useAuthStore } from "@/stores/auth.store";
 
 /** Páginas que desenham o próprio topo (título + botões), no desenho da Flashcar. */
@@ -52,6 +53,7 @@ export default function AuthedLayout({
   children: React.ReactNode;
 }): JSX.Element | null {
   useAuthExpired();
+  useVersaoNova(); // depois de publicar, o painel aberto se atualiza quando a pessoa volta (15/12/2026)
 
   const { ready, isAuthenticated } = useAuthGuard();
   const user = useAuthStore((s) => s.user);
