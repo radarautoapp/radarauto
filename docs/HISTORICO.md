@@ -103,12 +103,12 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - Testado: 177 testes da API passando, tipos ok, API e site montando, menu sem Planos conferido na tela. Falta trocar a chave das tarefas (ficou no log da Vercel).
 - Publicado na `main` em 09/12 (ele liberou). A chave das tarefas continua a antiga: trocar com `apps/api/scripts/trocar-chave-das-tarefas.sh` e publicar de novo pra Vercel pegar a nova.
 - Testado no ar (13h14–13h20): login dá 401 dez vezes e 429 na 11ª; IP falso no cabeçalho não dribla o limite; a tarefa das 13h20 voltou 200 com a chave como `[REDACTED]` no registro (as de antes da publicação mostravam a chave). Achado novo: o contador do limite fica na memória de cada cópia da função (I20 da auditoria).
-- Ele pediu a conta de admin `franquia@flashcar.store`: comando `apps/api/scripts/criar-admin.sh` (senha escondida no terminal dele, só o hash vai pro SQL colado no Supabase). Testado num banco local com as migrações: cria, recusa senhas que não batem, e na 2ª vez troca a senha sem duplicar a conta.
+- Ele pediu a conta de admin: comando `apps/api/scripts/criar-admin.sh` (senha escondida no terminal dele, só o hash vai pro SQL colado no Supabase). Testado num banco local com as migrações: cria, recusa senhas que não batem, e na 2ª vez troca a senha sem duplicar a conta.
 - Ele não quer limite de tamanho na senha ("quero digitar quantos caracteres eu quiser"): o comando aceita qualquer tamanho, só não vazia e até 128 (o limite do login). Espaços no começo e no fim são mantidos.
 
 ## 09/12/2026 — Painel e admin novos no ar
 
-- Ele entrou no admin (`franquia@flashcar.store`) e viu a área logada e o admin no azul antigo: o painel novo (as telas aprovadas em 08/12) estava só no Mac, no `~/radarauto`.
+- Ele entrou no admin e viu a área logada e o admin no azul antigo: o painel novo (as telas aprovadas em 08/12) estava só no Mac, no `~/radarauto`.
 - Juntei com a `main` numa cópia separada (`~/radarauto-painel-no-ar`). Conflitos: `app-setup.ts` (ficou o da main, com as proteções), `nav-config.ts` (menu do painel, sem Planos), o teste do catálogo e este histórico. Só o site mudou; a API ficou igual.
 - Testado: 177 testes da API, tipos, site montando (25 rotas) e a prévia do Radar, do Painel do admin e dos Lojistas. Publicado na `main` (ele: "Pode publicar").
 
@@ -504,3 +504,9 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   administrador entra pelo mesmo login e cai no Painel.
 - "Nessa parte, ao invés de aparecer nome da loja, será melhor aparecer a cidade, aí sabemos localizar melhor" (foto do
   painel, com duas "FLASH CAR STORE"): "Lojas com mais carros" mostra a cidade.
+- "Preciso do esqueceu senha pro admin": a troca de senha por código no e-mail passou a valer pro administrador.
+- Print da tela de contato: "além de usar ícones e identidade antiga, está tendo os dados da RadarAuto". A tela foi
+  refeita na identidade (WhatsApp em destaque, Instagram e e-mail ao lado) com os dados que ele passou; saíram o
+  subtítulo, o horário de atendimento e a divisão entre suporte e parcerias. O rodapé da página inicial, que levava
+  WhatsApp e Instagram pra tela de contato até ter os endereços, agora abre os dois direto. A fonte de ícones antiga
+  saiu do projeto (200 KB a menos de estilo em toda página).

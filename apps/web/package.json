@@ -27,7 +27,6 @@
     "@radar/eslint-config": "workspace:*",
     "@radar/tailwind-config": "workspace:*",
     "@radar/tsconfig": "workspace:*",
-    "@tabler/icons-webfont": "^3",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

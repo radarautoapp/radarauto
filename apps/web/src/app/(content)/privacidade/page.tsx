@@ -8,6 +8,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
+
 export const metadata: Metadata = {
   title: "Política de Privacidade — Flashcar",
   description: "Como a Flashcar coleta, usa e protege seus dados pessoais (LGPD).",
@@ -23,7 +25,7 @@ export default function PrivacidadePage() {
       </p>
 
       <div className="content-draft">
-        <i className="ti ti-alert-triangle" aria-hidden="true" />
+        <IconeDuo nome="alerta" tamanho={24} />
         <p>
           <strong>Rascunho para revisão jurídica.</strong> Este modelo cobre os pontos da LGPD, mas
           precisa ser revisado por um advogado / encarregado (DPO) e ajustado para refletir

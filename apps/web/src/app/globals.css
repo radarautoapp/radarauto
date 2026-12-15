@@ -5,7 +5,6 @@
  * Mudanças aqui afetam o app inteiro.
  */
 @import "@radar/ui/styles.css";
-@import "@tabler/icons-webfont/dist/tabler-icons.min.css";
 @import "./content.css";
 @import "./(authed)/app/cadastrar-veiculo/_wizard/cadastro.css";
 @import "./(authed)/app/cadastrar-veiculo/_wizard/vehicle-photos.css";

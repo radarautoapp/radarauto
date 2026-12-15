@@ -241,7 +241,8 @@ export class AuthService {
   // 1) o código vai pro e-mail; 2) a pessoa digita o código e recebe o comprovante (15 min); 3) cria a
   // senha nova e já entra. Nunca diz se o e-mail tem conta (a resposta do 1 é sempre igual). O comprovante
   // leva uma "digital" da senha atual: depois que a senha muda, ele não vale mais (uso único). Trocar a
-  // senha derruba as sessões dos outros aparelhos. Admin não troca por aqui.
+  // senha derruba as sessões dos outros aparelhos. Vale pra todo mundo, inclusive o administrador
+  // (15/12/2026: "preciso do esqueceu senha pro admin"): o código vai pro e-mail da conta dele.
 
   /** 1) Manda o código — a mesma resposta tendo ou não conta com esse e-mail. */
   async pedirCodigoDaSenha(
@@ -317,15 +318,9 @@ export class AuthService {
     return this.createSessionAndIssueToken(atualizado, ctx);
   }
 
-  /** Conta que pode criar senha nova por e-mail: ativa, com senha, não apagada e não admin. */
+  /** Conta que pode criar senha nova por e-mail: ativa, com senha e não apagada (qualquer papel). */
   private podeTrocarSenha(user: User | null): user is User & { passwordHash: string } {
-    return (
-      !!user &&
-      !user.deletedAt &&
-      user.active &&
-      !!user.passwordHash &&
-      user.role !== UserRole.admin
-    );
+    return !!user && !user.deletedAt && user.active && !!user.passwordHash;
   }
 
   /** A "digital" da senha atual que vai no comprovante (muda quando a senha muda). */

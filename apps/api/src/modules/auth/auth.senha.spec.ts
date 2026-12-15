@@ -1,7 +1,8 @@
 /**
  * "Esqueceu a senha?" (14/12/2026, versão B · código no e-mail): pedir o código, conferir e criar a senha
  * nova. Regras: não entrega quem tem conta; o comprovante é de uso único (vale só pra senha de antes);
- * trocar a senha derruba as outras sessões e já entra; admin não troca por aqui.
+ * trocar a senha derruba as outras sessões e já entra; vale pra todo papel, inclusive o administrador
+ * (15/12/2026); conta desativada ou apagada não troca.
  */
 import { JwtService } from "@nestjs/jwt";
 
@@ -61,17 +62,41 @@ function montar(pessoas: Linha[]) {
 }
 
 describe("AuthService — esqueceu a senha (14/12/2026)", () => {
-  it("pedir o código: manda só pra conta que pode; a resposta é a mesma pra e-mail sem conta e pra admin", async () => {
-    const { service, verification } = montar([pessoa("caio"), pessoa("adm", "admin")]);
+  it("pedir o código: manda só pra conta que pode; a resposta é a mesma pra quem não tem conta", async () => {
+    const { service, verification } = montar([
+      pessoa("caio"),
+      pessoa("parado", "revendedor", { active: false }),
+      pessoa("apagado", "admin", { deletedAt: new Date() }),
+    ]);
     const comConta = await service.pedirCodigoDaSenha(" Caio@X.com ");
     const semConta = await service.pedirCodigoDaSenha("ninguem@x.com");
-    const admin = await service.pedirCodigoDaSenha("adm@x.com");
+    const desativada = await service.pedirCodigoDaSenha("parado@x.com");
+    const apagada = await service.pedirCodigoDaSenha("apagado@x.com");
     expect(verification.sendPasswordResetCode).toHaveBeenCalledTimes(1);
     expect(verification.sendPasswordResetCode).toHaveBeenCalledWith("caio@x.com", undefined);
-    for (const r of [comConta, semConta, admin]) {
+    for (const r of [comConta, semConta, desativada, apagada]) {
       expect(r).toEqual({ cooldownSeconds: 60, expiresAt: expect.any(String) });
     }
   });
+
+  it.each(["lojista", "gestor", "funcionario", "revendedor", "admin"])(
+    "todo papel cria a senha nova pelo código do e-mail: %s",
+    async (papel) => {
+      const { service, prisma, verification, usuarios } = montar([pessoa("ana", papel)]);
+      await service.pedirCodigoDaSenha("ana@x.com");
+      expect(verification.sendPasswordResetCode).toHaveBeenCalledWith("ana@x.com", undefined);
+
+      const { resetToken } = await service.conferirCodigoDaSenha("ana@x.com", "123456");
+      const res = await service.criarSenhaNova(resetToken, "senhaNova123", {});
+      expect(usuarios.get("ana")?.passwordHash).not.toBe("hash-antigo-ana");
+      expect(usuarios.get("ana")?.role).toBe(papel);
+      expect(prisma.session.updateMany).toHaveBeenCalledWith({
+        where: { userId: "ana", revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      });
+      expect(res.user.role).toBe(papel);
+    },
+  );
 
   it("conferir o código e criar a senha nova: troca a senha, derruba as sessões e já entra", async () => {
     const { service, prisma, verification, usuarios } = montar([pessoa("caio")]);
@@ -111,13 +136,15 @@ describe("AuthService — esqueceu a senha (14/12/2026)", () => {
     });
   });
 
-  it("código certo de e-mail sem conta (ou de admin) não vira comprovante", async () => {
-    const { service } = montar([pessoa("adm", "admin")]);
-    await expect(service.conferirCodigoDaSenha("adm@x.com", "123456")).rejects.toMatchObject({
-      response: { code: "INVALID_CODE" },
-    });
-    await expect(service.conferirCodigoDaSenha("ninguem@x.com", "123456")).rejects.toMatchObject({
-      response: { code: "INVALID_CODE" },
-    });
+  it("código certo de e-mail sem conta, de conta desativada ou apagada não vira comprovante", async () => {
+    const { service } = montar([
+      pessoa("parado", "admin", { active: false }),
+      pessoa("apagado", "admin", { deletedAt: new Date() }),
+    ]);
+    for (const email of ["parado@x.com", "apagado@x.com", "ninguem@x.com"]) {
+      await expect(service.conferirCodigoDaSenha(email, "123456")).rejects.toMatchObject({
+        response: { code: "INVALID_CODE" },
+      });
+    }
   });
 });

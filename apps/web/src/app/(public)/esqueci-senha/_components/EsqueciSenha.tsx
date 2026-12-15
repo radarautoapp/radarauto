@@ -7,7 +7,7 @@
  * Contexto: /esqueci-senha, aberto pelo "Esqueceu a senha?" do login (FormLogin).
  * Regras importantes: quem decide é a API (POST /auth/senha/codigo, /conferir, /nova). Ela não diz se o
  *   e-mail tem conta (sempre "mandamos o código"); o comprovante do código vale 15 min e uma vez só;
- *   trocar a senha derruba as outras sessões. Admin não troca por aqui.
+ *   trocar a senha derruba as outras sessões. Vale pra todo mundo, inclusive o administrador (15/12/2026).
  * A11y: <label> em cada campo, olhinho com aria-label/aria-pressed, erros com role="alert".
  */
 "use client";

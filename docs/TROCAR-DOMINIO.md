@@ -24,7 +24,7 @@ Enviar de novo: hPanel → flashcar.store → Arquivos → Gerenciador de arquiv
 
 - Levar quem entra por `www.radarauto.app` pro endereço novo. Todo mundo entra de novo uma vez (o login fica guardado
   por endereço). Sem pressa: enquanto não for feito, o endereço antigo é o plano B se a Hostinger cair.
-- Decidir os e-mails `contato@` e `parcerias@radarauto.app` da página de contato e o remetente dos e-mails.
+- Decidir o remetente dos e-mails (convites e códigos ainda saem de um endereço `@radarauto.app`).
 
 ## Cuidados
 

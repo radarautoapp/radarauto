@@ -8,6 +8,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
+
 export const metadata: Metadata = {
   title: "Termos de Uso — Flashcar",
   description: "Termos e condições de uso da plataforma Flashcar.",
@@ -23,7 +25,7 @@ export default function TermosPage() {
       </p>
 
       <div className="content-draft">
-        <i className="ti ti-alert-triangle" aria-hidden="true" />
+        <IconeDuo nome="alerta" tamanho={24} />
         <p>
           <strong>Rascunho para revisão jurídica.</strong> Este texto é um modelo inicial e não
           substitui a análise de um advogado. Revise antes de publicar e preencha os campos
