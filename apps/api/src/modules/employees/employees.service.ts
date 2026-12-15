@@ -57,6 +57,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { cuidaDaEquipe } from "../../common/papeis-da-loja";
 import { SafeUser } from "../auth/auth.service";
 import { EMAIL_SERVICE, IEmailService } from "../email/email.interface";
+import { temConta, tirarDaUnidade } from "./tirar-da-unidade";
 
 const INVITE_EXPIRATION_DAYS = 7;
 const INVITE_TOKEN_BYTES = 32;
@@ -210,7 +211,7 @@ export class EmployeesService {
 
     await this.sendInviteEmail(user, invite, actor, {
       role: vinculo.role,
-      contaExistente: this.temConta(user),
+      contaExistente: temConta(user),
       contaDeComprador: this.ehComprador(user),
     });
     this.logger.log({ msg: "employee.invite.resent", employeeId: user.id, invitedBy: actor.id });
@@ -245,67 +246,15 @@ export class EmployeesService {
   async remove(actor: SafeUser, employeeId: string): Promise<void> {
     this.assertCuidaDaEquipe(actor);
     const { vinculo, user } = await this.daEquipe(actor, employeeId);
-    const storeId = actor.storeId!;
-    const agora = new Date();
-
-    const outras = await this.prisma.storeMember.findMany({
-      where: { userId: user.id, deletedAt: null, id: { not: vinculo.id } },
-      orderBy: { createdAt: "asc" },
+    const { contaEncerrada } = await this.prisma.$transaction((tx) =>
+      tirarDaUnidade(tx, { user, vinculo }, new Date()),
+    );
+    this.logger.log({
+      msg: contaEncerrada ? "employee.removed" : "employee.removed_from_unit",
+      employeeId,
+      storeId: actor.storeId,
+      removedBy: actor.id,
     });
-    // Um convite que a pessoa ainda não aceitou, pra quem já tem conta (comprador ou gente de outra unidade):
-    // cancelar tira o convite, nunca a conta. Antes o comprador, que não tem outra unidade, caía na "última
-    // unidade" e perdia a conta (auditoria de 15/12/2026).
-    const eraSoConvite = vinculo.status === StoreMemberStatus.PENDING && this.temConta(user);
-
-    if (outras.length > 0 || eraSoConvite) {
-      // sai só desta. A unidade "de casa" passa pra outra que a pessoa aceitou; convite pendente não conta
-      // (dava acesso à outra loja sem ela aceitar). Sem nenhuma, fica sem unidade até aceitar um convite.
-      const casa = outras.find((o) => o.status === StoreMemberStatus.ACTIVE) ?? null;
-      await this.prisma.$transaction(async (tx) => {
-        await tx.storeMember.update({ where: { id: vinculo.id }, data: { deletedAt: agora } });
-        await tx.session.updateMany({
-          where: {
-            userId: user.id,
-            revokedAt: null,
-            OR: [{ storeId }, ...(user.storeId === storeId ? [{ storeId: null }] : [])],
-          },
-          data: { revokedAt: agora },
-        });
-        await tx.employeeInvite.updateMany({
-          where: { userId: user.id, usedAt: null, storeId },
-          data: { usedAt: agora },
-        });
-        if (user.storeId === storeId) {
-          await tx.user.update({
-            where: { id: user.id },
-            data: casa ? { storeId: casa.storeId, role: casa.role } : { storeId: null },
-          });
-        }
-      });
-      this.logger.log({ msg: "employee.removed_from_unit", employeeId, storeId, by: actor.id });
-      return;
-    }
-
-    // era a última unidade: desativa a conta como antes (soft delete + libera o e-mail + revoga sessões).
-    // Libera também o CPF (14/12/2026): o comprador que virou negociador, se sair da equipe, pode voltar a
-    // se cadastrar como comprador (o CPF é único e a conta apagada o prendia).
-    const archivedEmail = `${user.email}+deleted-${Date.now()}@radar.archive`;
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: user.id },
-        data: { deletedAt: agora, email: archivedEmail, cpf: null },
-      }),
-      this.prisma.session.updateMany({
-        where: { userId: user.id, revokedAt: null },
-        data: { revokedAt: agora },
-      }),
-      this.prisma.employeeInvite.updateMany({
-        where: { userId: user.id, usedAt: null },
-        data: { usedAt: agora },
-      }),
-      this.prisma.storeMember.update({ where: { id: vinculo.id }, data: { deletedAt: agora } }),
-    ]);
-    this.logger.log({ msg: "employee.removed", employeeId, removedBy: actor.id });
   }
 
   // ─── O convite (link do e-mail) ─────────────────────────────────────────
@@ -325,7 +274,7 @@ export class EmployeesService {
       storeName: store?.name ?? "uma loja",
       expiresAt: invite.expiresAt,
       papel: vinculo?.role ?? invite.user.role,
-      contaExistente: this.temConta(invite.user),
+      contaExistente: temConta(invite.user),
       contaDeComprador: this.ehComprador(invite.user),
     };
   }
@@ -336,7 +285,7 @@ export class EmployeesService {
     payload: { name: string; password: string; phone?: string },
   ): Promise<{ userId: string }> {
     const invite = await this.findValidInvite(token);
-    if (this.temConta(invite.user)) {
+    if (temConta(invite.user)) {
       throw new BadRequestException({
         code: "INVITE_NEEDS_LOGIN",
         message: "Você já tem conta: entre com ela pra aceitar o convite.",
@@ -466,7 +415,7 @@ export class EmployeesService {
     // dono, gestor ou negociador de outra unidade entra como negociador ou gestor (o negociador em mais de
     // uma unidade é de 14/12/2026); admin e conta sem senha, não
     const daEquipe =
-      this.temConta(pessoa) &&
+      temConta(pessoa) &&
       (pessoa.role === UserRole.lojista ||
         pessoa.role === UserRole.gestor ||
         pessoa.role === UserRole.funcionario);
@@ -540,14 +489,9 @@ export class EmployeesService {
     };
   }
 
-  /** A pessoa já tem conta de verdade (criou a senha e está ativa). */
-  private temConta(user: User): boolean {
-    return user.status === UserStatus.ACTIVE && !!user.passwordHash;
-  }
-
   /** Conta de comprador (revendedor) pronta: ao aceitar um convite, vira da equipe (14/12/2026). */
   private ehComprador(user: User): boolean {
-    return this.temConta(user) && user.role === UserRole.revendedor;
+    return temConta(user) && user.role === UserRole.revendedor;
   }
 
   /** A unidade do convite (os antigos, sem unidade, são da unidade "de casa" da pessoa). */

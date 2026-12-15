@@ -74,9 +74,28 @@ export interface AdminStoreItem {
   state: string;
   sellingStatus: "NONE" | "PENDING" | "APPROVED";
   createdAt: string;
+  /** O e-mail com que o dono entra no sistema (não é o comercial da loja). */
   ownerEmail: string | null;
-  ownerName: string | null;
+  /** De quantas unidades ele é dono: o e-mail de entrada é um só pra todas. */
+  ownerStoreCount: number;
+  /** Carros cadastrados e pessoas com acesso (com o dono): o que sai junto se a loja for excluída. */
+  vehicleCount: number;
+  peopleCount: number;
   logoUrl: string | null;
+}
+
+export interface TrocarEmailDoDonoRequest {
+  email: string;
+}
+
+export interface TrocarEmailDoDonoResponse {
+  email: string;
+  /** false: a troca valeu, mas o aviso pro e-mail novo não saiu. */
+  avisoEnviado: boolean;
+}
+
+export interface ExcluirLojaRequest {
+  confirmed: true;
 }
 
 export interface ListStoresForAdminResponse {

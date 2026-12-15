@@ -493,6 +493,13 @@
   align-items: center;
   gap: 10px;
 }
+/* texto de apoio das janelas do admin (trocar e-mail) */
+.fc-painel .ad-janela-texto {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #4a4a4a;
+}
 .fc-painel .ad-venda-rot {
   font-size: 13px;
   font-weight: 800;
@@ -987,5 +994,13 @@
 @media (max-width: 350px) {
   .fc-painel .ad-tile {
     flex-basis: 40%;
+  }
+}
+
+/* celular: a chave em cima do "⋯", pro e-mail da loja caber numa linha (15/12/2026) */
+@media (max-width: 480px) {
+  .fc-painel .ad-venda {
+    flex-direction: column;
+    gap: 8px;
   }
 }

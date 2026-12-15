@@ -510,3 +510,11 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   subtítulo, o horário de atendimento e a divisão entre suporte e parcerias. O rodapé da página inicial, que levava
   WhatsApp e Instagram pra tela de contato até ter os endereços, agora abre os dois direto. A fonte de ícones antiga
   saiu do projeto (200 KB a menos de estilo em toda página).
+
+## 15/12/2026 — O admin troca o e-mail e exclui uma loja
+
+- Print da tela Unidades: "eu como admin quero poder alterar o e-mail de cada loja cadastrada ali". Em seguida: "melhor
+  ainda, quero ter a opção de poder excluir a franquia/loja". Entraram as duas, no "⋯" de cada loja.
+- "Também quero que remova o nome ali do dono da loja": a linha mostra só o e-mail.
+- A regra de quem sai de uma unidade (que só a Equipe usava) virou um arquivo só, usado também na exclusão da loja.
+- O comprovante do "Esqueceu a senha?" deixa de valer também quando o e-mail da conta muda no meio do caminho.

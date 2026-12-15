@@ -688,7 +688,9 @@ export class StoresService {
         sellingStatus: string;
         createdAt: Date;
         ownerEmail: string | null;
-        ownerName: string | null;
+        ownerStoreCount: number;
+        vehicleCount: number;
+        peopleCount: number;
         logoUrl: string | null;
       }>;
       contagem: { todos: number; ativos: number; inativos: number };
@@ -741,9 +743,26 @@ export class StoresService {
         include: {
           members: {
             where: { role: "lojista", deletedAt: null },
-            select: { user: { select: { email: true, name: true } } },
+            select: {
+              user: {
+                select: {
+                  email: true,
+                  // de quantas unidades é dono: o e-mail de entrada é um só pra todas
+                  _count: {
+                    select: { memberships: { where: { role: "lojista", deletedAt: null } } },
+                  },
+                },
+              },
+            },
             orderBy: { createdAt: "asc" },
             take: 1,
+          },
+          // o que sai junto se a loja for excluída (a janela de excluir mostra)
+          _count: {
+            select: {
+              vehicles: { where: { deletedAt: null } },
+              members: { where: { deletedAt: null, status: "ACTIVE" } },
+            },
           },
         },
         orderBy: { createdAt: "desc" },
@@ -764,7 +783,9 @@ export class StoresService {
         sellingStatus: st.sellingStatus,
         createdAt: st.createdAt,
         ownerEmail: st.members[0]?.user.email ?? null,
-        ownerName: st.members[0]?.user.name ?? null,
+        ownerStoreCount: st.members[0]?.user._count.memberships ?? 0,
+        vehicleCount: st._count.vehicles,
+        peopleCount: st._count.members,
         logoUrl: st.logoUrl,
       })),
     };

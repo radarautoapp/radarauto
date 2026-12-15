@@ -6,6 +6,7 @@ import type {
   AdminOverview,
   ConviteLojaResponse,
   ConvitesLojaResponse,
+  ExcluirLojaRequest,
   GetMyStoreResponse,
   ListaDeFretesResponse,
   ListaAdminQuery,
@@ -13,6 +14,8 @@ import type {
   RemoveStoreLogoResponse,
   ResumoDaLojaResponse,
   SetSellingStatusRequest,
+  TrocarEmailDoDonoRequest,
+  TrocarEmailDoDonoResponse,
   UpdateStoreRequest,
   UpdateStoreResponse,
   UploadStoreLogoResponse,
@@ -84,6 +87,21 @@ export const storesApi = {
       method: "PATCH",
       body,
     });
+  },
+
+  /** [ADMIN] Troca o e-mail com que o dono da loja entra (as sessões dele caem; ele é avisado no novo). */
+  async trocarEmailDoDono(storeId: string, email: string): Promise<TrocarEmailDoDonoResponse> {
+    const body: TrocarEmailDoDonoRequest = { email };
+    return apiFetch<TrocarEmailDoDonoResponse>(`/stores/admin/${storeId}/owner-email`, {
+      method: "PATCH",
+      body,
+    });
+  },
+
+  /** [ADMIN] Exclui a loja: carros fora do ar, equipe sem acesso, CNPJ e e-mail livres. */
+  async excluirLoja(storeId: string): Promise<void> {
+    const body: ExcluirLojaRequest = { confirmed: true };
+    await apiFetch<{ deleted: true }>(`/stores/admin/${storeId}/delete`, { method: "POST", body });
   },
 
   /** [ADMIN] Metricas gerais da plataforma. */

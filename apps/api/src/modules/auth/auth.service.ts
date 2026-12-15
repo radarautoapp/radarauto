@@ -240,7 +240,7 @@ export class AuthService {
   // ─── "Esqueceu a senha?" (14/12/2026, versão B · código no e-mail, escolhida pelo Matheus) ───────────
   // 1) o código vai pro e-mail; 2) a pessoa digita o código e recebe o comprovante (15 min); 3) cria a
   // senha nova e já entra. Nunca diz se o e-mail tem conta (a resposta do 1 é sempre igual). O comprovante
-  // leva uma "digital" da senha atual: depois que a senha muda, ele não vale mais (uso único). Trocar a
+  // leva uma "digital" da conta: depois que a senha ou o e-mail muda, ele não vale mais (uso único). Trocar a
   // senha derruba as sessões dos outros aparelhos. Vale pra todo mundo, inclusive o administrador
   // (15/12/2026: "preciso do esqueceu senha pro admin"): o código vai pro e-mail da conta dele.
 
@@ -273,7 +273,7 @@ export class AuthService {
       throw new BadRequestException({ code: "INVALID_CODE", message: "Código incorreto." });
     }
     const resetToken = await this.jwt.signAsync(
-      { purpose: "password_reset", sub: user.id, fp: this.digitalDaSenha(user.passwordHash) },
+      { purpose: "password_reset", sub: user.id, fp: this.digitalDaConta(user) },
       { expiresIn: 15 * 60 },
     );
     return { resetToken };
@@ -297,7 +297,7 @@ export class AuthService {
     }
     if (payload.purpose !== "password_reset" || !payload.sub || !payload.fp) throw invalido;
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
-    if (!this.podeTrocarSenha(user) || this.digitalDaSenha(user.passwordHash) !== payload.fp) {
+    if (!this.podeTrocarSenha(user) || this.digitalDaConta(user) !== payload.fp) {
       throw invalido;
     }
     if (password.length < 8) {
@@ -323,9 +323,13 @@ export class AuthService {
     return !!user && !user.deletedAt && user.active && !!user.passwordHash;
   }
 
-  /** A "digital" da senha atual que vai no comprovante (muda quando a senha muda). */
-  private digitalDaSenha(passwordHash: string): string {
-    return crypto.createHash("sha256").update(passwordHash).digest("hex").slice(0, 16);
+  /** A "digital" que vai no comprovante: muda com a senha e com o e-mail de entrada (o admin pode trocar). */
+  private digitalDaConta(user: { passwordHash: string; email: string }): string {
+    return crypto
+      .createHash("sha256")
+      .update(`${user.passwordHash}|${user.email}`)
+      .digest("hex")
+      .slice(0, 16);
   }
 
   async logout(sessionId: string): Promise<void> {

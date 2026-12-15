@@ -123,6 +123,16 @@ describe("AuthService — esqueceu a senha (14/12/2026)", () => {
     });
   });
 
+  it("o admin trocou o e-mail no meio do caminho: o comprovante do e-mail antigo não vale mais", async () => {
+    const { service, usuarios } = montar([pessoa("caio", "lojista")]);
+    const { resetToken } = await service.conferirCodigoDaSenha("caio@x.com", "123456");
+    usuarios.set("caio", { ...usuarios.get("caio"), email: "novo@x.com" });
+    await expect(service.criarSenhaNova(resetToken, "senhaNova123", {})).rejects.toMatchObject({
+      response: { code: "RESET_TOKEN_INVALID" },
+    });
+    expect(usuarios.get("caio")?.passwordHash).toBe("hash-antigo-caio");
+  });
+
   it("comprovante falso, de outro uso ou senha curta não passam", async () => {
     const { service } = montar([pessoa("caio")]);
     await expect(

@@ -52,12 +52,18 @@ function servico(opcoes: { pessoas?: Linha[]; vinculos?: Linha[] } = {}) {
     vinculo("u-dono", "loja-1", "lojista"),
   ];
   const acharPessoa = (id: string): Linha | null => pessoas.find((p) => p.id === id) ?? null;
+  const acharVinculos = jest.fn(async ({ where }) =>
+    vinculos.filter(
+      (v) => v.userId === where.userId && !v.deletedAt && (!where.id || v.id !== where.id.not),
+    ),
+  );
   const tx = {
     user: {
       create: jest.fn(async ({ data }) => ({ id: "u-novo", createdAt: new Date(), ...data })),
       update: jest.fn(async ({ where, data }) => ({ ...acharPessoa(where.id), ...data })),
     },
     storeMember: {
+      findMany: acharVinculos,
       create: jest.fn(async ({ data }) => ({
         id: "m-novo",
         createdAt: new Date(),
@@ -85,11 +91,7 @@ function servico(opcoes: { pessoas?: Linha[]; vinculos?: Linha[] } = {}) {
       update: tx.user.update,
     },
     storeMember: {
-      findMany: jest.fn(async ({ where }) =>
-        vinculos.filter(
-          (v) => v.userId === where.userId && !v.deletedAt && (!where.id || v.id !== where.id.not),
-        ),
-      ),
+      findMany: acharVinculos,
       findUnique: jest.fn(async ({ where, include }) => {
         const v = vinculos.find(
           (x) =>
