@@ -32,8 +32,7 @@ export function useContaDaPagina(): void {
       const daPagina = contaDaPagina();
       const guardada = tokenStorage.getUserId();
       if (!daPagina || guardada === daPagina) return;
-      const admin = useAuthStore.getState().user?.role === "admin";
-      window.location.assign(comBase(guardada ? "/app" : admin ? "/admin/login" : "/login"));
+      window.location.assign(comBase(guardada ? "/app" : "/login"));
     };
     window.addEventListener("pageshow", aoVoltar);
     window.addEventListener("storage", outraAba);

@@ -54,6 +54,8 @@ const nextConfig = {
         basePath: false,
         permanent: false,
       },
+      // o login do administrador agora é o de todo mundo (15/12/2026): endereço salvo cai no login
+      { source: "/admin/:resto*", destination: "/login", permanent: false },
     ];
   },
   async headers() {

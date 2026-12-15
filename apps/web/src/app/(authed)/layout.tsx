@@ -146,10 +146,9 @@ export default function AuthedLayout({
   };
 
   // Sai e abre o login do zero (página nova): nada da conta que saiu fica na memória, e o login não leva a volta pra
-  // esta tela — quem entra em seguida, com outro papel, caía nela (15/12/2026). O admin volta pro login dele.
+  // esta tela — quem entra em seguida, com outro papel, caía nela (15/12/2026).
   const doLogout = async (): Promise<void> => {
     marcarSaida();
-    const login = user.role === "admin" ? "/admin/login" : "/login";
     // avisa a API e espera no máximo 4 s: com a internet ruim, sair não pode ficar esperando
     await Promise.race([
       authApi.logout().catch(() => undefined),
@@ -157,7 +156,7 @@ export default function AuthedLayout({
     ]);
     tokenStorage.clear();
     clearSession(); // a tela sai em branco: é ela que o navegador guarda pro "Voltar"
-    window.location.assign(comBase(login));
+    window.location.assign(comBase("/login"));
   };
 
   const pageMeta = inferPageMeta(pathname, navItems, editId);

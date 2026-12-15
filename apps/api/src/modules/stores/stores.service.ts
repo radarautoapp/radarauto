@@ -367,7 +367,13 @@ export class StoresService {
     soldThisMonth: number;
     avgDiscountPercent: number | null;
     growth: Array<{ date: string; stores: number; vehicles: number; leads: number }>;
-    topStores: Array<{ id: string; name: string; activeVehicles: number }>;
+    topStores: Array<{
+      id: string;
+      name: string;
+      city: string;
+      state: string;
+      activeVehicles: number;
+    }>;
     byState: Array<{ state: string; stores: number; vehicles: number }>;
     leadFunnel: { hot: number; warm: number; cold: number };
     mrrEstimateCents: number;
@@ -439,6 +445,7 @@ export class StoresService {
         select: {
           id: true,
           name: true,
+          city: true,
           state: true,
           vehicles: {
             where: { deletedAt: null, listing: { status: "ACTIVE" } },
@@ -504,7 +511,13 @@ export class StoresService {
 
     // Top 5 lojas por veiculos ativos
     const topStores = storesWithVehicleCounts
-      .map((s) => ({ id: s.id, name: s.name, activeVehicles: s.vehicles.length }))
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        city: s.city,
+        state: s.state,
+        activeVehicles: s.vehicles.length,
+      }))
       .sort((a, b) => b.activeVehicles - a.activeVehicles)
       .slice(0, 5);
 

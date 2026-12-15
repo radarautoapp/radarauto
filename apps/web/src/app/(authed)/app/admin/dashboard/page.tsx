@@ -198,7 +198,10 @@ function Cartoes({ o }: { o: AdminOverview }): JSX.Element {
                 <li key={s.id}>
                   <span className="ad-ranking-pos">{i + 1}º</span>
                   <span className="ad-ranking-meio">
-                    <span className="ad-ranking-nome">{s.name}</span>
+                    {/* a cidade, não o nome: as lojas da rede têm o mesmo nome (pedido deles, 15/12/2026) */}
+                    <span className="ad-ranking-nome">
+                      {s.city}/{s.state}
+                    </span>
                     <span className="ad-barra">
                       <span
                         style={{

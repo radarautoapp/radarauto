@@ -5,9 +5,10 @@
  *   criar conta.
  * Contexto: usado no /login e no link compartilhado do carro (/v/[id], "Entre pra ver o anúncio").
  *   Saiu de dentro da página de login pra servir aos dois; a lógica é a mesma de antes.
- * Regras importantes: sem regra de negócio — só chama authApi.login (Regras 5, 6). Admin continua
- *   barrado (entra por /admin/login). Depois de entrar vai pro `destino`, que quem usa já passou
- *   pelo destinoSeguro (só caminho interno do painel).
+ * Regras importantes: sem regra de negócio — só chama authApi.login (Regras 5, 6). É um login só pra todo mundo,
+ *   inclusive o administrador (15/12/2026: "quero um login apenas… não quero mais ter o /admin"); o /app leva cada um
+ *   pro início do papel. Depois de entrar vai pro `destino`, que quem usa já passou pelo destinoSeguro (só caminho
+ *   interno do painel).
  * A11y: <label> ligado a cada campo, botão real do olhinho com aria-label, erros com role="alert".
  */
 "use client";
@@ -16,9 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { tokenStorage } from "@/lib/api";
 import { authApi } from "@/lib/auth-api";
-import { comBase } from "@/lib/base";
 import { comVolta } from "@/lib/destino-seguro";
 import { toFriendlyError } from "@/lib/error-messages";
 import { useAuthStore } from "@/stores/auth.store";
@@ -33,7 +32,7 @@ export type FormLoginProps = {
   hrefCadastro?: string;
 };
 
-/** O olhinho de mostrar/esconder a senha (também usado no login do admin). */
+/** O olhinho de mostrar/esconder a senha (também usado na senha nova do "Esqueceu a senha?"). */
 export function Olho({ fechado }: { fechado: boolean }): JSX.Element {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
@@ -64,7 +63,6 @@ export function FormLogin({
 }: FormLoginProps): JSX.Element {
   const router = useRouter();
   const setSession = useAuthStore((s) => s.setSession);
-  const clearSession = useAuthStore((s) => s.clearSession);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -79,15 +77,6 @@ export function FormLogin({
     try {
       const deviceLabel = navigator.userAgent.split(" ").slice(-1)[0] ?? "Browser";
       const res = await authApi.login({ email, password, deviceLabel });
-      if (res.user.role === "admin") {
-        // Admin nao entra por aqui: usa /admin/login (porta dedicada).
-        tokenStorage.clear();
-        clearSession();
-        setError(
-          `Conta de administrador entra por ${window.location.host}${comBase("/admin/login")}`,
-        );
-        return;
-      }
       setSession(res.user, res.sessionId);
       router.push(destino);
     } catch (err) {

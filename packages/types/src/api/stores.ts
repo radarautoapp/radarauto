@@ -107,7 +107,13 @@ export interface AdminOverview {
   soldThisMonth: number;
   avgDiscountPercent: number | null;
   growth: Array<{ date: string; stores: number; vehicles: number; leads: number }>;
-  topStores: Array<{ id: string; name: string; activeVehicles: number }>;
+  topStores: Array<{
+    id: string;
+    name: string;
+    city: string;
+    state: string;
+    activeVehicles: number;
+  }>;
   byState: Array<{ state: string; stores: number; vehicles: number }>;
   leadFunnel: { hot: number; warm: number; cold: number };
   mrrEstimateCents: number;

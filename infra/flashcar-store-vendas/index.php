@@ -6,14 +6,12 @@
  *   entrega igual. Os arquivos pesados (scripts, fotos, fontes) ja vem direto da Vercel e os dados direto da
  *   API: por aqui passam so as paginas.
  * Regras importantes: so GET/HEAD; nao repassa cookie nem login; nao devolve o Strict-Transport-Security do
- *   sistema (valeria pra todos os subdominios do flashcar.store). O painel do administrador nao abre aqui:
- *   continua no endereco proprio (ADMIN).
+ *   sistema (valeria pra todos os subdominios do flashcar.store).
  * Como instalar: copiar este arquivo e o .htaccess pra public_html/vendas. Pra desfazer: apagar a pasta.
  */
 const ORIGEM = 'https://radarauto-web.vercel.app';
 const PASTA = '/vendas';
 const SITE = 'https://flashcar.store';
-const ADMIN = 'https://www.radarauto.app';
 
 const CABECALHOS_IDA = [
     'accept', 'accept-language', 'user-agent', 'if-none-match', 'if-modified-since', 'rsc',
@@ -60,11 +58,6 @@ $https = !in_array(strtolower($_SERVER['HTTPS'] ?? ''), ['', 'off'], true)
     || ($_SERVER['SERVER_PORT'] ?? '') === '443';
 if ($host === 'www.flashcar.store' || !$https) {
     header('Location: ' . SITE . $uri, true, 302);
-    exit;
-}
-
-if (preg_match('#^/vendas/(admin|app/admin)(/|$)#', $caminho) === 1) {
-    header('Location: ' . ADMIN . $uri, true, 302);
     exit;
 }
 

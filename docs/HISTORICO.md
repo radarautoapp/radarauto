@@ -493,5 +493,14 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   antigo saiu também de Sobre, Contato, Termos e Privacidade.
 - A página inicial passou a vir pronta do servidor (antes o Google não lia nada dela).
 - A checagem automática do GitHub, que falhava em todo envio, voltou a funcionar.
-- O roteiro da troca de endereço mudou de ordem (a liberação na API vem antes de publicar) e o administrador ficou fora do
-  flashcar.store.
+- O roteiro da troca de endereço mudou de ordem (a liberação na API vem antes de publicar).
+
+## 15/12/2026 — flashcar.store/vendas no ar, um login só e a cidade no painel
+
+- "flashcar.store/vendas já temos acesso à Hostinger, vamos migrar?". Feito no mesmo dia: liberação do endereço na API,
+  publicação, pasta `public_html/vendas` criada na Hostinger e os links dos e-mails no endereço novo. O site da marca
+  ficou igual (5 páginas comparadas antes e depois). O `www.radarauto.app` continua abrindo.
+- "Quero um login apenas para admin e outros tipos de usuário, não quero mais ter o /admin": a tela separada saiu; o
+  administrador entra pelo mesmo login e cai no Painel.
+- "Nessa parte, ao invés de aparecer nome da loja, será melhor aparecer a cidade, aí sabemos localizar melhor" (foto do
+  painel, com duas "FLASH CAR STORE"): "Lojas com mais carros" mostra a cidade.

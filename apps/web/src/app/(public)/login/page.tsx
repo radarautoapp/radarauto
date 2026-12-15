@@ -5,8 +5,8 @@
  * Hilux (AuthFlashcar) e o formulário no branco (FormLogin) — e-mail, senha com olhinho, Entrar,
  * "Criar conta" (o cadastro do site é só de revendedor; lojista entra por convite do admin).
  *
- * Sem lógica de negócio aqui — o FormLogin só chama authApi.login (Regras 5, 6). Admin continua
- * barrado (entra por /admin/login) e o aviso de sessão expirada continua igual.
+ * Sem lógica de negócio aqui — o FormLogin só chama authApi.login (Regras 5, 6). É o login de todo mundo, inclusive
+ * o administrador (o /admin/login saiu em 15/12/2026; quem tem ele salvo cai aqui, next.config.mjs).
  * Volta: com ?next=/app/… (ex.: veio de um link do painel sem estar logado), depois de entrar a
  * pessoa vai pra lá — só caminho interno (destinoSeguro). O link de cadastro leva a mesma volta.
  */

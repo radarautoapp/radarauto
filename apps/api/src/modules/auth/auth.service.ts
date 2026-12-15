@@ -241,7 +241,7 @@ export class AuthService {
   // 1) o código vai pro e-mail; 2) a pessoa digita o código e recebe o comprovante (15 min); 3) cria a
   // senha nova e já entra. Nunca diz se o e-mail tem conta (a resposta do 1 é sempre igual). O comprovante
   // leva uma "digital" da senha atual: depois que a senha muda, ele não vale mais (uso único). Trocar a
-  // senha derruba as sessões dos outros aparelhos. Admin não troca por aqui (entra por /admin/login).
+  // senha derruba as sessões dos outros aparelhos. Admin não troca por aqui.
 
   /** 1) Manda o código — a mesma resposta tendo ou não conta com esse e-mail. */
   async pedirCodigoDaSenha(
