@@ -454,3 +454,16 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   aberto desde antes da publicação. O painel agora pergunta a versão quando a pessoa volta pra ele e se atualiza.
 - Conferido na prévia: negociador (carro no ar e aguardando, sem link), dono (com link), título do link e a atualização
   (recarrega com versão nova; não recarrega com janela aberta nem duas vezes pra mesma versão).
+
+## 15/12/2026 — escolher foto no Android
+
+- "A seleção de foto no android não está funcionando… ao cadastrar veículo". Reproduzido no emulador (Android 14): o
+  campo só aceitava JPEG, PNG e WebP, e a galeria do Android escondia as fotos em HEIC. Com 5 fotos no aparelho, só 2
+  apareciam. Se uma HEIC passasse, o navegador não abria e nada acontecia na tela.
+- Agora aceita qualquer imagem, converte a HEIC no próprio celular e avisa quando uma foto não abre. A foto também é
+  reduzida antes do corte (menos memória em celular simples).
+- Um conversor de terceiros foi descartado; a leitura do HEIC é nossa (`lib/heic.ts`), com o decodificador do aparelho.
+- Conferido no Chrome 159 do Android 14: HEIC pequena, HEIC de 4032×3024, HEIC deitada e JPEG de 50 megapixels, até
+  salvar. No motor do Safari: JPEG, HEIC, HEIC deitada e um arquivo que não é foto (mostra o aviso).
+- Achado no caminho: em Chrome antigo, se a pessoa negou o acesso às fotos, a galeria abre vazia. Resolve liberando nas
+  permissões do Chrome ou atualizando o Chrome.

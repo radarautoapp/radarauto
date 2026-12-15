@@ -4,8 +4,9 @@
  * Modal de corte 4:3 pra UMA foto do veículo. Reusa o padrão do EditLogoModal
  * (react-easy-crop + getCroppedBlob via canvas).
  *
- * Fluxo: recebe um File (imageSrc dataURL) → usuário enquadra 4:3 →
- * onConfirm devolve o Blob cropado (JPEG), que o wizard guarda como File.
+ * Fluxo: recebe a foto já aberta (imageSrc, um JPEG leve de lib/abrir-foto.ts) → usuário enquadra
+ * 4:3 → onConfirm devolve o Blob cropado (JPEG), que o wizard guarda como File. Se o corte falhar,
+ * avisa na própria janela (antes travava calado, 15/12/2026).
  *
  * O backend ainda reprocessa pra webp 1280x960, mas cortar no client dá
  * controle de enquadramento ao usuário.
@@ -21,7 +22,7 @@ import { Button } from "@/features/flashcar/painel/campos";
 import { FolhaOuBalao } from "@/features/flashcar/painel/FolhaOuBalao";
 
 export interface PhotoCropperModalProps {
-  /** dataURL da imagem a cortar */
+  /** endereço (blob:) da imagem a cortar */
   imageSrc: string;
   onCancel: () => void;
   onConfirm: (blob: Blob) => void;
@@ -36,6 +37,7 @@ export function PhotoCropperModal({
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [working, setWorking] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
   const onCropComplete = useCallback((_: Area, areaPixels: Area) => {
     setCroppedAreaPixels(areaPixels);
@@ -44,9 +46,12 @@ export function PhotoCropperModal({
   const handleConfirm = async (): Promise<void> => {
     if (!croppedAreaPixels) return;
     setWorking(true);
+    setErro(null);
     try {
       const blob = await getCroppedBlob(imageSrc, croppedAreaPixels);
       onConfirm(blob);
+    } catch {
+      setErro("Não deu pra cortar essa foto. Feche e escolha outra.");
     } finally {
       setWorking(false);
     }
@@ -94,6 +99,11 @@ export function PhotoCropperModal({
             className="logo-crop-range"
           />
         </div>
+        {erro && (
+          <p className="cad-erro" role="alert">
+            {erro}
+          </p>
+        )}
         <div className="edit-modal-foot">
           <Button variant="ghost" onClick={onCancel} disabled={working}>
             Cancelar

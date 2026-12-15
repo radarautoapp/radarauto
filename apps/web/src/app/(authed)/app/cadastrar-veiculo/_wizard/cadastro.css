@@ -599,6 +599,11 @@
   font-weight: 700;
 }
 
+/* foto que não abriu, logo embaixo da grade (15/12/2026) */
+.fc-painel .cad-erro.cad-erro-foto {
+  margin-top: 14px;
+}
+
 /* ── a barra presa embaixo ── */
 .fc-painel .cad-rodape {
   position: fixed;

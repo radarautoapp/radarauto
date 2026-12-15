@@ -31,6 +31,7 @@ import { useWizard } from "@radar/ui";
 
 import { IconeDuo } from "@/features/flashcar/painel/IconeDuo";
 import { BotaoAvisos } from "@/features/flashcar/painel/BotaoAvisos";
+import { abrirFoto, formatosPraEscolher, FotoNaoAbre } from "@/lib/abrir-foto";
 import { apelidoModelo } from "@/lib/apelido-modelo";
 import { brandsApi } from "@/lib/brands-api";
 import { fipeApi } from "@/lib/fipe-api";
@@ -187,6 +188,9 @@ export function VehicleWizard({
   const [photoFiles, setPhotoFiles] = useState<(File | string)[]>(() => initialPhotoUrls ?? []);
   const [photoPreviews, setPhotoPreviews] = useState<string[]>(() => initialPhotoUrls ?? []);
   const [cropperSrc, setCropperSrc] = useState<string | null>(null);
+  // abrindo a foto escolhida (HEIC do Android leva um instante) e o aviso quando ela não abre (15/12/2026)
+  const [abrindoFoto, setAbrindoFoto] = useState(false);
+  const [erroFoto, setErroFoto] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [recLoading, setRecLoading] = useState(false);
@@ -300,14 +304,33 @@ export function VehicleWizard({
   }, [form.brandCode, form.modelCode]);
 
   // ---- Fotos ----
-  const onPhotoPicked = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  const escolherFoto = (): void => {
+    const campo = photoInputRef.current;
+    if (!campo) return;
+    setErroFoto(null);
+    campo.accept = formatosPraEscolher();
+    // limpa antes de abrir (dá pra escolher a mesma foto de novo); depois não, que o Android ainda está lendo
+    campo.value = "";
+    campo.click();
+  };
+
+  const onPhotoPicked = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (photoFiles.length >= MAX_FOTOS) return;
-    const reader = new FileReader();
-    reader.addEventListener("load", () => setCropperSrc(reader.result as string));
-    reader.readAsDataURL(file);
+    if (!file || photoFiles.length >= MAX_FOTOS) return;
+    setAbrindoFoto(true);
+    try {
+      // qualquer foto do celular vira um JPEG leve pro enquadramento (lib/abrir-foto.ts)
+      setCropperSrc(URL.createObjectURL(await abrirFoto(file)));
+    } catch (err) {
+      setErroFoto(err instanceof FotoNaoAbre ? err.message : new FotoNaoAbre().message);
+    } finally {
+      setAbrindoFoto(false);
+    }
+  };
+
+  const fecharEnquadramento = (): void => {
+    if (cropperSrc) URL.revokeObjectURL(cropperSrc);
+    setCropperSrc(null);
   };
 
   const onCropConfirm = (blob: Blob): void => {
@@ -315,7 +338,7 @@ export function VehicleWizard({
     const preview = URL.createObjectURL(blob);
     setPhotoFiles((prev) => [...prev, file]);
     setPhotoPreviews((prev) => [...prev, preview]);
-    setCropperSrc(null);
+    fecharEnquadramento();
   };
 
   const removePhoto = (index: number): void => {
@@ -1048,10 +1071,18 @@ export function VehicleWizard({
                     <button
                       type="button"
                       className="vwz-photo-add"
-                      onClick={() => photoInputRef.current?.click()}
+                      onClick={escolherFoto}
+                      disabled={abrindoFoto}
+                      aria-busy={abrindoFoto}
                     >
                       <IconeDuo nome="camera" tamanho={28} />
-                      <span>{photoFiles.length === 0 ? "Adicionar fotos" : "Adicionar"}</span>
+                      <span>
+                        {abrindoFoto
+                          ? "Abrindo a foto…"
+                          : photoFiles.length === 0
+                            ? "Adicionar fotos"
+                            : "Adicionar"}
+                      </span>
                       <span className="cad-fotos-conta">
                         {photoFiles.length} de {MAX_FOTOS}
                       </span>
@@ -1059,11 +1090,18 @@ export function VehicleWizard({
                   )}
                 </div>
 
+                {erroFoto && (
+                  <p className="cad-erro cad-erro-foto" role="alert">
+                    {erroFoto}
+                  </p>
+                )}
+
+                {/* os formatos são postos no toque, conforme o aparelho (formatosPraEscolher) */}
                 <input
                   ref={photoInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={onPhotoPicked}
+                  accept="image/*"
+                  onChange={(e) => void onPhotoPicked(e)}
                   style={{ display: "none" }}
                 />
               </div>
@@ -1130,7 +1168,7 @@ export function VehicleWizard({
       {cropperSrc && (
         <PhotoCropperModal
           imageSrc={cropperSrc}
-          onCancel={() => setCropperSrc(null)}
+          onCancel={fecharEnquadramento}
           onConfirm={onCropConfirm}
         />
       )}
