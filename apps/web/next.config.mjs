@@ -11,21 +11,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const BASE = "/vendas";
 
 /**
- * O sistema só abre em flashcar.store/vendas (17/12/2026, decisão do Matheus: "não quero acessar o site por
- * radarauto.app/vendas"). Quem chega pelo radarauto.app, com ou sem www (link antigo no WhatsApp, favorito,
- * convite), vai pro mesmo caminho lá. A API continua em api.radarauto.app, que é outro endereço.
+ * O sistema só abre em flashcar.store/vendas. O radarauto.app, com ou sem www, não dá acesso a nada (17/12/2026,
+ * decisão do Matheus: "ainda acesso o site por https://radarauto.app/"): qualquer página dele mostra só "Este
+ * endereço foi desativado." (public/desativado.html, ver rewrites). A API continua em api.radarauto.app, outro
+ * endereço.
  */
-const SITE = "https://flashcar.store";
 const PELO_RADARAUTO = [{ type: "host", value: "(?:www\\.)?radarauto\\.app" }];
-
-/** Um desvio do radarauto.app pro mesmo caminho no flashcar.store. */
-const desvioDoRadarauto = (source, destination) => ({
-  source,
-  has: PELO_RADARAUTO,
-  destination: `${SITE}${destination}`,
-  basePath: false,
-  permanent: false,
-});
 
 /**
  * De onde vêm os arquivos pesados (scripts, estilos, fontes e fotos): direto da Vercel. O flashcar.store é um
@@ -64,14 +55,6 @@ const nextConfig = {
   ...(ARQUIVOS ? { assetPrefix: `${ARQUIVOS}${BASE}` } : {}),
   async redirects() {
     return [
-      // radarauto.app → flashcar.store/vendas, no mesmo caminho (sem repetir a pasta quando o link já tem /vendas).
-      // Fica de fora só /vendas/versao: é por ela que uma aba aberta antes da troca descobre a versão nova e
-      // recarrega (lib/useVersaoNova.ts), e ao recarregar cai no flashcar.store. Desviada, a pergunta ia pra outro
-      // site, o navegador barrava e a aba antiga ficava no radarauto.app (17/12/2026).
-      desvioDoRadarauto("/", BASE),
-      desvioDoRadarauto(BASE, BASE),
-      desvioDoRadarauto(`${BASE}/:primeiro((?!versao$)[^/]+)/:resto*`, `${BASE}/:primeiro/:resto*`),
-      desvioDoRadarauto("/:primeiro((?!vendas(?:/|$))[^/]+)/:resto*", `${BASE}/:primeiro/:resto*`),
       { source: "/", destination: BASE, basePath: false, permanent: false },
       {
         source: "/:primeiro((?!(?:vendas|_next)(?:/|$))[^/]+)/:resto*",
@@ -82,6 +65,22 @@ const nextConfig = {
       // o login do administrador agora é o de todo mundo (15/12/2026): endereço salvo cai no login
       { source: "/admin/:resto*", destination: "/login", permanent: false },
     ];
+  },
+  async rewrites() {
+    return {
+      // radarauto.app: toda página vira o aviso de endereço desativado, antes de procurar arquivo ou página (o que
+      // chega fora da pasta já foi levado pra dentro dela pelos redirects acima). Fica de fora só /vendas/versao: é
+      // por ela que uma aba aberta antes da troca descobre a versão nova e recarrega (lib/useVersaoNova.ts), caindo
+      // no aviso. Sem isso a aba antiga seguiria funcionando lá.
+      beforeFiles: [
+        { source: "/", has: PELO_RADARAUTO, destination: "/desativado.html" },
+        {
+          source: "/:caminho((?!versao$).*)",
+          has: PELO_RADARAUTO,
+          destination: "/desativado.html",
+        },
+      ],
+    };
   },
   async headers() {
     return [

@@ -534,5 +534,7 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   continua em `api.radarauto.app`.
 - "Mas ainda consigo acessar por radarauto.app": a aba aberta antes da troca não se atualizava, porque a pergunta da
   versão também era desviada pro flashcar.store e o navegador barrava. `/vendas/versao` saiu do desvio.
+- "Ainda acesso o site por https://radarauto.app/": o desvio virou aviso. Qualquer página do radarauto.app mostra só
+  "Este endereço foi desativado."; links antigos não levam mais ao sistema.
 - Os e-mails do sistema (código, convites, senha nova) passam a sair de `nao-responda@flashcar.store`: domínio
   `flashcar.store` no Resend e três registros novos no DNS dele, sem mexer nos e-mails da loja.
