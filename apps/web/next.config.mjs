@@ -18,6 +18,15 @@ const BASE = "/vendas";
 const SITE = "https://flashcar.store";
 const PELO_RADARAUTO = [{ type: "host", value: "(?:www\\.)?radarauto\\.app" }];
 
+/** Um desvio do radarauto.app pro mesmo caminho no flashcar.store. */
+const desvioDoRadarauto = (source, destination) => ({
+  source,
+  has: PELO_RADARAUTO,
+  destination: `${SITE}${destination}`,
+  basePath: false,
+  permanent: false,
+});
+
 /**
  * De onde vêm os arquivos pesados (scripts, estilos, fontes e fotos): direto da Vercel. O flashcar.store é um
  * WordPress em outra hospedagem, que só encaminha as páginas do /vendas pra cá; assim ela não carrega os
@@ -55,21 +64,14 @@ const nextConfig = {
   ...(ARQUIVOS ? { assetPrefix: `${ARQUIVOS}${BASE}` } : {}),
   async redirects() {
     return [
-      // radarauto.app → flashcar.store/vendas, sem repetir a pasta quando o link antigo já tem /vendas
-      {
-        source: `${BASE}/:caminho*`,
-        has: PELO_RADARAUTO,
-        destination: `${SITE}${BASE}/:caminho*`,
-        basePath: false,
-        permanent: false,
-      },
-      {
-        source: "/:caminho*",
-        has: PELO_RADARAUTO,
-        destination: `${SITE}${BASE}/:caminho*`,
-        basePath: false,
-        permanent: false,
-      },
+      // radarauto.app → flashcar.store/vendas, no mesmo caminho (sem repetir a pasta quando o link já tem /vendas).
+      // Fica de fora só /vendas/versao: é por ela que uma aba aberta antes da troca descobre a versão nova e
+      // recarrega (lib/useVersaoNova.ts), e ao recarregar cai no flashcar.store. Desviada, a pergunta ia pra outro
+      // site, o navegador barrava e a aba antiga ficava no radarauto.app (17/12/2026).
+      desvioDoRadarauto("/", BASE),
+      desvioDoRadarauto(BASE, BASE),
+      desvioDoRadarauto(`${BASE}/:primeiro((?!versao$)[^/]+)/:resto*`, `${BASE}/:primeiro/:resto*`),
+      desvioDoRadarauto("/:primeiro((?!vendas(?:/|$))[^/]+)/:resto*", `${BASE}/:primeiro/:resto*`),
       { source: "/", destination: BASE, basePath: false, permanent: false },
       {
         source: "/:primeiro((?!(?:vendas|_next)(?:/|$))[^/]+)/:resto*",

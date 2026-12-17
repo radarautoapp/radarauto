@@ -532,5 +532,7 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
   acessar o site por radarauto.app/vendas" e "os e-mails também precisam mudar".
 - Qualquer endereço do `radarauto.app`, com ou sem www, leva pro mesmo caminho em `flashcar.store/vendas`. A API
   continua em `api.radarauto.app`.
+- "Mas ainda consigo acessar por radarauto.app": a aba aberta antes da troca não se atualizava, porque a pergunta da
+  versão também era desviada pro flashcar.store e o navegador barrava. `/vendas/versao` saiu do desvio.
 - Os e-mails do sistema (código, convites, senha nova) passam a sair de `nao-responda@flashcar.store`: domínio
   `flashcar.store` no Resend e três registros novos no DNS dele, sem mexer nos e-mails da loja.
