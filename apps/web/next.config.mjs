@@ -11,6 +11,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const BASE = "/vendas";
 
 /**
+ * O sistema só abre em flashcar.store/vendas (17/12/2026, decisão do Matheus: "não quero acessar o site por
+ * radarauto.app/vendas"). Quem chega pelo radarauto.app, com ou sem www (link antigo no WhatsApp, favorito,
+ * convite), vai pro mesmo caminho lá. A API continua em api.radarauto.app, que é outro endereço.
+ */
+const SITE = "https://flashcar.store";
+const PELO_RADARAUTO = [{ type: "host", value: "(?:www\\.)?radarauto\\.app" }];
+
+/**
  * De onde vêm os arquivos pesados (scripts, estilos, fontes e fotos): direto da Vercel. O flashcar.store é um
  * WordPress em outra hospedagem, que só encaminha as páginas do /vendas pra cá; assim ela não carrega os
  * arquivos. Na prévia e no desenvolvimento fica vazio (mesmo endereço).
@@ -47,6 +55,21 @@ const nextConfig = {
   ...(ARQUIVOS ? { assetPrefix: `${ARQUIVOS}${BASE}` } : {}),
   async redirects() {
     return [
+      // radarauto.app → flashcar.store/vendas, sem repetir a pasta quando o link antigo já tem /vendas
+      {
+        source: `${BASE}/:caminho*`,
+        has: PELO_RADARAUTO,
+        destination: `${SITE}${BASE}/:caminho*`,
+        basePath: false,
+        permanent: false,
+      },
+      {
+        source: "/:caminho*",
+        has: PELO_RADARAUTO,
+        destination: `${SITE}${BASE}/:caminho*`,
+        basePath: false,
+        permanent: false,
+      },
       { source: "/", destination: BASE, basePath: false, permanent: false },
       {
         source: "/:primeiro((?!(?:vendas|_next)(?:/|$))[^/]+)/:resto*",

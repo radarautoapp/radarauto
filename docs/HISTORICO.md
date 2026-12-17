@@ -518,3 +518,19 @@ O que mudou, quando e quem pediu. O que vale hoje fica no `CLAUDE.md` e no `docs
 - "Também quero que remova o nome ali do dono da loja": a linha mostra só o e-mail.
 - A regra de quem sai de uma unidade (que só a Equipe usava) virou um arquivo só, usado também na exclusão da loja.
 - O comprovante do "Esqueceu a senha?" deixa de valer também quando o e-mail da conta muda no meio do caminho.
+
+## 17/12/2026 — A Vercel desligou o site; virou Pro
+
+- "Não consigo acessar o site": site, API e `www.radarauto.app` respondiam 402 `DEPLOYMENT_DISABLED` ("Payment
+  required"). A Vercel desliga tudo quando o plano grátis (Hobby) passa do limite de uso do mês. O código não tinha
+  mudado desde 15/12; banco e fotos (Supabase) não foram afetados.
+- O Matheus subiu o time `radarauto` pro Pro e tudo voltou na hora, na mesma versão (`1d767af`), sem publicar de novo.
+
+## 17/12/2026 — O radarauto.app não abre mais o sistema
+
+- Pedido do Matheus: "encerrar o radarauto.app e manter apenas o flashcar.store/vendas"; em seguida, "apenas não quero
+  acessar o site por radarauto.app/vendas" e "os e-mails também precisam mudar".
+- Qualquer endereço do `radarauto.app`, com ou sem www, leva pro mesmo caminho em `flashcar.store/vendas`. A API
+  continua em `api.radarauto.app`.
+- Os e-mails do sistema (código, convites, senha nova) passam a sair de `nao-responda@flashcar.store`: domínio
+  `flashcar.store` no Resend e três registros novos no DNS dele, sem mexer nos e-mails da loja.

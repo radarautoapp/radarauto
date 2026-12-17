@@ -11,7 +11,7 @@
 # 3. Copia pra área de transferência o SQL que cria a conta. Se o e-mail já existir, a conta
 #    vira admin e fica com a senha nova. Colar no SQL Editor do Supabase (projeto
 #    radarautoapp-project) e clicar Run.
-# Depois é só entrar em https://www.radarauto.app/admin/login.
+# Depois é só entrar em https://flashcar.store/vendas/login.
 set -euo pipefail
 
 API_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -95,4 +95,4 @@ echo
 echo "Pronto: o SQL está copiado."
 echo "1. Abra $SQL_EDITOR"
 echo "2. Cole (cmd+V) e clique Run. Deve aparecer uma linha com role = admin."
-echo "3. Entre em https://www.radarauto.app/admin/login com $EMAIL e a senha que você digitou."
+echo "3. Entre em https://flashcar.store/vendas/login com $EMAIL e a senha que você digitou."

@@ -2,7 +2,7 @@
 
 > O marketplace de carros **abaixo da tabela FIPE** — veículos de lojas e revendas verificadas de todo o Brasil, com inteligência de preço pra comprar e vender melhor.
 
-**Status**: 🚀 **Em produção** — [www.radarauto.app](https://www.radarauto.app)
+**Status**: 🚀 **Em produção** — [flashcar.store/vendas](https://flashcar.store/vendas)
 
 A plataforma combina um marketplace de dois lados (compradores que buscam oportunidades abaixo da FIPE + lojistas/revendedores que anunciam estoque) com tecnologia de scoring de leads, preço recomendado por IA e analytics em tempo real.
 
@@ -18,13 +18,13 @@ A plataforma combina um marketplace de dois lados (compradores que buscam oportu
 
 ## Ambiente de produção
 
-| Camada                 | Serviço  | URL / referência                                                                             |
-| ---------------------- | -------- | -------------------------------------------------------------------------------------------- |
-| **Frontend**           | Vercel   | [www.radarauto.app](https://www.radarauto.app) (raiz `radarauto.app` → 308 → www)            |
-| **API**                | Vercel   | [api.radarauto.app](https://api.radarauto.app) · health: `/api/v1/health` (função em `gru1`) |
-| **Banco + Storage**    | Supabase | região `sa-east-1` (São Paulo)                                                               |
-| **Email transacional** | Resend   | domínio `radarauto.app` verificado, região `sa-east-1`                                       |
-| **DNS**                | GoDaddy  | domínio `.app` (HTTPS/HSTS obrigatório)                                                      |
+| Camada                 | Serviço  | URL / referência                                                                                                                  |
+| ---------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Frontend**           | Vercel   | [flashcar.store/vendas](https://flashcar.store/vendas) (pasta na Hostinger que encaminha pra Vercel; `radarauto.app` leva pra lá) |
+| **API**                | Vercel   | [api.radarauto.app](https://api.radarauto.app) · health: `/api/v1/health` (função em `gru1`)                                      |
+| **Banco + Storage**    | Supabase | região `sa-east-1` (São Paulo)                                                                                                    |
+| **Email transacional** | Resend   | domínio `flashcar.store` verificado, região `sa-east-1`                                                                           |
+| **DNS**                | GoDaddy  | domínio `.app` (HTTPS/HSTS obrigatório)                                                                                           |
 
 > ⚠️ Domínio `.app` exige HTTPS (lista HSTS preload). SSL é automático na Vercel — sempre acessar via `https://`.
 
@@ -126,23 +126,23 @@ Copie `.env.example` → `.env.local` (nunca commitar `.env*` — Regra 30). Em 
 
 ### API (Vercel em produção)
 
-| Variável                  | Descrição                                                                        |
-| ------------------------- | -------------------------------------------------------------------------------- |
-| `NODE_ENV`                | `development` \| `production`                                                    |
-| `API_PORT`                | Porta local (3001). Na Vercel não é usada (a API roda como função)               |
-| `DATABASE_URL`            | Postgres (Supabase pooled `:6543` com `?pgbouncer=true` em prod) 🔒              |
-| `DIRECT_URL`              | Postgres conexão direta (Supabase `:5432`) — usada por migrations 🔒             |
-| `JWT_SECRET`              | Segredo de assinatura dos tokens (diferente entre dev e prod) 🔒                 |
-| `JWT_EXPIRES_IN`          | Validade do token (`7d`)                                                         |
-| `STORAGE_PROVIDER`        | `local` (dev) \| `supabase` (prod)                                               |
-| `SUPABASE_URL`            | URL do projeto Supabase                                                          |
-| `SUPABASE_SECRET_KEY`     | Service-role key do Supabase (escrita no storage) 🔒                             |
-| `SUPABASE_STORAGE_BUCKET` | Bucket default (`logos`)                                                         |
-| `EMAIL_PROVIDER`          | `mock` (dev) \| `resend` (prod)                                                  |
-| `EMAIL_FROM`              | Remetente (`RadarAuto <noreply@radarauto.app>`)                                  |
-| `RESEND_API_KEY`          | API key do Resend 🔒                                                             |
-| `WEB_BASE_URL`            | URL do front (`https://www.radarauto.app`) — monta links em emails (ex: convite) |
-| `CORS_ORIGINS`            | Origens permitidas, separadas por vírgula (não pode ser `*` com credentials)     |
+| Variável                  | Descrição                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `NODE_ENV`                | `development` \| `production`                                                        |
+| `API_PORT`                | Porta local (3001). Na Vercel não é usada (a API roda como função)                   |
+| `DATABASE_URL`            | Postgres (Supabase pooled `:6543` com `?pgbouncer=true` em prod) 🔒                  |
+| `DIRECT_URL`              | Postgres conexão direta (Supabase `:5432`) — usada por migrations 🔒                 |
+| `JWT_SECRET`              | Segredo de assinatura dos tokens (diferente entre dev e prod) 🔒                     |
+| `JWT_EXPIRES_IN`          | Validade do token (`7d`)                                                             |
+| `STORAGE_PROVIDER`        | `local` (dev) \| `supabase` (prod)                                                   |
+| `SUPABASE_URL`            | URL do projeto Supabase                                                              |
+| `SUPABASE_SECRET_KEY`     | Service-role key do Supabase (escrita no storage) 🔒                                 |
+| `SUPABASE_STORAGE_BUCKET` | Bucket default (`logos`)                                                             |
+| `EMAIL_PROVIDER`          | `mock` (dev) \| `resend` (prod)                                                      |
+| `EMAIL_FROM`              | Remetente (`Flashcar <nao-responda@flashcar.store>`)                                 |
+| `RESEND_API_KEY`          | API key do Resend 🔒                                                                 |
+| `WEB_BASE_URL`            | URL do front (`https://flashcar.store/vendas`) — monta links em emails (ex: convite) |
+| `CORS_ORIGINS`            | Origens permitidas, separadas por vírgula (não pode ser `*` com credentials)         |
 
 ### Web (Vercel em produção)
 

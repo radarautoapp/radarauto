@@ -31,8 +31,8 @@ function criar(opcoes: { site?: string | undefined; from?: string } = {}) {
     },
   };
   const valores: Record<string, string | undefined> = {
-    WEB_BASE_URL: "site" in opcoes ? opcoes.site : "https://www.radarauto.app/",
-    EMAIL_FROM: opcoes.from ?? "RadarAuto <nao-responda@radarauto.app>",
+    WEB_BASE_URL: "site" in opcoes ? opcoes.site : "https://flashcar.store/vendas/",
+    EMAIL_FROM: opcoes.from ?? "Flashcar <nao-responda@flashcar.store>",
   };
   const config = { get: jest.fn((k: string) => valores[k]) };
   const email = { send: jest.fn(async () => undefined) as Mock };
@@ -81,7 +81,7 @@ describe("StoreInvitesService.convidar", () => {
     expect(token).toBeDefined();
     expect(dados.tokenHash).toBe(sha256(token!));
     expect(dados.tokenHash).not.toContain(token!);
-    expect(enviado.text).toContain("https://www.radarauto.app/convite-loja/");
+    expect(enviado.text).toContain("https://flashcar.store/vendas/convite-loja/");
 
     expect(res).toMatchObject({ id: "convite-1", email: "dono@loja.com", vencido: false });
   });

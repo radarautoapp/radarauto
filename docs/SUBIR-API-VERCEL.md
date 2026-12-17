@@ -42,14 +42,14 @@ Production). Nunca cole no chat nem no código. Rodar de novo troca as duas chav
 | `DATABASE_URL`            | o comando (Supabase, _Transaction pooler_, porta **6543**, `?pgbouncer=true&connection_limit=1`) |
 | `DIRECT_URL`              | o comando (Supabase, _Session pooler_, porta **5432**) — só pra migração do banco                |
 | `JWT_SECRET`              | o comando (chave nova de 64 letras)                                                              |
-| `CORS_ORIGINS`            | `https://www.radarauto.app,https://radarauto.app`                                                |
-| `WEB_BASE_URL`            | `https://www.radarauto.app`                                                                      |
+| `CORS_ORIGINS`            | `https://flashcar.store` (o site mora em `flashcar.store/vendas`)                                |
+| `WEB_BASE_URL`            | `https://flashcar.store/vendas`                                                                  |
 | `STORAGE_PROVIDER`        | `supabase`                                                                                       |
 | `SUPABASE_URL`            | `https://voujuheykavxprpaqxyn.supabase.co`                                                       |
 | `SUPABASE_SECRET_KEY`     | o comando pede: Supabase → Project Settings → **API Keys** → Secret key                          |
 | `SUPABASE_STORAGE_BUCKET` | `logos`                                                                                          |
 | `EMAIL_PROVIDER`          | `resend`                                                                                         |
-| `EMAIL_FROM`              | o remetente verificado no Resend (`RadarAuto <nao-responda@radarauto.app>`)                      |
+| `EMAIL_FROM`              | o remetente verificado no Resend (`Flashcar <nao-responda@flashcar.store>`)                      |
 | `RESEND_API_KEY`          | o comando pede: Resend da Flashcar → **API Keys**                                                |
 | `CRON_SECRET`             | o comando (chave nova; a mesma vai pro cofre do Supabase, nome `flashcar_cron_secret`)           |
 
@@ -76,7 +76,7 @@ vencido; a cada hora encerra teste grátis vencido).
 ## 5. Conferir
 
 - Abra `https://api.radarauto.app/api/v1/health` → tem que aparecer `"status":"ok"`.
-- Entre no site (`www.radarauto.app/login`).
+- Entre no site (`flashcar.store/vendas/login`).
 - Depois de uns 10 minutos, no SQL Editor do Supabase:
   `select status_code, content from net._http_response order by id desc limit 5;` → `200` e `"ok":true`.
 
